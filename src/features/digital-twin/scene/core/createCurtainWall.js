@@ -31,7 +31,28 @@ export function createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloo
        #include <opaque_fragment>`
     );
   };
-  const lamp = new THREE.MeshBasicMaterial({ color: groundFloor ? 0xffdda4 : 0xe0f1ff });
+  const lightColor = new THREE.Color(groundFloor ? 0xffdfb2 : 0xd4eeff);
+  const lamp = new THREE.MeshBasicMaterial({ color: lightColor.clone().multiplyScalar(3.5) });
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  ctx.shadowColor = 'white';
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(17, 15, 94, 2);
+  const glow = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(canvas),
+    color: lightColor,
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  glow.forceSinglePass = true;
+  const haloGeometry = new THREE.PlaneGeometry(2.78, 0.66);
+  const pose = new THREE.Object3D();
   for (const [face, span, fixed, sideways] of [
     ['front', 23.88, 9.49, false],
     ['back', 23.88, -9.49, false],
@@ -64,7 +85,7 @@ export function createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloo
       const count = Math.max(1, Math.round(width / 2.3));
       for (let i = 0; i <= count; i++) posts.push(position(start + (width * i) / count, 2.34));
       for (let i = 0; i < count; i += 2)
-        fixtures.push(position(start + (width * (i + 0.5)) / count, 3.97, 0.25));
+        fixtures.push(position(start + (width * (i + 0.5)) / count, 3.67, 0.25));
       const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, 3.91), glass);
       pane.position.set(...position(center, 2.35, 0.02));
       pane.rotation.y = sideways ? (Math.sign(fixed) * Math.PI) / 2 : fixed < 0 ? Math.PI : 0;
@@ -73,7 +94,16 @@ export function createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloo
       beam(width, 0.035, 0.08, center, 3.49, frame);
     }
     instanceBoxes(parent, ...size(0.066, 3.99, 0.13), posts, frame);
-    instanceBoxes(parent, ...size(1.65, 0.052, 0.12), fixtures, lamp);
+    instanceBoxes(parent, ...size(2.04, 0.067, 0.12), fixtures, lamp);
+    const halos = new THREE.InstancedMesh(haloGeometry, glow, fixtures.length);
+    pose.rotation.y = sideways ? (Math.sign(fixed) * Math.PI) / 2 : fixed < 0 ? Math.PI : 0;
+    fixtures.forEach((point, i) => {
+      pose.position.set(...point);
+      pose.translateZ(0.072);
+      pose.updateMatrix();
+      halos.setMatrixAt(i, pose.matrix);
+    });
+    parent.add(halos);
     beam(span + 0.14, 0.19, 0.23, 0, 4.36, fascia);
     beam(span + 0.19, 0.055, 0.3, 0, 4.48, frame);
     beam(span + 0.14, 0.055, 0.26, 0, 4.24, frame);

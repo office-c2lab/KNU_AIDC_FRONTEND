@@ -38,7 +38,7 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const horizon = 0xb9d9e7;
+  const horizon = 0x29394a;
   renderer.setClearColor(horizon, 1);
   host.prepend(renderer.domElement);
 
@@ -48,10 +48,10 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   skyCanvas.height = 128;
   const skyContext = skyCanvas.getContext('2d');
   const skyGradient = skyContext.createLinearGradient(0, 0, 0, skyCanvas.height);
-  skyGradient.addColorStop(0, '#4e8ac0');
-  skyGradient.addColorStop(0.36, '#87b9d8');
+  skyGradient.addColorStop(0, '#091422');
+  skyGradient.addColorStop(0.36, '#152638');
   skyGradient.addColorStop(0.5, '#' + horizon.toString(16));
-  skyGradient.addColorStop(1, '#a1ad9d');
+  skyGradient.addColorStop(1, '#101b22');
   skyContext.fillStyle = skyGradient;
   skyContext.fillRect(0, 0, skyCanvas.width, skyCanvas.height);
   const sky = new THREE.CanvasTexture(skyCanvas);
@@ -64,7 +64,7 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   const filter = new THREE.PMREMGenerator(renderer);
   const reflections = filter.fromScene(studio, 0.035);
   scene.environment = reflections.texture;
-  scene.environmentIntensity = 0.48;
+  scene.environmentIntensity = 0.38;
   studio.dispose();
   filter.dispose();
 
@@ -87,8 +87,8 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   controls.screenSpacePanning = true;
   controls.update();
 
-  scene.add(new THREE.HemisphereLight(0xd7ecff, 0xb5a591, 1.28));
-  const keyLight = new THREE.DirectionalLight(0xfff1db, 2.45);
+  scene.add(new THREE.HemisphereLight(0xc6d9ed, 0x64615a, 0.59));
+  const keyLight = new THREE.DirectionalLight(0xd0dfee, 0.86);
   keyLight.position.set(-32, 38, 25);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
@@ -100,7 +100,7 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   keyLight.shadow.bias = -0.00012;
   scene.add(keyLight);
 
-  const edgeLight = new THREE.DirectionalLight(0xc0e2ff, 1.06);
+  const edgeLight = new THREE.DirectionalLight(0xb7d5e8, 0.64);
   edgeLight.position.set(14, 17, -22);
   scene.add(edgeLight);
 

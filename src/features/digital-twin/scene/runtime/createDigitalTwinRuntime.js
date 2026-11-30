@@ -365,17 +365,37 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     }
   }
   function finishServices(parent, key) {
-    const accent =
-      key === '1F' ? 0xe5c37e : key === '2F' ? 0x70cdec : key === '3F' ? 0x9e9cfa : 0x79d9c9;
+    const surface = floorGroups[key].getObjectByName(key + ' / SURFACE');
+    const { width, height: depth } = surface.geometry.parameters;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = Math.round(canvas.width * depth / width);
+    const irradiance = canvas.getContext('2d');
+    const scale = canvas.width / width;
+    irradiance.fillStyle = '#202428';
+    irradiance.fillRect(0, 0, canvas.width, canvas.height);
+    irradiance.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
+    irradiance.globalCompositeOperation = 'lighter';
     // Industrial modular LED fixtures suspended inside the open-roof cutaway.
     for (const x of [-8.4, -2.7, 2.7, 8.4]) {
       for (const z of [-5.9, 0.4, 6.5]) {
+        const warm = key === '1F' && z > 0 && x < 0;
+        const pool = irradiance.createRadialGradient(x, z, 0, x, z, 5.6);
+        pool.addColorStop(0, warm ? '#ffdbab' : '#e1f1ff');
+        pool.addColorStop(0.46, warm ? '#f6c48b99' : '#c9e1f199');
+        pool.addColorStop(1, '#00000000');
+        irradiance.fillStyle = pool;
+        irradiance.fillRect(x - 5.6, z - 5.6, 11.2, 11.2);
         box(parent, 1.2, 0.088, 0.36, x, 3.83, z, trimMaterials.powder, { cast: false });
         glowStrip(parent, 1.06, 0.014, 0.27, x, 3.78, z, 0xc3e8ff);
         for (const dx of [-0.49, 0.49])
           box(parent, 0.035, 0.4, 0.04, x + dx, 4.01, z, trimMaterials.satin, { cast: false });
       }
     }
+    const lightMap = new THREE.CanvasTexture(canvas);
+    lightMap.colorSpace = THREE.SRGBColorSpace;
+    surface.material.lightMap = lightMap;
+    surface.material.lightMapIntensity = 4.6;
     // Insulated power runs follow the overhead ladder, with visible retaining clips.
     const cableLength = 17.6;
     const sheath = mat(0xd1a02e, 0.13, 0.45);
@@ -1496,7 +1516,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     if (!modelsOnly) {
       // Fixture light travels with its floor when the building is exploded.
       const lobby = key === '1F';
-      const light = new THREE.PointLight(lobby ? 0xffca83 : 0xd5edff, lobby ? 78 : 32, 10);
+      const light = new THREE.PointLight(lobby ? 0xffcf92 : 0xd5edff, lobby ? 155 : 97, 10);
       light.position.set(lobby ? -7.25 : 2.9, 3.55, lobby ? 8.5 : 4.9);
       g.add(light);
     }

@@ -9,7 +9,7 @@ export function createCampusLandscape({
   anisotropy,
   onFoliageLoaded,
 }) {
-  const asphalt = '#414b55';
+  const asphalt = '#3e454e';
   const siteSize = 180;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
@@ -20,7 +20,7 @@ export function createCampusLandscape({
     ctx.fillStyle = color;
     ctx.fillRect(x, z, w, d);
   };
-  fill(-90, -90, siteSize, siteSize, '#546749');
+  fill(-90, -90, siteSize, siteSize, '#26342d');
   const rounded = (x, z, w, d, radius, color) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -53,20 +53,28 @@ export function createCampusLandscape({
     for (let z = -15; z < 13; z += 5) fill(x, z, 0.09, 2.25, '#cab278');
   for (let i = 0; i < 10; i++) fill(-8.65, 12.8 + i * 0.63, 2.8, 0.31, '#eeece2');
 
-  // Baked diffuse light and contact shading need no extra shadow-casting lights.
-  function pool(x, z, rx, rz, stops) {
-    ctx.save();
-    ctx.translate(x, z);
-    ctx.scale(rx, rz);
-    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+  // Store fixture irradiance independently of the pavement color. Road markings
+  // and tile joints remain visible through both the white and amber light pools.
+  const spillCanvas = document.createElement('canvas');
+  spillCanvas.width = spillCanvas.height = 1024;
+  const spill = spillCanvas.getContext('2d');
+  spill.fillStyle = 'black';
+  spill.fillRect(0, 0, 1024, 1024);
+  spill.setTransform(1024 / siteSize, 0, 0, 1024 / siteSize, 512, 512);
+  spill.globalCompositeOperation = 'lighter';
+  function pool(context, x, z, rx, rz, stops) {
+    context.save();
+    context.translate(x, z);
+    context.scale(rx, rz);
+    const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
     for (const [offset, color] of stops) gradient.addColorStop(offset, color);
-    ctx.fillStyle = gradient;
-    ctx.fillRect(-1, -1, 2, 2);
-    ctx.restore();
+    context.fillStyle = gradient;
+    context.fillRect(-1, -1, 2, 2);
+    context.restore();
   }
   const lamplight = [
-    [0, '#ffcd88ad'],
-    [0.22, '#efb96d84'],
+    [0, '#ffdeb0df'],
+    [0.22, '#f1be8478'],
     [0.58, '#dfa35d38'],
     [1, '#c2864c00'],
   ];
@@ -100,8 +108,8 @@ export function createCampusLandscape({
   });
   for (const [x, z] of poles) {
     const direction = z < -12 ? -1 : 1;
-    pool(x, z + direction * 1.3, 3.8, 4.3, lamplight);
-    pool(x, z + direction * 2.4, 0.6, 3, lamplight);
+    pool(spill, x, z + direction * 1.3, 5.2, 6.1, lamplight);
+    pool(spill, x, z + direction * 2.4, 0.8, 3.8, lamplight);
     box(foundation, 0.21, 0.3, 0.21, x, -0.28, z, steel);
     box(foundation, 0.073, 3.8, 0.073, x, 1.57, z, steel);
     box(foundation, 0.13, 0.09, 0.84, x, 3.48, z + direction * 0.36, steel);
@@ -111,13 +119,23 @@ export function createCampusLandscape({
     glowSprite.scale.setScalar(1.12);
     foundation.add(glowSprite);
   }
-  pool(-7.25, 10.8, 4, 4.1, lamplight);
+  pool(spill, -7.25, 10.8, 5, 5.8, lamplight);
   for (let x = -11; x < 12; x += 2.35) {
-    pool(x, 10.1, 1.2, 2.6, [
+    pool(spill, x, 10.1, 2.4, 4.5, [
       [0, '#c4dfdd73'],
       [1, '#a8d0d000'],
     ]);
   }
+
+  // The service yard has its own work lights along the equipment pad.
+  for (const x of [14.2, 21.8]) {
+    pool(spill, x, 2.9, 3.8, 3.4, lamplight);
+    box(foundation, 0.16, 0.65, 0.16, x, 0.32, 2.88, steel);
+    box(foundation, 0.14, 0.12, 0.14, x, 0.66, 2.88, lamp);
+  }
+  const yardLight = new THREE.PointLight(0xffdfb6, 90, 11);
+  yardLight.position.set(21.8, 1.0, 2.88);
+  foundation.add(yardLight);
 
   const trees = [];
   for (let row = 0; row < 3; row++)
@@ -159,7 +177,7 @@ export function createCampusLandscape({
     }
   }
   for (const { x, z, width } of trees) {
-    pool(x, z, width * 0.56, width * 0.43, [
+    pool(ctx, x, z, width * 0.56, width * 0.43, [
       [0, '#172b2490'],
       [1, '#172b2400'],
     ]);
@@ -209,12 +227,17 @@ export function createCampusLandscape({
   const roughnessMap = new THREE.CanvasTexture(roughCanvas);
   roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
   roughnessMap.repeat.set(12, 12);
+  const lightMap = new THREE.CanvasTexture(spillCanvas);
+  lightMap.colorSpace = THREE.SRGBColorSpace;
+  lightMap.anisotropy = anisotropy;
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(siteSize, siteSize),
     new THREE.MeshStandardMaterial({
       map,
       roughnessMap,
-      roughness: 0.79,
+      lightMap,
+      lightMapIntensity: 20,
+      roughness: 0.65,
       metalness: 0.02,
       envMapIntensity: 0.28,
     })
@@ -245,18 +268,18 @@ export function createCampusLandscape({
     facade.width = 512;
     facade.height = 256;
     const paint = facade.getContext('2d');
-    paint.fillStyle = '#818e94';
+    paint.fillStyle = '#38444c';
     paint.fillRect(0, 0, 512, 256);
     for (let row = 0; row < 4; row++)
       for (let col = 0; col < 12; col++) {
         const left = col * 42.67;
         const top = row * 64;
-        paint.fillStyle = '#69777b';
+        paint.fillStyle = '#2e3941';
         paint.fillRect(left, top, 1, 64);
         paint.fillRect(left, top, 43, 1);
-        paint.fillStyle = random() < 0.22 ? '#e5c79c' : '#4b6574';
+        paint.fillStyle = random() < 0.22 ? '#ffd7a0' : '#22313b';
         paint.fillRect(left + 8, top + 12, 22, 34);
-        paint.fillStyle = '#71828b';
+        paint.fillStyle = '#313b40';
         paint.fillRect(left + 20, top + 12, 2, 34);
       }
     const texture = new THREE.CanvasTexture(facade);
@@ -288,10 +311,13 @@ export function createCampusLandscape({
   const pose = new THREE.Object3D();
   const tint = new THREE.Color();
   for (let i = 0; i < trees.length; i++) {
+    const tree = trees[i];
+    const nearestLamp = Math.min(...poles.map(([x, z]) => Math.hypot(tree.x - x, tree.z - z)));
+    const spillAtTree = Math.max(0, 1 - nearestLamp / 21);
     tint.setHSL(
       0.26 + random() * 0.04,
       0.08 + random() * 0.1,
-      0.68 + random() * 0.24,
+      0.32 + random() * 0.18 + spillAtTree * 0.25,
       THREE.SRGBColorSpace
     );
     stand.setColorAt(i, tint);
