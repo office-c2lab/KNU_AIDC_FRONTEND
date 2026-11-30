@@ -10,7 +10,10 @@ export function createCampusLandscape({
   onFoliageLoaded,
 }) {
   const asphalt = '#3e454e';
+  const meadow = '#192b23';
+  // Keep the baked campus maps at their original world scale as the terrain grows.
   const siteSize = 180;
+  const terrainSize = 1600;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
   const ctx = canvas.getContext('2d');
@@ -20,7 +23,7 @@ export function createCampusLandscape({
     ctx.fillStyle = color;
     ctx.fillRect(x, z, w, d);
   };
-  fill(-90, -90, siteSize, siteSize, '#26342d');
+  fill(-90, -90, siteSize, siteSize, meadow);
   const rounded = (x, z, w, d, radius, color) => {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -230,18 +233,51 @@ export function createCampusLandscape({
   const lightMap = new THREE.CanvasTexture(spillCanvas);
   lightMap.colorSpace = THREE.SRGBColorSpace;
   lightMap.anisotropy = anisotropy;
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(siteSize, siteSize),
-    new THREE.MeshStandardMaterial({
-      map,
-      roughnessMap,
-      lightMap,
-      lightMapIntensity: 20,
-      roughness: 0.65,
-      metalness: 0.02,
-      envMapIntensity: 0.28,
-    })
-  );
+  const groundGeometry = new THREE.PlaneGeometry(terrainSize, terrainSize);
+  const uv = groundGeometry.getAttribute('uv');
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(
+      i,
+      0.5 + ((uv.getX(i) - 0.5) * terrainSize) / siteSize,
+      0.5 + ((uv.getY(i) - 0.5) * terrainSize) / siteSize
+    );
+  }
+  const groundMaterial = new THREE.MeshStandardMaterial({
+    map,
+    roughnessMap,
+    lightMap,
+    lightMapIntensity: 20,
+    roughness: 0.65,
+    metalness: 0.02,
+    envMapIntensity: 0.18,
+  });
+  groundMaterial.onBeforeCompile = shader => {
+    shader.uniforms.meadowColor = { value: new THREE.Color(meadow) };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <map_pars_fragment>',
+        '#include <map_pars_fragment>\nuniform vec3 meadowColor;'
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        vec2 groundPosition = (vMapUv - 0.5) * ${siteSize.toFixed(1)};
+        float terrainBlend = smoothstep(72.0, 88.0, max(abs(groundPosition.x), abs(groundPosition.y)));
+        float fieldMask = texture2D(roughnessMap, vMapUv * 1.4).g;
+        float surfaceDetail = texture2D(roughnessMap, vRoughnessMapUv).g;
+        vec3 terrain = meadowColor * (0.32 + fieldMask * 0.66 + surfaceDetail * 0.18);
+        float campusGrass = smoothstep(
+          0.002, 0.007, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)
+        );
+        float grass = mix(campusGrass, 1.0, terrainBlend);
+        diffuseColor.rgb = mix(diffuseColor.rgb, terrain, terrainBlend);`
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        'outgoingLight -= totalSpecular * grass * 0.94;\n#include <opaque_fragment>'
+      );
+  };
+  const ground = new THREE.Mesh(groundGeometry, groundMaterial);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.49;
   ground.receiveShadow = true;
@@ -285,7 +321,7 @@ export function createCampusLandscape({
     const texture = new THREE.CanvasTexture(facade);
     texture.colorSpace = THREE.SRGBColorSpace;
     const walls = new THREE.MeshBasicMaterial({ map: texture });
-    const roof = mat(0x66767e, 0.15, 0.85);
+    const roof = mat(0x343d43, 0.06, 0.92);
     box(foundation, width, height, depth, x, height / 2 - 0.49, z, [
       walls,
       walls,

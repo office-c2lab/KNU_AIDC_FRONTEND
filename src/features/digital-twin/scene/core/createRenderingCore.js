@@ -38,7 +38,7 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const horizon = 0x29394a;
+  const horizon = '#152638';
   renderer.setClearColor(horizon, 1);
   host.prepend(renderer.domElement);
 
@@ -48,18 +48,18 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   skyCanvas.height = 128;
   const skyContext = skyCanvas.getContext('2d');
   const skyGradient = skyContext.createLinearGradient(0, 0, 0, skyCanvas.height);
-  skyGradient.addColorStop(0, '#091422');
-  skyGradient.addColorStop(0.36, '#152638');
-  skyGradient.addColorStop(0.5, '#' + horizon.toString(16));
-  skyGradient.addColorStop(1, '#101b22');
+  skyGradient.addColorStop(0, '#070f20');
+  skyGradient.addColorStop(0.34, '#101e32');
+  skyGradient.addColorStop(0.5, horizon);
+  skyGradient.addColorStop(1, horizon);
   skyContext.fillStyle = skyGradient;
   skyContext.fillRect(0, 0, skyCanvas.width, skyCanvas.height);
   const sky = new THREE.CanvasTexture(skyCanvas);
   sky.colorSpace = THREE.SRGBColorSpace;
   sky.mapping = THREE.EquirectangularReflectionMapping;
   scene.background = sky;
-  // Keep glazing and planting crisp at campus distances; soften only the distant horizon.
-  scene.fog = new THREE.Fog(horizon, 110, 245);
+  // Only the outskirts blend into the sky. Campus lighting stays clear at wide zoom.
+  scene.fog = new THREE.Fog(horizon, 125, 405);
   const studio = new RoomEnvironment();
   const filter = new THREE.PMREMGenerator(renderer);
   const reflections = filter.fromScene(studio, 0.035);
@@ -72,7 +72,7 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
     zones.overview.fov,
     Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight),
     0.1,
-    260
+    520
   );
   camera.position.set(...zones.overview.position);
 
