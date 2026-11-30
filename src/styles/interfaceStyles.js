@@ -538,8 +538,6 @@ const styles = {
   'scenario-workspace': '[container-type:inline-size]',
   'scenario-workspace-scroll':
     'grid [align-content:start] gap-[14px] min-h-[0] overflow-y-auto [scrollbar-width:thin] [scrollbar-color:#41658c_transparent] pt-[1px] pr-[4px] pb-[12px] pl-[1px]',
-  'scene-vignette':
-    'fixed top-[0] right-[0] bottom-[0] left-[0] pointer-events-none z-[1] [background:radial-gradient(ellipse_42%_30%_at_50%_-2%,#4778d359,transparent_88%),_radial-gradient(ellipse_58%_76%_at_50%_45%,transparent_52%,#020716b8_100%),_linear-gradient(0deg,#060e26b0,transparent_19%,transparent_84%,#142e5b33)] max-[700px]:[background:linear-gradient(90deg,rgba(2,6,17,.75),transparent_45%)]',
   'section-label':
     'mt-[25px] mr-[0] mb-[13px] ml-[0] text-[color:#e0eaf0] text-[length:11px] font-extrabold flex justify-between [&_small]:text-[color:#6a8799] [&_small]:font-medium [.panel_.v9-panel-details_&]:text-[length:9px]',
   'section-overline': 'text-[color:#7c9eb3] text-[length:9px] tracking-[1px] font-extrabold',

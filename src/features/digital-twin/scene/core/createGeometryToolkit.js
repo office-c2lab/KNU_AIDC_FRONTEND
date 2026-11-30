@@ -9,20 +9,20 @@ export function createGeometryToolkit({ THREE, RoundedBoxGeometry, deviceFx }) {
     });
   }
   const M = {
-    floor: mat(0x304b60, 0.26, 0.73),
-    tile: mat(0x3c576b, 0.25, 0.7),
+    floor: mat(0x464a4d, 0.26, 0.73),
+    tile: mat(0x858a89, 0.25, 0.7),
     dark: mat(0x142739, 0.36, 0.62),
-    cabinet: mat(0x283b4b, 0.65, 0.29),
+    cabinet: mat(0x30373c, 0.65, 0.29),
     edge: mat(0x819baa, 0.7, 0.3),
     black: mat(0x101a26, 0.46, 0.32),
     vent: mat(0x4b6977, 0.4, 0.45),
-    server: mat(0x203141, 0.65, 0.31),
-    brushed: mat(0x9cb4bf, 0.72, 0.34),
+    server: mat(0x22282d, 0.65, 0.31),
+    brushed: mat(0xb0b5b5, 0.72, 0.34),
     screen: mat(0x0b2534, 0.13, 0.22, 0x0a7c9d, 0.3),
     gold: mat(0xa87b4c, 0.6, 0.35),
     cool: mat(0x5c99a7, 0.53, 0.32),
     tube: mat(0x5ca9bc, 0.72, 0.3),
-    purple: mat(0x655ab5, 0.4, 0.34),
+    purple: mat(0x404352, 0.4, 0.34),
     glass: new THREE.MeshPhysicalMaterial({
       color: 0x83a9bb,
       metalness: 0.04,
@@ -32,12 +32,13 @@ export function createGeometryToolkit({ THREE, RoundedBoxGeometry, deviceFx }) {
       depthWrite: false,
       side: THREE.DoubleSide,
     }),
+    driveLed: new THREE.MeshBasicMaterial({ color: new THREE.Color(0x42adff).multiplyScalar(2.8) }),
     accent: new THREE.MeshBasicMaterial({ color: 0x67e0f3 }),
     green: new THREE.MeshBasicMaterial({ color: 0x46e5ac }),
     warning: new THREE.MeshBasicMaterial({ color: 0xf8ba70 }),
     error: new THREE.MeshBasicMaterial({ color: 0xff6f7b }),
     steel: mat(0x41596a, 0.58, 0.36),
-    wall: mat(0x738c9d, 0.33, 0.52),
+    wall: mat(0xa1a8a9, 0.33, 0.52),
   };
   const geometryCache = new Map();
   const glowCache = new Map();

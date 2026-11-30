@@ -1,0 +1,319 @@
+// The ground map uses campus coordinates so light pools, crossings and tree shadows
+// stay registered to the actual entrance and street furniture from every angle.
+export function createCampusLandscape({
+  THREE,
+  foundation,
+  box,
+  mat,
+  random,
+  anisotropy,
+  onFoliageLoaded,
+}) {
+  const asphalt = '#414b55';
+  const siteSize = 180;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 2048;
+  const ctx = canvas.getContext('2d');
+  const resolution = canvas.width / siteSize;
+  ctx.setTransform(resolution, 0, 0, resolution, canvas.width / 2, canvas.height / 2);
+  const fill = (x, z, w, d, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, z, w, d);
+  };
+  fill(-90, -90, siteSize, siteSize, '#546749');
+  const rounded = (x, z, w, d, radius, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, z, w, d, radius);
+    ctx.fill();
+  };
+  // Two connecting streets and a continuous service loop around both annexes.
+  fill(-90, 12, 180, 7.5, asphalt);
+  fill(-90, -23.5, 180, 7.5, asphalt);
+  rounded(-33, -23.5, 66, 43, 5, asphalt);
+  rounded(-25.7, -15.9, 51.4, 27.9, 2.5, '#d0d1c7');
+  rounded(-25.46, -15.66, 50.92, 27.42, 2.3, '#9e9e95');
+  ctx.save();
+  ctx.clip();
+  for (let x = -26; x < 26; x += 1.6) fill(x, -16, 0.033, 28, '#7c817d');
+  for (let z = -16; z < 13; z += 1.1) fill(-26, z, 52, 0.034, '#7c817d');
+  ctx.restore();
+  ctx.lineWidth = 0.09;
+  ctx.strokeStyle = '#d9aa59';
+  ctx.beginPath();
+  ctx.roundRect(-26.06, -16.26, 52.12, 28.62, 2.8);
+  ctx.stroke();
+  for (let x = -88; x < 90; x += 5) {
+    if (Math.abs(x + 7.25) > 4 && Math.abs(Math.abs(x) - 29) > 5) {
+      fill(x, 15.7, 2.4, 0.09, '#cab278');
+    }
+    if (Math.abs(Math.abs(x) - 29) > 5) fill(x, -19.8, 2.4, 0.09, '#cab278');
+  }
+  for (const x of [-29.35, 29.35])
+    for (let z = -15; z < 13; z += 5) fill(x, z, 0.09, 2.25, '#cab278');
+  for (let i = 0; i < 10; i++) fill(-8.65, 12.8 + i * 0.63, 2.8, 0.31, '#eeece2');
+
+  // Baked diffuse light and contact shading need no extra shadow-casting lights.
+  function pool(x, z, rx, rz, stops) {
+    ctx.save();
+    ctx.translate(x, z);
+    ctx.scale(rx, rz);
+    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    for (const [offset, color] of stops) gradient.addColorStop(offset, color);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
+  }
+  const lamplight = [
+    [0, '#ffcd88ad'],
+    [0.22, '#efb96d84'],
+    [0.58, '#dfa35d38'],
+    [1, '#c2864c00'],
+  ];
+  const poles = [
+    [-22, 11.3],
+    [7, 11.3],
+    [24.8, 3],
+    [22, -15],
+    [-7, -15],
+    [-24.8, -8],
+  ];
+  const steel = mat(0x575c60, 0.76, 0.33);
+  const lamp = mat(0xffe9c8, 0.08, 0.4, 0xffcb87, 4);
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = glowCanvas.height = 64;
+  const glowCtx = glowCanvas.getContext('2d');
+  const glow = glowCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  glow.addColorStop(0, '#fff3d8');
+  glow.addColorStop(0.12, '#ffe2afae');
+  glow.addColorStop(0.34, '#ffd19a38');
+  glow.addColorStop(1, '#ffc17a00');
+  glowCtx.fillStyle = glow;
+  glowCtx.fillRect(0, 0, 64, 64);
+  const glowMap = new THREE.CanvasTexture(glowCanvas);
+  glowMap.colorSpace = THREE.SRGBColorSpace;
+  const halo = new THREE.SpriteMaterial({
+    map: glowMap,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  for (const [x, z] of poles) {
+    const direction = z < -12 ? -1 : 1;
+    pool(x, z + direction * 1.3, 3.8, 4.3, lamplight);
+    pool(x, z + direction * 2.4, 0.6, 3, lamplight);
+    box(foundation, 0.21, 0.3, 0.21, x, -0.28, z, steel);
+    box(foundation, 0.073, 3.8, 0.073, x, 1.57, z, steel);
+    box(foundation, 0.13, 0.09, 0.84, x, 3.48, z + direction * 0.36, steel);
+    box(foundation, 0.18, 0.06, 0.44, x, 3.46, z + direction * 0.57, lamp);
+    const glowSprite = new THREE.Sprite(halo);
+    glowSprite.position.set(x, 3.51, z + direction * 0.6);
+    glowSprite.scale.setScalar(1.12);
+    foundation.add(glowSprite);
+  }
+  pool(-7.25, 10.8, 4, 4.1, lamplight);
+  for (let x = -11; x < 12; x += 2.35) {
+    pool(x, 10.1, 1.2, 2.6, [
+      [0, '#c4dfdd73'],
+      [1, '#a8d0d000'],
+    ]);
+  }
+
+  const trees = [];
+  for (let row = 0; row < 3; row++)
+    for (let i = -7; i <= 7; i++)
+      for (const side of [-1, 1]) {
+        const lateral = i * 7.5 + random() * 3;
+        const depth = side * (25.8 + row * 7 + random() * 4);
+        const height = side < 0 ? 10 + row * 1.4 + random() * 7 : 5.5 + random() * 4.6;
+        trees.push({ x: lateral, z: depth, height, width: height * (0.72 + random() * 0.26) });
+      }
+  for (const side of [-1, 1])
+    for (let i = 0; i < 12; i++) {
+      const height = (side < 0 ? 10 : 5.5) + random() * 6;
+      trees.push({
+        x: side * (38 + random() * 11),
+        z: -14 + i * 2.1,
+        height,
+        width: height * 0.85,
+      });
+    }
+  const beds = [
+    [-18, 9.5, 10.6, 1.1],
+    [18.7, 8.7, 11.4, 2.5],
+    [0, -12.6, 23.5, 1.85],
+  ];
+  const curb = mat(0x9da096, 0.06, 0.83);
+  const earth = mat(0x544734, 0, 0.97);
+  for (const [x, z, width, depth] of beds) {
+    box(foundation, width, 0.24, depth, x, -0.39, z, curb);
+    box(foundation, width - 0.18, 0.025, depth - 0.18, x, -0.26, z, earth);
+    for (let offset = -width / 2 + 0.48; offset < width / 2 - 0.25; offset += 0.76) {
+      const height = 0.8 + random() * 0.6;
+      trees.push({
+        x: x + offset,
+        z: z + (random() - 0.5) * depth * 0.5,
+        height,
+        width: height * 1.3,
+      });
+    }
+  }
+  for (const { x, z, width } of trees) {
+    pool(x, z, width * 0.56, width * 0.43, [
+      [0, '#172b2490'],
+      [1, '#172b2400'],
+    ]);
+  }
+
+  // Penumbra beneath the podium extends a short distance onto the pavement.
+  ctx.save();
+  ctx.shadowColor = 'rgba(16,19,20,0.6)';
+  ctx.shadowBlur = 11;
+  for (const [x, z, w, d] of [
+    [-12.75, -10.95, 25.5, 21.9],
+    [-23.45, -7.95, 10.9, 15.9],
+    [12.55, -8.97, 10.9, 11.95],
+  ])
+    fill(x, z, w, d, '#383d3f');
+  ctx.restore();
+  // Fine aggregate breaks up the asphalt and paving between the light pools.
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const grain = (random() - 0.5) * 8;
+    for (let c = 0; c < 3; c++) pixels.data[i + c] += grain;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = anisotropy;
+  // Break up road highlights with patches of finer and coarser aggregate.
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = roughCanvas.height = 256;
+  const rough = roughCanvas.getContext('2d');
+  rough.fillStyle = '#bcbcbc';
+  rough.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 180; i++) {
+    const x = random() * 256;
+    const y = random() * 256;
+    const radius = 4 + random() * 24;
+    // Wrap the brush at the texture boundary to keep the patches seamless.
+    for (const dx of [-256, 0, 256])
+      for (const dy of [-256, 0, 256]) {
+        const gradient = rough.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, radius);
+        gradient.addColorStop(0, i % 3 ? '#3a3a3a65' : '#ffffff70');
+        gradient.addColorStop(1, '#88888800');
+        rough.fillStyle = gradient;
+        rough.fillRect(x + dx - radius, y + dy - radius, 2 * radius, 2 * radius);
+      }
+  }
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(12, 12);
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(siteSize, siteSize),
+    new THREE.MeshStandardMaterial({
+      map,
+      roughnessMap,
+      roughness: 0.79,
+      metalness: 0.02,
+      envMapIntensity: 0.28,
+    })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.49;
+  ground.receiveShadow = true;
+  foundation.add(ground);
+
+  const plinth = mat(0x91968f, 0.14, 0.67);
+  for (const [x, z, width, depth] of [
+    [0, 0, 25.5, 21.9],
+    [-18, 0, 10.9, 15.9],
+    [18, -3, 10.9, 11.95],
+  ]) {
+    box(foundation, width, 0.46, depth, x, -0.24, z, plinth);
+  }
+
+  // Distant academic blocks use a single facade map per building at every viewing angle.
+  for (const [x, z, width, height, depth] of [
+    [-27, -56, 24, 13, 9],
+    [14, -53, 19, 10, 10],
+    [-53, -8, 12, 9, 25],
+    [51, 6, 13, 12, 23],
+    [6, 53, 25, 10, 9],
+  ]) {
+    const facade = document.createElement('canvas');
+    facade.width = 512;
+    facade.height = 256;
+    const paint = facade.getContext('2d');
+    paint.fillStyle = '#818e94';
+    paint.fillRect(0, 0, 512, 256);
+    for (let row = 0; row < 4; row++)
+      for (let col = 0; col < 12; col++) {
+        const left = col * 42.67;
+        const top = row * 64;
+        paint.fillStyle = '#69777b';
+        paint.fillRect(left, top, 1, 64);
+        paint.fillRect(left, top, 43, 1);
+        paint.fillStyle = random() < 0.22 ? '#e5c79c' : '#4b6574';
+        paint.fillRect(left + 8, top + 12, 22, 34);
+        paint.fillStyle = '#71828b';
+        paint.fillRect(left + 20, top + 12, 2, 34);
+      }
+    const texture = new THREE.CanvasTexture(facade);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const walls = new THREE.MeshBasicMaterial({ map: texture });
+    const roof = mat(0x66767e, 0.15, 0.85);
+    box(foundation, width, height, depth, x, height / 2 - 0.49, z, [
+      walls,
+      walls,
+      roof,
+      roof,
+      walls,
+      walls,
+    ]);
+  }
+
+  const foliage = new THREE.TextureLoader().load(
+    '/digital-twin/assets/landscape/zelkova.webp',
+    onFoliageLoaded
+  );
+  foliage.colorSpace = THREE.SRGBColorSpace;
+  const leaf = new THREE.MeshBasicMaterial({
+    map: foliage,
+    alphaTest: 0.38,
+    side: THREE.DoubleSide,
+  });
+  const geometry = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const stand = new THREE.InstancedMesh(geometry, leaf, trees.length);
+  const pose = new THREE.Object3D();
+  const tint = new THREE.Color();
+  for (let i = 0; i < trees.length; i++) {
+    tint.setHSL(
+      0.26 + random() * 0.04,
+      0.08 + random() * 0.1,
+      0.68 + random() * 0.24,
+      THREE.SRGBColorSpace
+    );
+    stand.setColorAt(i, tint);
+  }
+  stand.frustumCulled = false;
+  foundation.add(stand);
+  let lastYaw = Infinity;
+  let lastPitch = Infinity;
+  function faceCamera(camera) {
+    const yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
+    const pitch = Math.asin(THREE.MathUtils.clamp(camera.matrixWorld.elements[9], -1, 1));
+    if (Math.abs(lastYaw - yaw) < 0.003 && Math.abs(lastPitch - pitch) < 0.01) return;
+    lastPitch = pitch;
+    lastYaw = yaw;
+    pose.rotation.set(-Math.max(0, pitch - 0.45) * 0.65, yaw, 0, 'YXZ');
+    trees.forEach(({ x, z, width, height }, index) => {
+      pose.position.set(x, -0.48, z);
+      pose.scale.set(width, height, 1);
+      pose.updateMatrix();
+      stand.setMatrixAt(index, pose.matrix);
+    });
+    stand.instanceMatrix.needsUpdate = true;
+  }
+  return faceCamera;
+}

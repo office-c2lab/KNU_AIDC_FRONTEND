@@ -12,6 +12,9 @@ import { buildFloor3 } from '../floors/buildFloor3.js';
 import { buildFloor4 } from '../floors/buildFloor4.js';
 import { buildUtilityZones } from '../zones/buildUtilityZones.js';
 import { createGeometryToolkit } from '../core/createGeometryToolkit.js';
+import { bakeFloorOcclusion } from '../core/bakeFloorOcclusion.js';
+import { createCampusLandscape } from '../core/createCampusLandscape.js';
+import { createCurtainWall } from '../core/createCurtainWall.js';
 import { createRenderingCore } from '../core/createRenderingCore.js';
 import { createIncidentSelectors } from '../systems/createIncidentSelectors.js';
 import { placeAssetPopup } from '../systems/placeAssetPopup.js';
@@ -76,7 +79,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   // 0 = 층 적층 / 1 = 기본 분리 / 2 = 넓은 분리 (Three.js scene units).
   const FLOOR_SPACING = [0, 2.5, 6.5];
   const OVERVIEW_CAMERAS = [
-    { position: [42, 36, 48], target: [0, 8, 0] },
+    zones.overview,
     { position: [43, 40, 50], target: [0, 11, 0] },
     { position: [56, 61, 74], target: [0, 19, 0] },
   ];
@@ -115,7 +118,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     twinActions.setScenarioState({ chosenScenarioId, selectedIncidentId });
     twinActions.setIncidents([...activeIncidents.values()]);
   };
-  const { renderer, scene, camera, controls, applyRenderQuality } = modelsOnly ? {
+  const { renderer, scene, camera, controls, applyRenderQuality, captureExterior, disposeEnvironment } = modelsOnly ? {
     renderer: { capabilities: { getMaxAnisotropy: () => 1 } },
     scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(),
@@ -176,10 +179,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   function floorFinish(floor) {
     if (finishMaterials[floor]) return finishMaterials[floor];
     const p = {
-      '1F': { base: '#384d5b', edge: '#7e98a7', inner: '#4d6672', cell: 1.12, rough: 0.69 },
-      '2F': { base: '#40586a', edge: '#a1b7c5', inner: '#577082', cell: 0.88, rough: 0.53 },
-      '3F': { base: '#354a5d', edge: '#819bad', inner: '#4b6380', cell: 0.88, rough: 0.56 },
-      '4F': { base: '#304457', edge: '#7f9aae', inner: '#3b5266', cell: 1.32, rough: 0.82 },
+      '1F': { base: '#aea99b', edge: '#7e98a7', cell: 1.12, rough: 0.69 },
+      '2F': { base: '#a6acad', edge: '#a1b7c5', cell: 0.88, rough: 0.53 },
+      '3F': { base: '#a0a7a8', edge: '#819bad', cell: 0.88, rough: 0.56 },
+      '4F': { base: '#b5b7b4', edge: '#7f9aae', cell: 1.32, rough: 0.82 },
     }[floor];
     const canvas = document.createElement('canvas');
     canvas.width = 384;
@@ -196,15 +199,13 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, sz, sz);
     // Distinct panel joint width, flush anti-static tile fasteners, and subtle metallic variation.
-    ctx.lineWidth = floor === '4F' ? 6 : 8;
-    ctx.strokeStyle = '#0b1c2aa9';
+    ctx.lineWidth = floor === '4F' ? 2 : 3;
+    ctx.strokeStyle = '#3a403f85';
     ctx.strokeRect(2, 2, sz - 4, sz - 4);
     ctx.lineWidth = 2.4;
     ctx.strokeStyle = p.edge;
-    ctx.strokeRect(10, 10, sz - 20, sz - 20);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = p.inner;
-    ctx.strokeRect(18, 18, sz - 36, sz - 36);
+    ctx.strokeRect(5, 5, sz - 10, sz - 10);
+
     if (floor === '2F' || floor === '3F') {
       for (const [x, y] of [
         [26, 26],
@@ -325,12 +326,12 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     const { back, left, front } = detailShells[key];
     const wallMat =
       key === '1F'
-        ? mat(0x7a939e, 0.34, 0.64)
+        ? mat(0xb1aea3, 0.34, 0.64)
         : key === '2F'
-          ? mat(0x617b91, 0.43, 0.52)
+          ? mat(0x9ea6aa, 0.43, 0.52)
           : key === '3F'
-            ? mat(0x6d789d, 0.43, 0.52)
-            : mat(0x5b7892, 0.35, 0.62);
+            ? mat(0x9a9fa7, 0.43, 0.52)
+            : mat(0xacb0af, 0.35, 0.62);
     const accent =
       key === '1F' ? 0xe8bd73 : key === '2F' ? 0x68c9ec : key === '3F' ? 0x9e9df9 : 0x77e1cf;
     // Segmented powder-coated architectural cassette wall behind equipment.
@@ -349,6 +350,9 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       box(back, 0.49, 0.4, 0.095, x, 2.75, -9.13, trimMaterials.black, { cast: false });
       glowStrip(back, 0.25, 0.03, 0.013, x, 2.78, -9.06, accent);
     }
+    const wallLight = mat(0xe4eff6, 0.05, 0.4, key === '1F' ? 0xffcca0 : 0xc9e6ff, 2);
+    for (const x of [-7.6, 0.4, 7.9])
+      box(back, 3.9, 0.07, 0.09, x, 3.21, -9.13, wallLight, { cast: false });
     // Architectural joinery on existing partial side walls only.
     for (const z of [-8.2, -6.8, -5.4, -4.0]) {
       box(left, 0.045, 2.46, 1.23, -11.73, 1.86, z, wallMat, { cast: false });
@@ -371,6 +375,17 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
         for (const dx of [-0.49, 0.49])
           box(parent, 0.035, 0.4, 0.04, x + dx, 4.01, z, trimMaterials.satin, { cast: false });
       }
+    }
+    // Insulated power runs follow the overhead ladder, with visible retaining clips.
+    const cableLength = 17.6;
+    const sheath = mat(0xd1a02e, 0.13, 0.45);
+    for (const x of [-6.05, 5.85]) {
+      box(parent, 0.46, 0.075, cableLength, x, 4.04, 0, M.brushed);
+      for (const offset of [-0.14, 0, 0.14])
+        box(parent, 0.084, 0.085, cableLength, x + offset, 4.12, 0, offset === 0 ? M.black : sheath);
+      const clips = [];
+      for (let z = -8; z < 9; z += 1.6) clips.push([x, 4.17, z]);
+      instanceBoxes(parent, 0.46, 0.044, 0.07, clips, M.steel);
     }
     // Sprinkler mains and drops along a real service corridor.
     box(parent, 0.078, 0.08, 16.6, 0, 3.9, 0, trimMaterials.powder, { cast: false });
@@ -1288,119 +1303,31 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     );
   }
 
-  // Polished campus plinth, directional stripes, ground axes.
   const foundation = new THREE.Group();
   scene.add(foundation);
-  function aidcFoundation(cx, cz, w, d) {
-    const lower = box(
-      foundation,
-      w + 0.12,
-      0.18,
-      d + 0.12,
-      cx,
-      -0.39,
-      cz,
-      mat(0x0c1c31, 0.35, 0.8)
-    );
-    const base = box(foundation, w, 0.3, d, cx, -0.155, cz, mat(0x0c1c31, 0.35, 0.8));
-    base.receiveShadow = true;
-    // AIDC v4 originally uses lineBox(...,0x316292,.55); preserve that palette,
-    // with a lighter rim to stay legible on the brighter environment.
-    addEdges(foundation, lower, 0x316292, 0.62);
-    addEdges(foundation, base, 0x6baff1, 0.86);
-    const top = box(foundation, w - 0.1, 0.017, d - 0.1, cx, 0.002, cz, mat(0x1b3354, 0.24, 0.76));
-    top.receiveShadow = true;
-    const accent = mat(0x86caff, 0.08, 0.32, 0x3b8fd0, 0.65);
-    // Narrow edge lights rather than the old solid bright panel underneath the facilities.
-    box(foundation, w - 0.22, 0.024, 0.035, cx, 0.028, cz + d / 2 - 0.065, accent, { cast: false });
-    box(foundation, w - 0.22, 0.024, 0.035, cx, 0.028, cz - d / 2 + 0.065, accent, { cast: false });
-    box(foundation, 0.035, 0.024, d - 0.22, cx - w / 2 + 0.065, 0.028, cz, accent, { cast: false });
-    box(foundation, 0.035, 0.024, d - 0.22, cx + w / 2 - 0.065, 0.028, cz, accent, { cast: false });
-  }
-  aidcFoundation(0, 0, 25.5, 22.0); // main four-storey hall
-  aidcFoundation(-18, 0, 10.9, 12.35); // detached electrical wing
-  aidcFoundation(18, -3, 10.9, 11.95); // detached cooling wing
-  const grid = new THREE.GridHelper(105, 104, 0x2a5673, 0x1c394f);
-  grid.position.y = -0.43;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.08;
-  scene.add(grid);
+  const curtainGlass = [];
+  const faceTreesToCamera = modelsOnly
+    ? null
+    : createCampusLandscape({
+        THREE,
+        foundation,
+        box,
+        mat,
+        random: seeded(1179),
+        anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+        onFoliageLoaded() {
+          if (disposed) return;
+          const reflection = captureExterior(foundation);
+          for (const glass of curtainGlass) {
+            glass.envMap = reflection;
+            glass.needsUpdate = true;
+          }
+        },
+      });
 
-  const groundMaterial = mat(0x071220, 0.05, 1);
-  groundMaterial.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vDeckPosition;')
-      .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvDeckPosition = vec2(position.x, -position.y);'
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-   varying vec2 vDeckPosition;
-   vec2 deckCell(vec2 point, float stepSize) {
-    return (fract(point / stepSize + 0.5) - 0.5) * stepSize;
-   }
-   float deckGrid(vec2 point, float stepSize, float width, vec2 pixelSize) {
-    vec2 lines = 1.0 - smoothstep(vec2(width), vec2(width) + pixelSize, abs(deckCell(point, stepSize)));
-    return max(lines.x, lines.y);
-   }
-   float deckChevrons(vec2 point, vec2 origin, float facing) {
-    vec2 offset = point - origin;
-    float repeatX = mod(offset.x * facing + 0.72, 1.44) - 0.72;
-    float stroke = 1.0 - smoothstep(0.055, 0.16, abs(repeatX + abs(offset.y) * 0.66 - 0.25));
-    return stroke * (1.0 - smoothstep(0.48, 0.62, abs(offset.y)))
-      * (1.0 - smoothstep(1.8, 2.68, abs(offset.x)));
-   }
-  `
-      )
-      .replace(
-        '#include <opaque_fragment>',
-        `
-   vec2 deck = vDeckPosition;
-   vec2 pixelSize = max(fwidth(deck), vec2(0.008));
-   float detail = 1.0 - smoothstep(0.10, 0.47, max(pixelSize.x, pixelSize.y));
-   float radius = length(deck);
-   float stageFade = 1.0 - smoothstep(22.0, 58.0, radius);
-   vec2 pool = (deck - vec2(0.0, 7.0)) / vec2(34.0, 26.0);
-   float spill = exp(-dot(pool, pool) * 1.25);
-   vec2 corePool = (deck - vec2(-6.0, 12.0)) / vec2(19.0, 17.0);
-   float core = exp(-dot(corePool, corePool) * 1.7);
-   float minorGrid = deckGrid(deck, 3.6, 0.012, pixelSize);
-   float majorGrid = deckGrid(deck, 7.2, 0.033, pixelSize);
-   vec2 pointCell = deckCell(deck, 1.2);
-   float pointDistance = length(pointCell);
-   float dots = 1.0 - smoothstep(0.052, 0.125 + 0.32 * length(pixelSize), pointDistance);
-   vec2 crossingCell = deckCell(deck, 7.2);
-   vec2 tile = floor(deck / 7.2 + 0.5);
-   float crossingGain = 0.38 + 0.62 * fract(sin(dot(tile, vec2(26.1, 71.7))) * 125.6);
-   float crossing = exp(-dot(crossingCell, crossingCell) * 21.0) * crossingGain;
-   float ticks = 1.0 - smoothstep(0.16, 0.34, abs(fract(atan(deck.y, deck.x) * 28.0 + 0.5) - 0.5));
-   float rimTicks = (1.0 - smoothstep(0.18, 0.53, abs(radius - 35.8))) * ticks;
-   float rimLine = 1.0 - smoothstep(0.022, 0.11 + length(pixelSize), abs(radius - 36.7));
-   float arrows = deckChevrons(deck, vec2(-10.4, 20.1), -1.0)
-    + deckChevrons(deck, vec2(24.5, 13.3), 1.0)
-    + deckChevrons(deck, vec2(19.5, -18.8), 1.0);
-   outgoingLight *= 0.59;
-   outgoingLight += vec3(0.012, 0.028, 0.102) * spill + vec3(0.006, 0.012, 0.047) * core;
-   outgoingLight += vec3(0.025, 0.074, 0.22) * stageFade * (0.063 * minorGrid * detail + 0.22 * majorGrid * (0.36 + 0.64 * spill));
-   outgoingLight += vec3(0.032, 0.085, 0.26) * stageFade * detail * (0.50 * dots * spill + 0.45 * crossing);
-   outgoingLight += vec3(0.031, 0.10, 0.20) * detail * (0.31 * rimTicks + 0.19 * rimLine);
-   outgoingLight += vec3(0.048, 0.20, 0.30) * detail * 0.39 * arrows;
-   #include <opaque_fragment>
-  `
-      );
-  };
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(250, 250), groundMaterial);
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.49;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  function platform(g, cx, cz, w, d, accent = 0x64caed) {
+  function platform(g, cx, cz, w, d) {
     const base = registerOccluder(box(g, w, 0.38, d, cx, 0.13, cz, M.floor, { rounded: true }));
-    addEdges(g, base, accent, 0.75);
+    addEdges(g, base, 0xa5adae, 0.4);
     box(g, w - 0.24, 0.045, d - 0.24, cx, 0.345, cz, M.tile);
     // High contrast perimeter line + raised tile seams.
     for (let x = -w / 2 + 0.5; x < w / 2 - 0.2; x += 1.5)
@@ -1423,7 +1350,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
           0.12
         )
       );
-    const border = mat(accent, 0.2, 0.45, accent, 0.12);
+    const border = M.brushed;
     box(g, w, 0.055, 0.07, cx, 0.39, cz + d / 2 - 0.1, border, { cast: false });
     box(g, w, 0.055, 0.07, cx, 0.39, cz - d / 2 + 0.1, border, { cast: false });
     box(g, 0.07, 0.055, d, cx + w / 2 - 0.1, 0.39, cz, border, { cast: false });
@@ -1508,15 +1435,15 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const detailShells = {};
   const detailPartitionParts = [];
   const storyHeight = 4.55;
-  const faceBlue = mat(0x7ca2b2, 0.54, 0.35);
-  const partition = mat(0x86a8b5, 0.32, 0.58);
+  const faceBlue = mat(0x8c979a, 0.54, 0.35);
+  const partition = mat(0xa4adaa, 0.32, 0.58);
   const zoning = [mat(0x1f485e, 0.18, 0.76), mat(0x2c5262, 0.18, 0.68), mat(0x334a5f, 0.18, 0.7)];
   const glazing = new THREE.MeshPhysicalMaterial({
     color: 0xa4dded,
     roughness: 0.12,
     metalness: 0.08,
     transparent: true,
-    opacity: 0.2,
+    opacity: 0.075,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -1538,14 +1465,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       shell[face] = section;
     }
     detailShells[key] = shell;
-    platform(
-      g,
-      0,
-      0,
-      24,
-      19,
-      key === '4F' ? 0x82d6c1 : key === '3F' ? 0x958df0 : key === '2F' ? 0x5ec2e4 : 0x72c2ce
-    );
+    platform(g, 0, 0, 24, 19);
     finishFloor(g, key);
     // Separate roof-height fixtures and architectural wall faces for camera-aware section view.
     box(shell.back, 23.85, 0.15, 0.2, 0, 0.28, -9.33, M.brushed);
@@ -1553,7 +1473,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     finishWall(g, key);
     finishServices(shell.ceiling, key);
     wall(shell.left, -11.83, -5.75, 7.15, 3.1, 'vertical', false);
-    wall(shell.right, 11.83, -6.55, 5.55, 3.1, 'vertical', true);
     for (const x of [-11.6, -5.8, 0, 5.8, 11.6]) {
       column(shell.back, x, -9.25, 3.6);
       box(shell.front, 0.15, 3.24, 0.15, x, 2.15, 9.18, faceBlue);
@@ -1565,25 +1484,22 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
         x,
         3.67,
         -0.15,
-        index === 3 ? 0x75edcb : index === 2 ? 0x9c9dff : 0x62cde5
+        index === 0 ? 0xffdfad : 0xd6e7f2
       );
     }
     box(shell.ceiling, 23.3, 0.15, 0.12, 0, 4.1, 9.15, faceBlue);
     box(shell.ceiling, 23.3, 0.14, 0.14, 0, 4.1, -9.2, faceBlue);
     for (const x of [-11.65, 11.65]) box(shell.ceiling, 0.12, 0.14, 18.5, x, 4.08, 0, faceBlue);
-    // 1F alone has a real main entrance opening aligned with the security-access bay.
-    // In the other floors the low façade remains unchanged.
-    if (key === '1F') {
-      box(shell.front, 3.5, 0.67, 0.1, -10.25, 0.8, 9.39, glazing, { cast: false });
-      box(shell.front, 3.6, 0.67, 0.1, -4.2, 0.8, 9.39, glazing, { cast: false });
-      // Glazed wings flank the entrance in exterior view, and disappear with the front cutaway.
-      box(shell.front, 3.35, 2.58, 0.065, -10.28, 1.82, 9.23, glazing, { cast: false });
-      box(shell.front, 3.45, 2.58, 0.065, -4.2, 1.82, 9.23, glazing, { cast: false });
-    } else {
-      box(shell.front, 9.6, 0.67, 0.1, -7.2, 0.8, 9.39, glazing, { cast: false });
+    curtainGlass.push(
+      createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloor: key === '1F' })
+    );
+    if (!modelsOnly) {
+      // Fixture light travels with its floor when the building is exploded.
+      const lobby = key === '1F';
+      const light = new THREE.PointLight(lobby ? 0xffca83 : 0xd5edff, lobby ? 78 : 32, 10);
+      light.position.set(lobby ? -7.25 : 2.9, 3.55, lobby ? 8.5 : 4.9);
+      g.add(light);
     }
-    box(shell.front, 9.6, 0.67, 0.1, 7.2, 0.8, 9.39, glazing, { cast: false });
-    // Floor-specific circulation is added after walls and equipment are placed.
     // Floor number on near edge, physically attached to story.
     const plate = textPlate(g, key, -10.38, 0.67, 9.47, 1.4, 0.29, '#ddf9ff', '#1e465e');
     plate.rotation.x = -Math.PI / 4;
@@ -1602,7 +1518,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     const zoneTint = new THREE.MeshBasicMaterial({
       color,
       transparent: true,
-      opacity: 0.15,
+      opacity: 0.055,
       depthWrite: false,
     });
     box(group, w, 0.009, d, x, 0.427, z, zoneTint, { cast: false });
@@ -1866,7 +1782,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     // Lobby door header, entry canopy and LED-lit wayfinding sign.
     box(entry, 3.04, 0.2, 1.36, 0, 3.3, 0.58, M.steel, { cast: false });
     box(entry, 3.26, 0.07, 1.42, 0, 3.44, 0.58, M.brushed, { cast: false });
-    glowStrip(entry, 2.62, 0.035, 0.06, 0, 3.24, 1.2, 0x87d7ed);
+    const entranceLight = mat(0xffecd0, 0.12, 0.35, 0xffd49a, 2.6);
+    box(entry, 2.94, 0.055, 0.08, 0, 3.26, 1.25, entranceLight, { cast: false });
+    for (const side of [-1, 1])
+      box(entry, 0.032, 2.66, 0.045, side * 1.26, 1.53, 0.135, entranceLight, { cast: false });
     textPlate(entry, 'KNU AIDC  /  MAIN ENTRANCE', 0, 3.04, 0.2, 2.52, 0.23, '#d9f5ff', '#1a3a50');
     // Card reader and status light, separated from the door clear width.
     box(entry, 0.17, 0.44, 0.17, 1.43, 1.33, 0.25, M.cabinet, { cast: false });
@@ -2464,6 +2383,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     detailShells,
   });
 
+  for (const floor of Object.values(floorGroups)) {
+    bakeFloorOcclusion(THREE, floor, registry.values());
+  }
+
   // Service routes, industrial site markings and simple water/generator mockups.
   for (const [x, z, w, d] of [
     [-12.6, 0, 1.3, 2.5],
@@ -2493,8 +2416,20 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     summary: '상용전원 장애 시 사용되는 비상 전력 공급 장치. 현재 대기 상태.',
   });
 
-  // Seven simulated roles use approved GLBs after loading. No procedural/fallback
-  // person is rendered during initial loading or after a failed model request.
+  function resources(object) {
+    const result = new Set();
+    object.traverse(part => {
+      if (part.isInstancedMesh) result.add(part);
+      if (part.geometry) result.add(part.geometry);
+      for (const material of [part.material].flat().filter(Boolean)) {
+        result.add(material);
+        for (const value of Object.values(material)) {
+          if (value?.isTexture && !value.isRenderTargetTexture) result.add(value);
+        }
+      }
+    });
+    return result;
+  }
   if (modelsOnly) {
     // Reuse the exact equipment builders without starting the twin's renderer,
     // simulation, DOM controls, store writes or animation loop.
@@ -2512,17 +2447,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
         x: center.x, z: center.z, width: size.x, depth: size.z };
     });
     const retained = new Set();
-    const resources = object => {
-      const result = new Set();
-      object.traverse(part => {
-        if (part.geometry) result.add(part.geometry);
-        for (const material of [part.material].flat().filter(Boolean)) {
-          result.add(material);
-          for (const value of Object.values(material)) if (value?.isTexture) result.add(value);
-        }
-      });
-      return result;
-    };
     for (const model of models.values()) for (const resource of resources(model)) retained.add(resource);
     for (const location of locations.values()) for (const resource of resources(location)) retained.add(resource);
     for (const resource of resources(scene)) if (!retained.has(resource)) resource.dispose();
@@ -4265,8 +4189,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     $('#scenario-count').textContent = String(activeIncidents.size);
     updateAIDCPanel();
   }
-  function animateCamera(position, target, duration = 900) {
+  function animateCamera(position, target, duration = 900, fov = 42) {
     focusTween = {
+      fromFov: camera.fov,
+      toFov: fov,
       fromPos: camera.position.clone(),
       fromTarget: controls.target.clone(),
       toPos: new THREE.Vector3(...position),
@@ -4324,14 +4250,14 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       ? `${activeFloor} 단독 보기 중 · 전체 시설 선택 시 분리 설정 적용`
       : descriptions[splitLevel];
 
-    // Keep fog disabled at every separation level. Fine detail visibility is distance-based.
+    // Fine detail visibility is distance-based.
     updateDetailCutaway();
     updateDistanceDetails();
     updateLabels();
   }
   function moveTo(zone) {
     const z = zone === 'overview' ? OVERVIEW_CAMERAS[splitLevel] : zones[zone];
-    animateCamera(z.position, z.target, zone === 'overview' && splitLevel === 2 ? 1100 : 900);
+    animateCamera(z.position, z.target, zone === 'overview' && splitLevel === 2 ? 1100 : 900, z.fov);
   }
   function setSplitLevel(nextLevel) {
     if (activeFloor) return;
@@ -5210,6 +5136,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       h = host.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
+    camera.zoom = Math.min(1, camera.aspect / 1.4);
     camera.updateProjectionMatrix();
     applyRenderQuality(w, h);
   }
@@ -5220,7 +5147,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     if (visible === fineTileLinesVisible) return;
     fineTileLinesVisible = visible;
     for (const seam of fineTileLines) seam.visible = visible;
-    grid.visible = visible;
   }
   const selectedPopup = $('#selected-asset-popup');
   const selectedConnector = $('#selected-asset-connector');
@@ -5565,6 +5491,8 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     if (focusTween) {
       const pct = clamp((performance.now() - focusTween.started) / focusTween.duration, 0, 1);
       const eased = pct < 0.5 ? 4 * pct * pct * pct : 1 - Math.pow(-2 * pct + 2, 3) / 2;
+      camera.fov = THREE.MathUtils.lerp(focusTween.fromFov, focusTween.toFov, eased);
+      camera.updateProjectionMatrix();
       camera.position.lerpVectors(focusTween.fromPos, focusTween.toPos, eased);
       controls.target.lerpVectors(focusTween.fromTarget, focusTween.toTarget, eased);
       if (pct >= 1) focusTween = null;
@@ -5608,6 +5536,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     updateAlertLabels();
     syncDeviceFx(t);
     updateEngineeringFx(t);
+    faceTreesToCamera(camera);
     renderer.render(scene, camera);
     renderAssetPreview(dt);
   }
@@ -5623,6 +5552,11 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   updateIssueVisuals();
   updateZoneIncidentCounts();
   updateNocWall();
+  const initialView = activeZone === 'overview' ? OVERVIEW_CAMERAS[splitLevel] : zones[activeZone];
+  camera.position.set(...initialView.position);
+  controls.target.set(...initialView.target);
+  camera.fov = initialView.fov ?? 42;
+  controls.update();
   resize();
   loadRealHumanLibrary();
   const loading = $('#loading');
@@ -5651,6 +5585,8 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       outline.material.dispose();
     }
     controls.dispose();
+    for (const resource of resources(scene)) resource.dispose();
+    disposeEnvironment();
     renderer.dispose();
     modalPreviewControls?.dispose();
     modalPreviewRenderer?.dispose();
