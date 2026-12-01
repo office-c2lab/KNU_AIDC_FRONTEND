@@ -148,6 +148,53 @@ export function createHumanModelLoader(context) {
         part.material.side = THREE.FrontSide;
     });
     pivot.add(human);
+    human.updateMatrixWorld(true);
+    const walkUniforms = [];
+    human.traverse(part => {
+      if (!part.isMesh) return;
+      const toHuman = new THREE.Matrix4()
+        .copy(human.matrixWorld)
+        .invert()
+        .multiply(part.matrixWorld);
+      const fromHuman = toHuman.clone().invert();
+      const phase = { value: 0 };
+      const strength = { value: 0 };
+      walkUniforms.push({ phase, strength });
+      const materials = Array.isArray(part.material) ? part.material : [part.material];
+      for (const material of materials) {
+        material.onBeforeCompile = shader => {
+          shader.uniforms.walkPhase = phase;
+          shader.uniforms.walkStrength = strength;
+          shader.uniforms.walkToHuman = { value: toHuman };
+          shader.uniforms.walkFromHuman = { value: fromHuman };
+          shader.vertexShader = shader.vertexShader
+            .replace(
+              '#include <common>',
+              `#include <common>
+              uniform float walkPhase;
+              uniform float walkStrength;
+              uniform mat4 walkToHuman;
+              uniform mat4 walkFromHuman;`
+            )
+            .replace(
+              part.isSkinnedMesh ? '#include <skinning_vertex>' : '#include <begin_vertex>',
+              `${part.isSkinnedMesh ? '#include <skinning_vertex>' : '#include <begin_vertex>'}
+            vec3 humanPoint = (walkToHuman * vec4(transformed, 1.0)).xyz;
+            float legWeight = 1.0 - smoothstep(0.12, 0.95, humanPoint.y);
+            float legPhase = walkPhase + (humanPoint.x < 0.0 ? 0.0 : 3.14159265);
+            humanPoint.z += sin(legPhase) * 0.11 * legWeight * walkStrength;
+            humanPoint.y += max(0.0, sin(legPhase)) * 0.035 * legWeight * walkStrength;
+            float armWeight = smoothstep(0.22, 0.4, abs(humanPoint.x))
+              * smoothstep(0.55, 0.85, humanPoint.y)
+              * (1.0 - smoothstep(1.12, 1.5, humanPoint.y));
+            float armPhase = walkPhase + (humanPoint.x < 0.0 ? 3.14159265 : 0.0);
+            humanPoint.z += sin(armPhase) * 0.1 * armWeight * walkStrength;
+            transformed = (walkFromHuman * vec4(humanPoint, 1.0)).xyz;`
+            );
+        };
+        material.customProgramCacheKey = () => 'operator-walk-v3';
+      }
+    });
     // Keep the small pickable status ring/beacon, remove all toy-like geometry.
     const marker = agent.marker,
       beacon = agent.beacon;
@@ -158,6 +205,7 @@ export function createHumanModelLoader(context) {
     agent.realLoaded = true;
     agent.realKey = avatarKey;
     agent.realPivot = pivot;
+    agent.walkUniforms = walkUniforms;
     agent.realClips = gltf.animations || [];
     agent.mixer = null;
     agent.mixerLastTime = 0;

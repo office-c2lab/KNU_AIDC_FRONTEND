@@ -2550,6 +2550,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       z: 7.1,
       y: 0.4,
       angle: -0.25,
+      patrol: [
+        [-5.7, 7.1],
+        [-7.5, 7.1],
+      ],
       tint: 0x58d6bf,
       intro: '출입 인증과 CCTV 상태를 감시합니다.',
       monitor: ['GATE-01', 'GATE-02', 'CCTV-1F-01'],
@@ -2566,6 +2570,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       z: 8.43,
       y: 0.4,
       angle: -0.28,
+      patrol: [
+        [-2.25, 8.43],
+        [-8.5, 8.43],
+      ],
       tint: 0x72b9ef,
       intro: '서버·네트워크 동작과 서비스 상태를 분석합니다.',
       monitor: ['SRV-04', 'CORE-01', 'CRAC-01'],
@@ -2582,6 +2590,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       z: 8.45,
       y: 0.4,
       angle: 0.35,
+      patrol: [
+        [1.88, 8.45],
+        [-6.1, 8.45],
+      ],
       tint: 0xa99cf7,
       intro: 'GPU 부하, 온도 및 CDU 유량 상태를 점검합니다.',
       monitor: ['GPU-03', 'LIQ-GPU-01', 'CDU-01'],
@@ -2598,6 +2610,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       z: 2.25,
       y: 0.4,
       angle: 1.1,
+      patrol: [
+        [-10.1, 2.25],
+        [-3.0, 2.25],
+      ],
       tint: 0x74cfe0,
       intro: '시설 상태와 주요 운영 이벤트를 통합 모니터링합니다.',
       monitor: ['NOC-WALL-01', 'NOC-OPS-01', 'UPS-01'],
@@ -2614,6 +2630,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       z: 2.32,
       y: 0.4,
       angle: -1.0,
+      patrol: [
+        [9.85, 2.32],
+        [2.5, 2.32],
+      ],
       tint: 0xf0b77a,
       intro: '출입·보안 관련 이벤트를 분석합니다.',
       monitor: ['SOC-WALL-01', 'SOC-OPS-01', 'GATE-01'],
@@ -2630,6 +2650,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       z: 3.55,
       y: 0.4,
       angle: -0.25,
+      patrol: [
+        [-21.05, 3.55],
+        [-15.5, 3.55],
+      ],
       tint: 0xf2c36d,
       intro: 'UPS 이중화·축전지·배전 전원 상태를 감시합니다.',
       monitor: ['UPS-01', 'UPS-02', 'BAT-01', 'SWGR-01'],
@@ -2646,6 +2670,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       z: 1.05,
       y: 0.4,
       angle: -0.55,
+      patrol: [
+        [13.48, 1.05],
+        [18.4, 2.2],
+      ],
       tint: 0x75dcf4,
       intro: '냉동기·순환펌프·냉각수 상태를 감시합니다.',
       monitor: ['CH-01', 'PUMP-01', 'HEX-01', 'CDU-01'],
@@ -2710,7 +2738,15 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       power: 0,
       agentRole: config.role,
     });
-    aiAgents.set(config.id, { ...config, root, direction, marker, beacon });
+    aiAgents.set(config.id, {
+      ...config,
+      root,
+      direction,
+      marker,
+      beacon,
+      patrolTarget: 1,
+      patrolPause: 1.5,
+    });
   }
   AI_AGENT_CONFIG.forEach(makeOperatorAnchor);
 
@@ -2741,8 +2777,54 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       ? `${SCENARIO_BY_ID.get(incidents[0].id)?.title || '이벤트'} · ${incidentSteps[incidents[0].stage]}`
       : '정상 감시 · 정기 점검';
   }
-  function animateOperatorRig(root, config, t, busy) {
+  function moveOperator(agent, dt, busy) {
+    agent.walking = false;
+    if (busy) return;
+    if (agent.patrolPause > 0) {
+      agent.patrolPause = Math.max(0, agent.patrolPause - dt);
+      return;
+    }
+
+    const [targetX, targetZ] = agent.patrol[agent.patrolTarget];
+    const dx = targetX - agent.root.position.x;
+    const dz = targetZ - agent.root.position.z;
+    const distance = Math.hypot(dx, dz);
+    const step = Math.min(distance, 0.55 * dt);
+    if (distance > 0) {
+      agent.walking = step > 0;
+      agent.root.position.x += (dx / distance) * step;
+      agent.root.position.z += (dz / distance) * step;
+      const heading = Math.atan2(dx, dz);
+      const turn = Math.atan2(
+        Math.sin(heading - agent.direction.rotation.y),
+        Math.cos(heading - agent.direction.rotation.y)
+      );
+      agent.direction.rotation.y += turn * Math.min(1, dt * 5);
+      agent.root.updateWorldMatrix(true, false);
+    }
+    if (distance <= step) {
+      agent.patrolTarget = 1 - agent.patrolTarget;
+      agent.patrolPause = 2;
+    }
+  }
+  function animateOperatorRig(root, config, t, busy, dt = 0) {
     if (config?.realLoaded && root === config.root) {
+      config.walkStrength = THREE.MathUtils.damp(
+        config.walkStrength || 0,
+        config.walking ? 1 : 0,
+        8,
+        dt
+      );
+      if (config.walking) config.walkPhase = (config.walkPhase || 0) + dt * 4.32;
+      const phase = config.walkPhase || 0;
+      for (const uniform of config.walkUniforms || []) {
+        uniform.phase.value = phase;
+        uniform.strength.value = config.walkStrength;
+      }
+      if (config.realPivot) {
+        config.realPivot.position.y =
+          config.walkStrength * (0.006 + 0.006 * Math.cos(phase * 2));
+      }
       if (config.revealMaterials) {
         const progress = clamp((performance.now() - config.revealStartedAt) / 220, 0, 1);
         const eased = 1 - Math.pow(1 - progress, 3);
@@ -5574,8 +5656,11 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       const drawers = engineeringDrawers.filter(entry => entry.door === d);
       animateRackMechanism(d.hinge, drawers, d.open, dt);
     }
-    for (const agent of aiAgents.values())
-      if (agent.root.visible) animateOperatorRig(agent.root, agent, t, agentIsBusy(agent));
+    for (const agent of aiAgents.values()) {
+      const busy = agentIsBusy(agent);
+      moveOperator(agent, dt, busy);
+      if (agent.root.visible) animateOperatorRig(agent.root, agent, t, busy, dt);
+    }
     for (const l of leds) {
       const status = getAssetStatus(registry.get(l.id));
       l.mesh.visible = severityRank(status) === 3 ? Math.sin(t * 8) > -0.05 : true;
