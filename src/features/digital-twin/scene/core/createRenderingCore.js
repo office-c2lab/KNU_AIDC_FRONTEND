@@ -1,3 +1,4 @@
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { assertContext } from './assertContext.js';
 
 export function createRenderingCore({ THREE, OrbitControls, host, root, zones, getHighQuality }) {
@@ -35,20 +36,43 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.37;
+  renderer.toneMappingExposure = 1.16;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setClearColor(0x0a1928, 1);
+  const horizon = '#152638';
+  renderer.setClearColor(horizon, 1);
   host.prepend(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0a1928);
-  scene.fog = null;
+  const skyCanvas = document.createElement('canvas');
+  skyCanvas.width = 256;
+  skyCanvas.height = 128;
+  const skyContext = skyCanvas.getContext('2d');
+  const skyGradient = skyContext.createLinearGradient(0, 0, 0, skyCanvas.height);
+  skyGradient.addColorStop(0, '#070f20');
+  skyGradient.addColorStop(0.34, '#101e32');
+  skyGradient.addColorStop(0.5, horizon);
+  skyGradient.addColorStop(1, horizon);
+  skyContext.fillStyle = skyGradient;
+  skyContext.fillRect(0, 0, skyCanvas.width, skyCanvas.height);
+  const sky = new THREE.CanvasTexture(skyCanvas);
+  sky.colorSpace = THREE.SRGBColorSpace;
+  sky.mapping = THREE.EquirectangularReflectionMapping;
+  scene.background = sky;
+  // Only the outskirts blend into the sky. Campus lighting stays clear at wide zoom.
+  scene.fog = new THREE.Fog(horizon, 125, 405);
+  const studio = new RoomEnvironment();
+  const filter = new THREE.PMREMGenerator(renderer);
+  const reflections = filter.fromScene(studio, 0.035);
+  scene.environment = reflections.texture;
+  scene.environmentIntensity = 0.38;
+  studio.dispose();
+  filter.dispose();
 
   const camera = new THREE.PerspectiveCamera(
-    42,
+    zones.overview.fov,
     Math.max(1, host.clientWidth) / Math.max(1, host.clientHeight),
     0.1,
-    260
+    520
   );
   camera.position.set(...zones.overview.position);
 
@@ -63,9 +87,9 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   controls.screenSpacePanning = true;
   controls.update();
 
-  scene.add(new THREE.HemisphereLight(0xb4d9fa, 0x1b3445, 2.2));
-  const keyLight = new THREE.DirectionalLight(0xe1f2ff, 3.4);
-  keyLight.position.set(-24, 34, 20);
+  scene.add(new THREE.HemisphereLight(0xc6d9ed, 0x64615a, 0.59));
+  const keyLight = new THREE.DirectionalLight(0xd0dfee, 0.86);
+  keyLight.position.set(-32, 38, 25);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(2048, 2048);
   keyLight.shadow.radius = 1.25;
@@ -76,13 +100,48 @@ export function createRenderingCore({ THREE, OrbitControls, host, root, zones, g
   keyLight.shadow.bias = -0.00012;
   scene.add(keyLight);
 
-  const edgeLight = new THREE.DirectionalLight(0x6dcfff, 1.5);
+  const edgeLight = new THREE.DirectionalLight(0xb7d5e8, 0.64);
   edgeLight.position.set(14, 17, -22);
   scene.add(edgeLight);
 
-  const warmLight = new THREE.PointLight(0x76cef3, 65, 40, 2);
-  warmLight.position.set(0, 14, 0);
-  scene.add(warmLight);
+  let exteriorReflections;
+  function captureExterior(landscape) {
+    const surroundings = new THREE.Scene();
+    surroundings.background = scene.background;
+    surroundings.fog = scene.fog;
+    surroundings.environment = scene.environment;
+    surroundings.environmentIntensity = scene.environmentIntensity;
+    for (const child of scene.children) {
+      if (!child.isLight) continue;
+      const light = child.clone();
+      light.castShadow = false;
+      surroundings.add(light);
+    }
+    const generator = new THREE.PMREMGenerator(renderer);
+    surroundings.add(landscape);
+    try {
+      exteriorReflections = generator.fromScene(surroundings, 0.015, 0.1, 150, {
+        size: 128,
+        position: new THREE.Vector3(0, 8, 0),
+      });
+      return exteriorReflections.texture;
+    } finally {
+      scene.add(landscape);
+      generator.dispose();
+    }
+  }
 
-  return { renderer, scene, camera, controls, applyRenderQuality };
+  return {
+    renderer,
+    scene,
+    camera,
+    controls,
+    applyRenderQuality,
+    captureExterior,
+    disposeEnvironment() {
+      sky.dispose();
+      exteriorReflections?.dispose();
+      reflections.dispose();
+    },
+  };
 }

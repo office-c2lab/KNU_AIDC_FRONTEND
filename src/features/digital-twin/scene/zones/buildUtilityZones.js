@@ -17,7 +17,7 @@ export function buildUtilityZones(context) {
   } = context;
   // Electrical annex.
   const powerZone = region('power');
-  platform(powerZone, -18, 0, 10.6, 12, 0xe1b16a);
+  platform(powerZone, -18, 0, 10.6, 12);
   wall(powerZone, -18, -5.86, 10.5, 2.4);
   wall(powerZone, -23.2, 0, 11.6, 2.4, 'vertical', true);
   for (const x of [-22.7, -18, -13.3]) column(powerZone, x, -5.58, 2.55);
@@ -53,9 +53,17 @@ export function buildUtilityZones(context) {
 
   // Cooling annex: chillers, pumps, cooling-water piping.
   const coolingZone = region('cooling');
-  platform(coolingZone, 18, -3, 10.6, 11.5, 0x68cddd);
+  platform(coolingZone, 18, -3, 10.6, 11.5);
   wall(coolingZone, 18, -8.58, 10.2, 2.3);
-  wall(coolingZone, 23.15, -3, 10.8, 2.3, 'vertical', true);
+  // The condenser yard is open to air. Leave an access gap at the south-west corner.
+  for (const z of [-8.45, -6.25, -4.05, -1.85, 0.35, 2.55])
+    box(coolingZone, 0.065, 1.08, 0.065, 23.13, 0.93, z, M.brushed);
+  for (const x of [15.2, 17.2, 19.2, 21.2])
+    box(coolingZone, 0.065, 1.08, 0.065, x, 0.93, 2.55, M.brushed);
+  for (const y of [0.88, 1.45]) {
+    box(coolingZone, 0.055, 0.055, 11.06, 23.13, y, -2.95, M.brushed);
+    box(coolingZone, 7.98, 0.055, 0.055, 19.16, y, 2.55, M.brushed);
+  }
   chiller(coolingZone, 16.24, -5.44, 'CH-01');
   chiller(coolingZone, 20.23, -5.44, 'CH-02');
   pump(coolingZone, 15.5, -0.87, 'PUMP-01');

@@ -77,9 +77,11 @@ export function createAssetFactories(context) {
       ...(!gpu ? [1.659] : []),
     ];
     const frontSlits = [];
+    const driveLights = [];
     for (const y of fixedServerHeights) {
       box(rackRoot, 1.12, 0.134, 0.68, 0, y, 0.19, M.server);
       box(rackRoot, 1.085, 0.11, 0.026, 0, y, 0.55, M.black, { cast: false });
+      driveLights.push([0.36, y + 0.025, 0.576], [0.47, y + 0.025, 0.576]);
       for (let j = 0; j < 10; j++) frontSlits.push([-0.44 + j * 0.095, y, 0.571]);
       for (const x of [-0.535, 0.535])
         box(rackRoot, 0.043, 0.07, 0.045, x, y, 0.58, M.brushed, { cast: false });
@@ -89,6 +91,7 @@ export function createAssetFactories(context) {
       leds.push({ mesh: led, id, type: 'rack' });
     }
     instanceBoxes(rackRoot, 0.053, 0.044, 0.014, frontSlits, M.vent);
+    instanceBoxes(rackRoot, 0.065, 0.031, 0.018, driveLights, M.driveLed);
     // Side vent slits + realistic fan silhouettes on the back.
     const sideSlits = [];
     for (const sx of [-1, 1]) {
@@ -129,6 +132,11 @@ export function createAssetFactories(context) {
     for (let k = 0; k < 8; k++)
       box(hinge, 1.14, 0.018, 0.03, 0.665, 0.36 + k * 0.25, 0.055, M.edge, { cast: false });
     box(hinge, 0.038, 0.29, 0.08, 1.18, 1.24, 0.084, M.brushed);
+    // The identification strip sits on the fixed upright and stays put as the door swings.
+    box(rackRoot, 0.084, 1.91, 0.045, -0.62, 1.31, 0.787, M.black, { cast: false });
+    const markers = [];
+    for (let unit = 0; unit < 10; unit++) markers.push([-0.62, 0.47 + unit * 0.18, 0.812]);
+    instanceBoxes(rackRoot, 0.05, 0.085, 0.012, markers, M.driveLed);
     const rackDoor = { hinge, open: false, id };
     doors.push(rackDoor);
     finishRack(rackRoot, id, gpu);

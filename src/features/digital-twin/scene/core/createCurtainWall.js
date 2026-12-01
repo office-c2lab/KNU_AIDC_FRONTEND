@@ -1,70 +1,112 @@
-// Each face belongs to its existing cutaway group, so floor inspection also
-// removes the corresponding glazing, mullions and exterior lighting.
-export function createCurtainWall({ THREE, shell, box, groundFloor }) {
+// Keep each elevation in its floor's cutaway group. Repeated aluminium profiles
+// share an instanced mesh, while each glass run is a single, outward-facing sheet.
+export function createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloor }) {
   const frame = new THREE.MeshStandardMaterial({
-    color: 0x82949d,
-    metalness: 0.82,
-    roughness: 0.27,
+    color: 0xa1a5a4,
+    metalness: 0.81,
+    roughness: 0.25,
   });
   const fascia = new THREE.MeshStandardMaterial({
-    color: 0x34424c,
-    metalness: 0.7,
-    roughness: 0.32,
+    color: 0x353b40,
+    metalness: 0.66,
+    roughness: 0.39,
   });
   const glass = new THREE.MeshPhysicalMaterial({
-    color: 0xa4c5ce,
-    metalness: 0.12,
-    roughness: 0.08,
+    color: 0x98bac1,
+    metalness: 0.55,
+    roughness: 0.065,
     transparent: true,
-    opacity: 0.13,
+    opacity: 0.14,
     depthWrite: false,
     side: THREE.DoubleSide,
-    envMapIntensity: 0.7,
+    envMapIntensity: 2.1,
     clearcoat: 1,
-    clearcoatRoughness: 0.08,
   });
-  const light = new THREE.MeshStandardMaterial({
-    color: 0xd7efff,
-    emissive: 0xb4dfff,
-    emissiveIntensity: 2.3,
-    metalness: 0.15,
-    roughness: 0.3,
+  glass.forceSinglePass = true;
+  glass.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `float grazing = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+       diffuseColor.a += 0.48 * grazing;
+       #include <opaque_fragment>`
+    );
+  };
+  const lightColor = new THREE.Color(groundFloor ? 0xffdfb2 : 0xd4eeff);
+  const lamp = new THREE.MeshBasicMaterial({ color: lightColor.clone().multiplyScalar(3.5) });
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  ctx.shadowColor = 'white';
+  ctx.shadowBlur = 6;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(17, 15, 94, 2);
+  const glow = new THREE.MeshBasicMaterial({
+    map: new THREE.CanvasTexture(canvas),
+    color: lightColor,
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
   });
-  const warm = new THREE.MeshStandardMaterial({
-    color: 0xffe6bf,
-    emissive: 0xffcc86,
-    emissiveIntensity: 1.8,
-  });
+  glow.forceSinglePass = true;
+  const haloGeometry = new THREE.PlaneGeometry(2.78, 0.66);
+  const pose = new THREE.Object3D();
   for (const [face, span, fixed, sideways] of [
-    ['front', 23.6, 9.48, false],
-    ['back', 23.6, -9.48, false],
-    ['right', 19, 11.94, true],
-    ['left', 19, -11.94, true],
+    ['front', 23.88, 9.49, false],
+    ['back', 23.88, -9.49, false],
+    ['right', 18.98, 11.94, true],
+    ['left', 18.98, -11.94, true],
   ]) {
     const parent = shell[face];
-    const beam = (length, height, depth, along, y, material) =>
-      sideways
-        ? box(parent, depth, height, length, fixed, y, along, material, { cast: false })
-        : box(parent, length, height, depth, along, y, fixed, material, { cast: false });
-    const bays = sideways ? 8 : 10;
-    const pitch = span / bays;
-    for (let i = 0; i <= bays; i++) {
-      beam(0.055, 3.85, 0.11, -span / 2 + i * pitch, 2.27, frame);
+    const position = (along, y, inset = 0) => {
+      const axis = fixed - Math.sign(fixed) * inset;
+      return sideways ? [axis, y, along] : [along, y, axis];
+    };
+    const size = (length, height, depth) =>
+      sideways ? [depth, height, length] : [length, height, depth];
+    const beam = (length, height, depth, along, y, material, inset = 0) =>
+      box(parent, ...size(length, height, depth), ...position(along, y, inset), material, {
+        cast: false,
+      });
+    const entrance = groundFloor && face === 'front';
+    const runs = entrance
+      ? [
+          [-span / 2, -8.6],
+          [-5.9, span / 2],
+        ]
+      : [[-span / 2, span / 2]];
+    const posts = [],
+      fixtures = [];
+    for (const [start, end] of runs) {
+      const width = end - start,
+        center = (start + end) / 2;
+      const count = Math.max(1, Math.round(width / 2.3));
+      for (let i = 0; i <= count; i++) posts.push(position(start + (width * i) / count, 2.34));
+      for (let i = 0; i < count; i += 2)
+        fixtures.push(position(start + (width * (i + 0.5)) / count, 3.67, 0.25));
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, 3.91), glass);
+      pane.position.set(...position(center, 2.35, 0.02));
+      pane.rotation.y = sideways ? (Math.sign(fixed) * Math.PI) / 2 : fixed < 0 ? Math.PI : 0;
+      parent.add(pane);
+      beam(width, 0.13, 0.22, center, 0.39, frame);
+      beam(width, 0.035, 0.08, center, 3.49, frame);
     }
-    for (let i = 0; i < bays; i++) {
-      const along = -span / 2 + (i + 0.5) * pitch;
-      // The real sliding entrance occupies the front-left access bay.
-      if (!(groundFloor && face === 'front' && along > -8.4 && along < -2.3)) {
-        beam(pitch - 0.06, 3.51, 0.018, along, 2.19, glass);
-      }
-    }
-    beam(span + 0.12, 0.19, 0.22, 0, 0.42, fascia);
-    beam(span + 0.12, 0.16, 0.19, 0, 4.15, frame);
-    beam(span, 0.045, 0.12, 0, 1.25, frame);
-    beam(span - 0.16, 0.035, 0.13, 0, 3.99, groundFloor ? warm : light);
-    // Small, recessed interior downlights provide depth without a light per bay.
-    for (let i = 0; i < bays; i += 2) {
-      beam(pitch * 0.65, 0.035, 0.08, -span / 2 + (i + 0.5) * pitch, 3.76, light);
-    }
+    instanceBoxes(parent, ...size(0.066, 3.99, 0.13), posts, frame);
+    instanceBoxes(parent, ...size(2.04, 0.067, 0.12), fixtures, lamp);
+    const halos = new THREE.InstancedMesh(haloGeometry, glow, fixtures.length);
+    pose.rotation.y = sideways ? (Math.sign(fixed) * Math.PI) / 2 : fixed < 0 ? Math.PI : 0;
+    fixtures.forEach((point, i) => {
+      pose.position.set(...point);
+      pose.translateZ(0.072);
+      pose.updateMatrix();
+      halos.setMatrixAt(i, pose.matrix);
+    });
+    parent.add(halos);
+    beam(span + 0.14, 0.19, 0.23, 0, 4.36, fascia);
+    beam(span + 0.19, 0.055, 0.3, 0, 4.48, frame);
+    beam(span + 0.14, 0.055, 0.26, 0, 4.24, frame);
   }
+  return glass;
 }
