@@ -25,9 +25,18 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
     ctx.roundRect(x, z, w, d, radius);
     ctx.fill();
   };
+  const roads = [];
+  const pavedAreas = [];
+  function road(x, z, w, d) {
+    roads.push([x, z, w, d]);
+    fill(x, z, w, d, asphalt);
+  }
   // Two connecting streets and a continuous service loop around both annexes.
-  fill(-90, 12, 180, 7.5, asphalt);
-  fill(-90, -23.5, 180, 7.5, asphalt);
+  road(-90, 12, 180, 7.5);
+  road(-90, -23.5, 180, 7.5);
+  // The service loop surrounds a paved island with dedicated planting beds.
+  pavedAreas.push([-33, -23.5, 66, 43]);
+  roads.push([-33, -16, 7.5, 28], [25.5, -16, 7.5, 28]);
   rounded(-33, -23.5, 66, 43, 5, asphalt);
   rounded(-25.7, -15.9, 51.4, 27.9, 2.5, '#d0d1c7');
   rounded(-25.46, -15.66, 50.92, 27.42, 2.3, '#9e9e95');
@@ -53,6 +62,7 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
 
   // A curb and a grid of individual pavers follow the edge of each sidewalk.
   function pave(x, z, w, d) {
+    pavedAreas.push([x, z, w, d]);
     fill(x, z, w, d, '#89857f');
     for (let dz = 0; dz < d; dz += 0.69) {
       for (let dx = 0; dx < w; dx += 0.91) {
@@ -88,7 +98,7 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
       [-90, 66.5],
       [19.5, 70.5],
     ]) {
-      fill(x, start, 7.5, length, asphalt);
+      road(x, start, 7.5, length);
       pave(x - 1.8, start, 1.8, length);
       pave(x + 7.5, start, 1.8, length);
       for (const edge of [x + 0.3, x + 7.1]) fill(edge, start, 0.074, length, '#b9a485');
@@ -212,34 +222,34 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
   foundation.add(yardLight);
 
   const trees = [];
+  function addPlant(plant, inBed = false) {
+    // Reserve space for the crown as well as the trunk. Keep the planting beds
+    // on the plazas, but apply the road clearance to their shrubs too.
+    const { x, z, width } = plant;
+    const radius = width * 0.84;
+    const overlaps = ([left, top, w, d]) => {
+      const dx = x - Math.max(left, Math.min(x, left + w));
+      const dz = z - Math.max(top, Math.min(z, top + d));
+      return dx * dx + dz * dz <= radius * radius;
+    };
+    if (roads.some(overlaps) || (!inBed && pavedAreas.some(overlaps))) return;
+    trees.push(plant);
+  }
   function addTree(x, z, height) {
-    // Leave room for the building footprint, entrance paths and pedestrian apron.
-    if (
-      CAMPUS_BLOCKS.some(
-        block =>
-          (Math.abs(x - block.x) < block.width / 2 + 4 &&
-            Math.abs(z - block.z) < block.depth / 2 + 5) ||
-          (Math.abs(x - block.x) < 4.8 &&
-            z > Math.min(block.z, block.approach) - 1 &&
-            z < Math.max(block.z, block.approach) + 1)
-      )
-    )
-      return;
-    trees.push({ x, z, height, width: height * (0.7 + random() * 0.22) });
+    addPlant({ x, z, height, width: height * (0.7 + random() * 0.22) });
   }
   // Individual street trees frame the buildings; looser groves fill the outskirts.
   for (const side of [-1, 1]) {
     for (let i = -9; i <= 9; i++) {
       const x = i * 7.2 + (random() - 0.5) * 1.5;
-      addTree(x, side < 0 ? -27 : 24.5, 5.4 + random() * 2.3);
+      addTree(x, side < 0 ? -30.5 : 27.6, 5.4 + random() * 2.3);
     }
     for (let row = 0; row < 3; row++)
       for (let i = -10; i <= 10; i++)
         addTree(i * 7.5 + random() * 3, side * (49 + row * 9 + random() * 3), 7 + random() * 4);
     for (let i = -9; i <= 9; i++) {
       const z = i * 7 + random() * 2;
-      if (Math.abs(z - 16) < 7 || Math.abs(z + 20) < 7) continue;
-      addTree(side * 37, z, 5.6 + random() * 2.5);
+      addTree(side * 41, z, 5.6 + random() * 2.5);
       addTree(side * (65 + random() * 8), z, 7 + random() * 4);
     }
   }
@@ -247,8 +257,6 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
     const x = (random() - 0.5) * 152;
     const z = (random() - 0.5) * 142;
     if (Math.abs(x) < 38 && Math.abs(z) < 29) continue;
-    if (Math.abs(Math.abs(x) - 29.25) < 7) continue;
-    if (Math.abs(z - 15.75) < 7 || Math.abs(z + 19.75) < 7) continue;
     if (trees.some(tree => Math.hypot(tree.x - x, tree.z - z) < 3.9)) continue;
     addTree(x, z, 5.4 + random() * 4.9);
   }
@@ -264,25 +272,31 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
     box(foundation, width - 0.18, 0.025, depth - 0.18, x, -0.26, z, earth);
     for (let offset = -width / 2 + 0.48; offset < width / 2 - 0.25; offset += 0.76) {
       const height = 0.8 + random() * 0.6;
-      trees.push({
-        x: x + offset,
-        z: z + (random() - 0.5) * depth * 0.5,
-        height,
-        base: -0.24,
-        width: height * 1.3,
-      });
+      addPlant(
+        {
+          x: x + offset,
+          z: z + (random() - 0.5) * depth * 0.5,
+          height,
+          base: -0.24,
+          width: height * 1.3,
+        },
+        true
+      );
     }
   }
   for (const { x, z, depth, facing } of CAMPUS_BLOCKS) {
     for (const dx of [-6.5, 6.5]) {
       for (let i = -2; i <= 2; i++) {
         const height = 0.64 + random() * 0.43;
-        trees.push({
-          x: x + dx + i * 0.67,
-          z: z + Math.cos(facing) * (depth / 2 + 2.7),
-          height,
-          width: height * 1.48,
-        });
+        addPlant(
+          {
+            x: x + dx + i * 0.67,
+            z: z + Math.cos(facing) * (depth / 2 + 2.7),
+            height,
+            width: height * 1.48,
+          },
+          true
+        );
       }
     }
   }
@@ -413,7 +427,7 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
       const angle = random() * Math.PI * 2;
       const spread = random() * 3.1;
       const height = 0.38 + random() * 0.82;
-      trees.push({
+      addPlant({
         x: x + Math.cos(angle) * spread,
         z: z + Math.sin(angle) * spread,
         height,
