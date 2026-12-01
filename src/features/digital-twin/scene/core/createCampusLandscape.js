@@ -1,16 +1,11 @@
+import { CAMPUS_BLOCKS, createCampusBuildings } from './createCampusBuildings.js';
+import { createCampusTrees } from './createCampusTrees.js';
+
 // The ground map uses campus coordinates so light pools, crossings and tree shadows
 // stay registered to the actual entrance and street furniture from every angle.
-export function createCampusLandscape({
-  THREE,
-  foundation,
-  box,
-  mat,
-  random,
-  anisotropy,
-  onFoliageLoaded,
-}) {
-  const asphalt = '#3e454e';
-  const meadow = '#192b23';
+export function createCampusLandscape({ THREE, foundation, box, mat, random, anisotropy }) {
+  const asphalt = '#343b48';
+  const meadow = '#263420';
   // Keep the baked campus maps at their original world scale as the terrain grows.
   const siteSize = 180;
   const terrainSize = 1600;
@@ -56,6 +51,70 @@ export function createCampusLandscape({
     for (let z = -15; z < 13; z += 5) fill(x, z, 0.09, 2.25, '#cab278');
   for (let i = 0; i < 10; i++) fill(-8.65, 12.8 + i * 0.63, 2.8, 0.31, '#eeece2');
 
+  // A curb and a grid of individual pavers follow the edge of each sidewalk.
+  function pave(x, z, w, d) {
+    fill(x, z, w, d, '#89857f');
+    for (let dz = 0; dz < d; dz += 0.69) {
+      for (let dx = 0; dx < w; dx += 0.91) {
+        const tone = 128 + Math.floor(random() * 19);
+        fill(
+          x + dx,
+          z + dz,
+          Math.min(w - dx, 0.886),
+          Math.min(d - dz, 0.665),
+          `rgb(${tone + 4},${tone + 4},${tone + 3})`
+        );
+      }
+    }
+  }
+  const streetGaps = [
+    [-90, -33],
+    [-25.5, 25.5],
+    [33, 90],
+  ];
+  for (const [z, edge] of [
+    [-23.5, -25.5],
+    [-16, -16],
+    [12, 10],
+    [19.5, 19.5],
+  ]) {
+    for (const [from, to] of streetGaps) {
+      pave(from, edge, to - from, 2);
+      fill(from, z - 0.033, to - from, 0.065, '#c2b098');
+    }
+  }
+  for (const x of [-33, 25.5]) {
+    for (const [start, length] of [
+      [-90, 66.5],
+      [19.5, 70.5],
+    ]) {
+      fill(x, start, 7.5, length, asphalt);
+      pave(x - 1.8, start, 1.8, length);
+      pave(x + 7.5, start, 1.8, length);
+      for (const edge of [x + 0.3, x + 7.1]) fill(edge, start, 0.074, length, '#b9a485');
+      for (let z = start + 3; z < start + length - 3; z += 5)
+        fill(x + 3.7, z, 0.09, 2.4, '#d4d5cd');
+    }
+  }
+  for (const [x, z] of [
+    [-37, 12],
+    [36.3, 12],
+    [17.5, -23.5],
+  ]) {
+    for (let i = 0; i < 10; i++) fill(x, z + 0.85 + i * 0.63, 2.2, 0.27, '#c4c4bc');
+  }
+  for (const { x, z, width, depth, facing, approach } of CAMPUS_BLOCKS) {
+    pave(x - width / 2 - 1.55, z - depth / 2 - 1.6, width + 3.1, depth + 3.2);
+    const direction = Math.cos(facing);
+    const entrance = z + direction * (depth / 2 + 1.35);
+    pave(x - 4.1, Math.min(entrance, approach), 8.2, Math.abs(approach - entrance));
+    for (const dx of [-6.5, 6.5]) {
+      const bedZ = z + direction * (depth / 2 + 2.7);
+      rounded(x + dx - 2.1, bedZ - 0.9, 4.2, 1.8, 0.46, '#8e8c81');
+      rounded(x + dx - 1.96, bedZ - 0.76, 3.92, 1.52, 0.38, '#3c3628');
+    }
+  }
+
   // Store fixture irradiance independently of the pavement color. Road markings
   // and tile joints remain visible through both the white and amber light pools.
   const spillCanvas = document.createElement('canvas');
@@ -88,6 +147,14 @@ export function createCampusLandscape({
     [22, -15],
     [-7, -15],
     [-24.8, -8],
+    ...[-62, -40, -21, 2, 16, 38, 58, 72].flatMap(x => [
+      [x, -24.7],
+      [x, 20.7],
+    ]),
+    ...[-46, 39, 57].flatMap(z => [
+      [-35, z],
+      [35, z],
+    ]),
   ];
   const steel = mat(0x575c60, 0.76, 0.33);
   const lamp = mat(0xffe9c8, 0.08, 0.4, 0xffcb87, 4);
@@ -111,7 +178,7 @@ export function createCampusLandscape({
   });
   for (const [x, z] of poles) {
     const direction = z < -12 ? -1 : 1;
-    pool(spill, x, z + direction * 1.3, 5.2, 6.1, lamplight);
+    pool(spill, x, z + direction * 1.3, 5.7, 6.4, lamplight);
     pool(spill, x, z + direction * 2.4, 0.8, 3.8, lamplight);
     box(foundation, 0.21, 0.3, 0.21, x, -0.28, z, steel);
     box(foundation, 0.073, 3.8, 0.073, x, 1.57, z, steel);
@@ -119,8 +186,12 @@ export function createCampusLandscape({
     box(foundation, 0.18, 0.06, 0.44, x, 3.46, z + direction * 0.57, lamp);
     const glowSprite = new THREE.Sprite(halo);
     glowSprite.position.set(x, 3.51, z + direction * 0.6);
-    glowSprite.scale.setScalar(1.12);
+    glowSprite.scale.setScalar(1.52);
     foundation.add(glowSprite);
+  }
+  for (const { x, z, depth, facing } of CAMPUS_BLOCKS) {
+    const entrance = z + Math.cos(facing) * (depth / 2 + 2.7);
+    pool(spill, x, entrance, 5.3, 4.25, lamplight);
   }
   pool(spill, -7.25, 10.8, 5, 5.8, lamplight);
   for (let x = -11; x < 12; x += 2.35) {
@@ -141,24 +212,46 @@ export function createCampusLandscape({
   foundation.add(yardLight);
 
   const trees = [];
-  for (let row = 0; row < 3; row++)
-    for (let i = -7; i <= 7; i++)
-      for (const side of [-1, 1]) {
-        const lateral = i * 7.5 + random() * 3;
-        const depth = side * (25.8 + row * 7 + random() * 4);
-        const height = side < 0 ? 10 + row * 1.4 + random() * 7 : 5.5 + random() * 4.6;
-        trees.push({ x: lateral, z: depth, height, width: height * (0.72 + random() * 0.26) });
-      }
-  for (const side of [-1, 1])
-    for (let i = 0; i < 12; i++) {
-      const height = (side < 0 ? 10 : 5.5) + random() * 6;
-      trees.push({
-        x: side * (38 + random() * 11),
-        z: -14 + i * 2.1,
-        height,
-        width: height * 0.85,
-      });
+  function addTree(x, z, height) {
+    // Leave room for the building footprint, entrance paths and pedestrian apron.
+    if (
+      CAMPUS_BLOCKS.some(
+        block =>
+          (Math.abs(x - block.x) < block.width / 2 + 4 &&
+            Math.abs(z - block.z) < block.depth / 2 + 5) ||
+          (Math.abs(x - block.x) < 4.8 &&
+            z > Math.min(block.z, block.approach) - 1 &&
+            z < Math.max(block.z, block.approach) + 1)
+      )
+    )
+      return;
+    trees.push({ x, z, height, width: height * (0.7 + random() * 0.22) });
+  }
+  // Individual street trees frame the buildings; looser groves fill the outskirts.
+  for (const side of [-1, 1]) {
+    for (let i = -9; i <= 9; i++) {
+      const x = i * 7.2 + (random() - 0.5) * 1.5;
+      addTree(x, side < 0 ? -27 : 24.5, 5.4 + random() * 2.3);
     }
+    for (let row = 0; row < 3; row++)
+      for (let i = -10; i <= 10; i++)
+        addTree(i * 7.5 + random() * 3, side * (49 + row * 9 + random() * 3), 7 + random() * 4);
+    for (let i = -9; i <= 9; i++) {
+      const z = i * 7 + random() * 2;
+      if (Math.abs(z - 16) < 7 || Math.abs(z + 20) < 7) continue;
+      addTree(side * 37, z, 5.6 + random() * 2.5);
+      addTree(side * (65 + random() * 8), z, 7 + random() * 4);
+    }
+  }
+  for (let i = 0; i < 490; i++) {
+    const x = (random() - 0.5) * 152;
+    const z = (random() - 0.5) * 142;
+    if (Math.abs(x) < 38 && Math.abs(z) < 29) continue;
+    if (Math.abs(Math.abs(x) - 29.25) < 7) continue;
+    if (Math.abs(z - 15.75) < 7 || Math.abs(z + 19.75) < 7) continue;
+    if (trees.some(tree => Math.hypot(tree.x - x, tree.z - z) < 3.9)) continue;
+    addTree(x, z, 5.4 + random() * 4.9);
+  }
   const beds = [
     [-18, 9.5, 10.6, 1.1],
     [18.7, 8.7, 11.4, 2.5],
@@ -175,14 +268,30 @@ export function createCampusLandscape({
         x: x + offset,
         z: z + (random() - 0.5) * depth * 0.5,
         height,
+        base: -0.24,
         width: height * 1.3,
       });
     }
   }
-  for (const { x, z, width } of trees) {
-    pool(ctx, x, z, width * 0.56, width * 0.43, [
-      [0, '#172b2490'],
-      [1, '#172b2400'],
+  for (const { x, z, depth, facing } of CAMPUS_BLOCKS) {
+    for (const dx of [-6.5, 6.5]) {
+      for (let i = -2; i <= 2; i++) {
+        const height = 0.64 + random() * 0.43;
+        trees.push({
+          x: x + dx + i * 0.67,
+          z: z + Math.cos(facing) * (depth / 2 + 2.7),
+          height,
+          width: height * 1.48,
+        });
+      }
+    }
+  }
+  for (const { x, z, width, height } of trees) {
+    if (height <= 2) continue;
+    pool(ctx, x + width * 0.23, z - width * 0.18, width * 0.96, width * 0.66, [
+      [0, '#0d1810c5'],
+      [0.4, '#0e1b12a9'],
+      [1, '#10190f00'],
     ]);
   }
 
@@ -197,10 +306,18 @@ export function createCampusLandscape({
   ])
     fill(x, z, w, d, '#383d3f');
   ctx.restore();
+  ctx.save();
+  ctx.shadowColor = '#060b12c4';
+  ctx.shadowBlur = 16;
+  ctx.shadowOffsetX = 9;
+  ctx.shadowOffsetY = -5;
+  for (const { x, z, width, depth } of CAMPUS_BLOCKS)
+    fill(x - width / 2, z - depth / 2, width, depth, '#272a2b');
+  ctx.restore();
   // Fine aggregate breaks up the asphalt and paving between the light pools.
   const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   for (let i = 0; i < pixels.data.length; i += 4) {
-    const grain = (random() - 0.5) * 8;
+    const grain = (random() - 0.5) * 13;
     for (let c = 0; c < 3; c++) pixels.data[i + c] += grain;
   }
   ctx.putImageData(pixels, 0, 0);
@@ -252,7 +369,7 @@ export function createCampusLandscape({
     envMapIntensity: 0.18,
   });
   groundMaterial.onBeforeCompile = shader => {
-    shader.uniforms.meadowColor = { value: new THREE.Color(meadow) };
+    shader.uniforms.meadowColor = { value: new THREE.Color(0x18272f) };
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <map_pars_fragment>',
@@ -263,13 +380,14 @@ export function createCampusLandscape({
         `#include <map_fragment>
         vec2 groundPosition = (vMapUv - 0.5) * ${siteSize.toFixed(1)};
         float terrainBlend = smoothstep(72.0, 88.0, max(abs(groundPosition.x), abs(groundPosition.y)));
-        float fieldMask = texture2D(roughnessMap, vMapUv * 1.4).g;
+        float fieldMask = texture2D(roughnessMap, vMapUv * 3.6).g;
         float surfaceDetail = texture2D(roughnessMap, vRoughnessMapUv).g;
         vec3 terrain = meadowColor * (0.32 + fieldMask * 0.66 + surfaceDetail * 0.18);
         float campusGrass = smoothstep(
           0.002, 0.007, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)
         );
         float grass = mix(campusGrass, 1.0, terrainBlend);
+        diffuseColor.rgb *= mix(0.84 + surfaceDetail * 0.23, 0.59 + fieldMask * 0.62 + surfaceDetail * 0.18, campusGrass);
         diffuseColor.rgb = mix(diffuseColor.rgb, terrain, terrainBlend);`
       )
       .replace(
@@ -283,6 +401,27 @@ export function createCampusLandscape({
   ground.receiveShadow = true;
   foundation.add(ground);
 
+  for (const [x, z] of [
+    [-25, 28],
+    [15, 28],
+    [-36, -30],
+    [35, -30],
+    [-38, 26],
+    [38, 27],
+  ]) {
+    for (let i = 0; i < 7; i++) {
+      const angle = random() * Math.PI * 2;
+      const spread = random() * 3.1;
+      const height = 0.38 + random() * 0.82;
+      trees.push({
+        x: x + Math.cos(angle) * spread,
+        z: z + Math.sin(angle) * spread,
+        height,
+        width: height * 1.55,
+      });
+    }
+  }
+
   const plinth = mat(0x91968f, 0.14, 0.67);
   for (const [x, z, width, depth] of [
     [0, 0, 25.5, 21.9],
@@ -292,90 +431,7 @@ export function createCampusLandscape({
     box(foundation, width, 0.46, depth, x, -0.24, z, plinth);
   }
 
-  // Distant academic blocks use a single facade map per building at every viewing angle.
-  for (const [x, z, width, height, depth] of [
-    [-27, -56, 24, 13, 9],
-    [14, -53, 19, 10, 10],
-    [-53, -8, 12, 9, 25],
-    [51, 6, 13, 12, 23],
-    [6, 53, 25, 10, 9],
-  ]) {
-    const facade = document.createElement('canvas');
-    facade.width = 512;
-    facade.height = 256;
-    const paint = facade.getContext('2d');
-    paint.fillStyle = '#38444c';
-    paint.fillRect(0, 0, 512, 256);
-    for (let row = 0; row < 4; row++)
-      for (let col = 0; col < 12; col++) {
-        const left = col * 42.67;
-        const top = row * 64;
-        paint.fillStyle = '#2e3941';
-        paint.fillRect(left, top, 1, 64);
-        paint.fillRect(left, top, 43, 1);
-        paint.fillStyle = random() < 0.22 ? '#ffd7a0' : '#22313b';
-        paint.fillRect(left + 8, top + 12, 22, 34);
-        paint.fillStyle = '#313b40';
-        paint.fillRect(left + 20, top + 12, 2, 34);
-      }
-    const texture = new THREE.CanvasTexture(facade);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const walls = new THREE.MeshBasicMaterial({ map: texture });
-    const roof = mat(0x343d43, 0.06, 0.92);
-    box(foundation, width, height, depth, x, height / 2 - 0.49, z, [
-      walls,
-      walls,
-      roof,
-      roof,
-      walls,
-      walls,
-    ]);
-  }
+  createCampusBuildings({ THREE, foundation, box, mat, random, anisotropy });
 
-  const foliage = new THREE.TextureLoader().load(
-    '/digital-twin/assets/landscape/zelkova.webp',
-    onFoliageLoaded
-  );
-  foliage.colorSpace = THREE.SRGBColorSpace;
-  const leaf = new THREE.MeshBasicMaterial({
-    map: foliage,
-    alphaTest: 0.38,
-    side: THREE.DoubleSide,
-  });
-  const geometry = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
-  const stand = new THREE.InstancedMesh(geometry, leaf, trees.length);
-  const pose = new THREE.Object3D();
-  const tint = new THREE.Color();
-  for (let i = 0; i < trees.length; i++) {
-    const tree = trees[i];
-    const nearestLamp = Math.min(...poles.map(([x, z]) => Math.hypot(tree.x - x, tree.z - z)));
-    const spillAtTree = Math.max(0, 1 - nearestLamp / 21);
-    tint.setHSL(
-      0.26 + random() * 0.04,
-      0.08 + random() * 0.1,
-      0.32 + random() * 0.18 + spillAtTree * 0.25,
-      THREE.SRGBColorSpace
-    );
-    stand.setColorAt(i, tint);
-  }
-  stand.frustumCulled = false;
-  foundation.add(stand);
-  let lastYaw = Infinity;
-  let lastPitch = Infinity;
-  function faceCamera(camera) {
-    const yaw = Math.atan2(camera.matrixWorld.elements[8], camera.matrixWorld.elements[10]);
-    const pitch = Math.asin(THREE.MathUtils.clamp(camera.matrixWorld.elements[9], -1, 1));
-    if (Math.abs(lastYaw - yaw) < 0.003 && Math.abs(lastPitch - pitch) < 0.01) return;
-    lastPitch = pitch;
-    lastYaw = yaw;
-    pose.rotation.set(-Math.max(0, pitch - 0.45) * 0.65, yaw, 0, 'YXZ');
-    trees.forEach(({ x, z, width, height }, index) => {
-      pose.position.set(x, -0.48, z);
-      pose.scale.set(width, height, 1);
-      pose.updateMatrix();
-      stand.setMatrixAt(index, pose.matrix);
-    });
-    stand.instanceMatrix.needsUpdate = true;
-  }
-  return faceCamera;
+  createCampusTrees({ THREE, foundation, trees, poles, random });
 }

@@ -2,12 +2,12 @@
 // share an instanced mesh, while each glass run is a single, outward-facing sheet.
 export function createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloor }) {
   const frame = new THREE.MeshStandardMaterial({
-    color: 0xa1a5a4,
+    color: 0x9bacbc,
     metalness: 0.81,
     roughness: 0.25,
   });
   const fascia = new THREE.MeshStandardMaterial({
-    color: 0x353b40,
+    color: 0x323a49,
     metalness: 0.66,
     roughness: 0.39,
   });
@@ -31,7 +31,7 @@ export function createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloo
        #include <opaque_fragment>`
     );
   };
-  const lightColor = new THREE.Color(groundFloor ? 0xffdfb2 : 0xd4eeff);
+  const lightColor = new THREE.Color(groundFloor ? 0xffe0bd : 0xb8deff);
   const lamp = new THREE.MeshBasicMaterial({ color: lightColor.clone().multiplyScalar(3.5) });
   const canvas = document.createElement('canvas');
   canvas.width = 128;

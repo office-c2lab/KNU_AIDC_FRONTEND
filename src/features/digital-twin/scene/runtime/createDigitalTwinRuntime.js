@@ -80,8 +80,8 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const FLOOR_SPACING = [0, 2.5, 6.5];
   const OVERVIEW_CAMERAS = [
     zones.overview,
-    { position: [43, 40, 50], target: [0, 11, 0] },
-    { position: [56, 61, 74], target: [0, 19, 0] },
+    { position: [64, 84, 99], target: [0, 12, 0], fov: 33 },
+    { position: [63, 85, 96], target: [0, 11.5, 0], fov: 31.5 },
   ];
   let splitLevel = initialTwinState.splitLevel;
   let floorTargets = { ...FLOOR_Y };
@@ -1326,24 +1326,16 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const foundation = new THREE.Group();
   scene.add(foundation);
   const curtainGlass = [];
-  const faceTreesToCamera = modelsOnly
-    ? null
-    : createCampusLandscape({
-        THREE,
-        foundation,
-        box,
-        mat,
-        random: seeded(1179),
-        anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
-        onFoliageLoaded() {
-          if (disposed) return;
-          const reflection = captureExterior(foundation);
-          for (const glass of curtainGlass) {
-            glass.envMap = reflection;
-            glass.needsUpdate = true;
-          }
-        },
-      });
+  if (!modelsOnly) {
+    createCampusLandscape({
+      THREE,
+      foundation,
+      box,
+      mat,
+      random: seeded(1179),
+      anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+    });
+  }
 
   function platform(g, cx, cz, w, d) {
     const base = registerOccluder(box(g, w, 0.38, d, cx, 0.13, cz, M.floor, { rounded: true }));
@@ -5641,7 +5633,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     updateAlertLabels();
     syncDeviceFx(t);
     updateEngineeringFx(t);
-    faceTreesToCamera(camera);
     renderer.render(scene, camera);
     renderAssetPreview(dt);
   }
@@ -5657,6 +5648,8 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   updateIssueVisuals();
   updateZoneIncidentCounts();
   updateNocWall();
+  const exteriorReflection = captureExterior(foundation);
+  for (const glass of curtainGlass) glass.envMap = exteriorReflection;
   const initialView = activeZone === 'overview' ? OVERVIEW_CAMERAS[splitLevel] : zones[activeZone];
   camera.position.set(...initialView.position);
   controls.target.set(...initialView.target);
