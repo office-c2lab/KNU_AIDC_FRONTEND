@@ -75,3 +75,4 @@ Three.js는 프로젝트 번들에 포함됩니다. 인체 GLB 모델도
 `public/digital-twin/assets/humans`에서 자체 호스팅하며, 로컬 파일이 없을 때만 원본
 외부 주소를 fallback으로 시도합니다.
 
+.
