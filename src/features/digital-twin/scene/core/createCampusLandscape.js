@@ -1,9 +1,19 @@
 import { CAMPUS_BLOCKS, createCampusBuildings } from './createCampusBuildings.js';
+import { createFlowerBeds } from './createFlowerBeds.js';
 import { createCampusTrees } from './createCampusTrees.js';
 
 // The ground map uses campus coordinates so light pools, crossings and tree shadows
 // stay registered to the actual entrance and street furniture from every angle.
-export function createCampusLandscape({ THREE, foundation, box, mat, random, anisotropy }) {
+export function createCampusLandscape({
+  THREE,
+  foundation,
+  box,
+  mat,
+  random,
+  anisotropy,
+  onFoliageLoaded,
+  cutaway,
+}) {
   const asphalt = '#343b48';
   const meadow = '#263420';
   // Keep the baked campus maps at their original world scale as the terrain grows.
@@ -222,6 +232,7 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
   foundation.add(yardLight);
 
   const trees = [];
+  const bedPlants = [];
   function addPlant(plant, inBed = false) {
     // Reserve space for the crown as well as the trunk. Keep the planting beds
     // on the plazas, but apply the road clearance to their shrubs too.
@@ -233,7 +244,8 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
       return dx * dx + dz * dz <= radius * radius;
     };
     if (roads.some(overlaps) || (!inBed && pavedAreas.some(overlaps))) return;
-    trees.push(plant);
+    if (inBed) bedPlants.push(plant);
+    else trees.push(plant);
   }
   function addTree(x, z, height) {
     addPlant({ x, z, height, width: height * (0.7 + random() * 0.22) });
@@ -266,38 +278,72 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
     [0, -12.6, 23.5, 1.85],
   ];
   const curb = mat(0x9da096, 0.06, 0.83);
-  const earth = mat(0x544734, 0, 0.97);
-  for (const [x, z, width, depth] of beds) {
-    box(foundation, width, 0.24, depth, x, -0.39, z, curb);
-    box(foundation, width - 0.18, 0.025, depth - 0.18, x, -0.26, z, earth);
-    for (let offset = -width / 2 + 0.48; offset < width / 2 - 0.25; offset += 0.76) {
-      const height = 0.8 + random() * 0.6;
-      addPlant(
-        {
-          x: x + offset,
-          z: z + (random() - 0.5) * depth * 0.5,
-          height,
-          base: -0.24,
-          width: height * 1.3,
-        },
-        true
-      );
-    }
-  }
-  for (const { x, z, depth, facing } of CAMPUS_BLOCKS) {
-    for (const dx of [-6.5, 6.5]) {
-      for (let i = -2; i <= 2; i++) {
-        const height = 0.64 + random() * 0.43;
+
+  // Drifts of related plants read as planted borders even from the overview.
+  const borderMixes = [
+    ['hosta', 'ivory', 'grass', 'hosta'],
+    ['salvia', 'grass', 'ivory', 'salvia', 'hosta'],
+    ['grass', 'hosta', 'salvia', 'ivory', 'hosta', 'grass', 'ivory'],
+  ];
+  const plantHeight = { grass: 1.14, hosta: 0.47, salvia: 0.84, ivory: 0.71 };
+  function plantBorder(x, z, width, depth, base, mix) {
+    const rows = depth > 1.7 ? 2 : 1;
+    const count = Math.max(3, Math.round(width / 0.93));
+    const spacing = (width - 0.24) / count;
+    for (let row = 0; row < rows; row++) {
+      for (let i = 0; i < count; i++) {
+        const section = Math.floor(((i + 0.5) / count) * mix.length);
+        const kind = mix[(section + row) % mix.length];
+        const size = Math.min(depth / rows - 0.22, spacing * 1.2) * (0.86 + random() * 0.14);
+        const offset = i > 0 && i < count - 1 ? (row - 0.4) * 0.34 + (random() - 0.5) * 0.19 : 0;
         addPlant(
           {
-            x: x + dx + i * 0.67,
-            z: z + Math.cos(facing) * (depth / 2 + 2.7),
-            height,
-            width: height * 1.48,
+            kind,
+            base,
+            x: x - width / 2 + 0.12 + (i + 0.5 + offset) * spacing,
+            z: z + ((row + 0.5) / rows - 0.5) * depth + Math.sin(i * 0.81) * 0.07,
+            height: plantHeight[kind] * (0.82 + random() * 0.25),
+            width: size,
           },
           true
         );
       }
+    }
+  }
+  for (const [index, [x, z, width, depth]] of beds.entries()) {
+    box(foundation, width, 0.24, depth, x, -0.39, z, curb);
+    const firstPlant = bedPlants.length;
+    plantBorder(x, z, width, depth, -0.2475, borderMixes[index]);
+    const mulch = document.createElement('canvas');
+    const w = width - 0.18,
+      d = depth - 0.18;
+    mulch.width = Math.ceil(w * 60);
+    mulch.height = Math.ceil(d * 60);
+    const soil = mulch.getContext('2d');
+    soil.scale(mulch.width / w, mulch.height / d);
+    soil.fillStyle = '#443a2e';
+    soil.fillRect(0, 0, w, d);
+    for (let chip = 0; chip < w * d * 250; chip++) {
+      soil.fillStyle = chip % 3 ? '#302a2399' : '#77624ca0';
+      soil.fillRect(random() * w, random() * d, 0.025 + random() * 0.07, 0.02 + random() * 0.027);
+    }
+    for (const plant of bedPlants.slice(firstPlant)) {
+      const r = plant.width * 0.55;
+      pool(soil, plant.x - x + w / 2, plant.z - z + d / 2, r, r, [
+        [0, '#131b12ca'],
+        [1, '#17190e00'],
+      ]);
+    }
+    const earth = mat(0xffffff, 0, 0.97);
+    earth.map = new THREE.CanvasTexture(mulch);
+    earth.map.colorSpace = THREE.SRGBColorSpace;
+    earth.map.anisotropy = anisotropy;
+    box(foundation, w, 0.025, d, x, -0.26, z, earth);
+  }
+  for (const [index, { x, z, depth, facing }] of CAMPUS_BLOCKS.entries()) {
+    const bedZ = z + Math.cos(facing) * (depth / 2 + 2.7);
+    for (const dx of [-6.5, 6.5]) {
+      plantBorder(x + dx, bedZ, 3.92, 1.52, -0.49, borderMixes[index % borderMixes.length]);
     }
   }
   for (const { x, z, width, height } of trees) {
@@ -445,7 +491,7 @@ export function createCampusLandscape({ THREE, foundation, box, mat, random, ani
     box(foundation, width, 0.46, depth, x, -0.24, z, plinth);
   }
 
-  createCampusBuildings({ THREE, foundation, box, mat, random, anisotropy });
-
-  createCampusTrees({ THREE, foundation, trees, poles, random });
+  createCampusBuildings({ THREE, foundation, box, mat, random, anisotropy, cutaway });
+  createFlowerBeds({ THREE, foundation, plants: bedPlants, random });
+  return createCampusTrees({ THREE, foundation, trees, poles, random, onFoliageLoaded, cutaway });
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // The outline lives in the facility's local space so it follows floor separation.
-export function createFacilityAlertOutline(group, key) {
+export function getFacilityLocalBounds(group) {
   group.updateWorldMatrix(true, true);
   const worldBounds = new THREE.Box3().setFromObject(group, true);
   const localBounds = new THREE.Box3();
@@ -10,6 +10,14 @@ export function createFacilityAlertOutline(group, key) {
     for (const y of [worldBounds.min.y, worldBounds.max.y])
       for (const z of [worldBounds.min.z, worldBounds.max.z])
         localBounds.expandByPoint(new THREE.Vector3(x, y, z).applyMatrix4(inverse));
+  return localBounds;
+}
+
+export function createFacilityAlertOutline(
+  group,
+  key,
+  localBounds = getFacilityLocalBounds(group)
+) {
   const size = localBounds.getSize(new THREE.Vector3()).addScalar(0.12);
   const box = new THREE.BoxGeometry(size.x, size.y, size.z);
   const geometry = new THREE.EdgesGeometry(box);

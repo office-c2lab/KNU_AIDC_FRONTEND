@@ -18,7 +18,8 @@ import { createCurtainWall } from '../core/createCurtainWall.js';
 import { createRenderingCore } from '../core/createRenderingCore.js';
 import { createIncidentSelectors } from '../systems/createIncidentSelectors.js';
 import { placeAssetPopup } from '../systems/placeAssetPopup.js';
-import { createFacilityAlertOutline } from '../systems/createFacilityAlertOutline.js';
+import { createSceneryCutaway } from '../core/createSceneryCutaway.js';
+import { createFacilityAlertOutline, getFacilityLocalBounds } from '../systems/createFacilityAlertOutline.js';
 import { createFloorIncidentLabels } from '../systems/createFloorIncidentLabels.js';
 import { animateRackMechanism, syncRackPreview } from '../systems/rackMechanism.js';
 import { createAssetFactories } from '../assets/createAssetFactories.js';
@@ -1326,16 +1327,29 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const foundation = new THREE.Group();
   scene.add(foundation);
   const curtainGlass = [];
-  if (!modelsOnly) {
-    createCampusLandscape({
-      THREE,
-      foundation,
-      box,
-      mat,
-      random: seeded(1179),
-      anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
-    });
-  }
+  let exteriorCaptured = false;
+  const sceneryCutaway = modelsOnly ? null : createSceneryCutaway({ THREE });
+  const faceTreesToCamera = modelsOnly
+    ? null
+    : createCampusLandscape({
+        THREE,
+        foundation,
+        box,
+        mat,
+        random: seeded(1179),
+        anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
+        cutaway: sceneryCutaway,
+        onFoliageLoaded() {
+          if (disposed) return;
+          faceTreesToCamera(camera);
+          const reflection = captureExterior(foundation);
+          exteriorCaptured = true;
+          for (const glass of curtainGlass) {
+            glass.envMap = reflection;
+            glass.needsUpdate = true;
+          }
+        },
+      });
 
   function platform(g, cx, cz, w, d) {
     const base = registerOccluder(box(g, w, 0.38, d, cx, 0.13, cz, M.floor, { rounded: true }));
@@ -4451,10 +4465,13 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   }
   // Full floor/annex outlines respect occlusion and follow their parent.
   const floorAlertOutlines = new Map();
+  const cutawayTargets = [];
   const reduceAlertMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const key of [...floorList, 'power', 'cooling']) {
     const group = floorGroups[key] ?? regionGroups[key];
-    floorAlertOutlines.set(key, createFacilityAlertOutline(group, key));
+    const bounds = getFacilityLocalBounds(group);
+    cutawayTargets.push({ key, group, bounds });
+    floorAlertOutlines.set(key, createFacilityAlertOutline(group, key, bounds));
   }
   const floorIncidentLabels = createFloorIncidentLabels({
     host,
@@ -5633,6 +5650,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     updateAlertLabels();
     syncDeviceFx(t);
     updateEngineeringFx(t);
+    const cutawayFocus =
+      activeFloor || (activeZone === 'power' || activeZone === 'cooling' ? activeZone : null);
+    if (exteriorCaptured) sceneryCutaway.update(cutawayTargets, cutawayFocus, camera, dt);
+    faceTreesToCamera(camera);
     renderer.render(scene, camera);
     renderAssetPreview(dt);
   }
@@ -5648,8 +5669,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   updateIssueVisuals();
   updateZoneIncidentCounts();
   updateNocWall();
-  const exteriorReflection = captureExterior(foundation);
-  for (const glass of curtainGlass) glass.envMap = exteriorReflection;
   const initialView = activeZone === 'overview' ? OVERVIEW_CAMERAS[splitLevel] : zones[activeZone];
   camera.position.set(...initialView.position);
   controls.target.set(...initialView.target);

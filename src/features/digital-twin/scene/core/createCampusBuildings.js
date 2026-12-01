@@ -121,16 +121,24 @@ function facade(THREE, width, floors, tone, front, anisotropy, random) {
   });
 }
 
-export function createCampusBuildings({ THREE, foundation, box, mat, random, anisotropy }) {
-  const stone = mat(0x777c80, 0.08, 0.9);
-  const trim = mat(0x525b60, 0.16, 0.71);
-  const metal = mat(0x8d999f, 0.43, 0.57);
-  const dark = mat(0x26323e, 0.26, 0.87);
-  const glass = mat(0x476577, 0.58, 0.22, 0x233749, 0.36);
-  const lobby = mat(0xa59b7d, 0.18, 0.43, 0xffcc89, 0.62);
-  const lamp = mat(0xffefc7, 0, 0.55, 0xffce8c, 3.1);
+export function createCampusBuildings({
+  THREE,
+  foundation,
+  box,
+  mat,
+  random,
+  anisotropy,
+  cutaway,
+}) {
   const fanGeometry = new THREE.CylinderGeometry(0.48, 0.48, 0.035, 16);
   for (const [index, { x, z, width, depth, floors, facing, tone }] of CAMPUS_BLOCKS.entries()) {
+    const stone = mat(0x777c80, 0.08, 0.9);
+    const trim = mat(0x525b60, 0.16, 0.71);
+    const metal = mat(0x8d999f, 0.43, 0.57);
+    const dark = mat(0x26323e, 0.26, 0.87);
+    const glass = mat(0x476577, 0.58, 0.22, 0x233749, 0.36);
+    const lobby = mat(0xa59b7d, 0.18, 0.43, 0xffcc89, 0.62);
+    const lamp = mat(0xffefc7, 0, 0.55, 0xffce8c, 3.1);
     const block = new THREE.Group();
     block.position.set(x, -0.49, z);
     block.rotation.y = facing;
@@ -233,5 +241,22 @@ export function createCampusBuildings({ THREE, foundation, box, mat, random, ani
         frontZ + 2.59 + step * 0.39,
         stone
       );
+    const surfaces = new Set();
+    block.traverse(({ material }) => {
+      if (Array.isArray(material)) material.forEach(item => surfaces.add(item));
+      else if (material) surfaces.add(material);
+    });
+    cutaway.register(new THREE.Box3().setFromObject(block), opacity => {
+      const fading = opacity < 1;
+      block.renderOrder = fading ? 5 : 0;
+      for (const surface of surfaces) {
+        if (surface.transparent !== fading) {
+          surface.transparent = fading;
+          surface.needsUpdate = true;
+        }
+        surface.depthWrite = !fading;
+        surface.opacity = opacity;
+      }
+    });
   }
 }
