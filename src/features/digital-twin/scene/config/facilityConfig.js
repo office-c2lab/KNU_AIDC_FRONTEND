@@ -36,7 +36,7 @@ export const zones = {
     title: '데이터센터 전체 시설',
     sub: '4개 층의 메인 건물과 전력·냉각 지원 시설 · 공간 선택으로 내부 진입',
     fov: 24,
-    position: [44, 33, 69],
+    position: [54, 39, 85],
     target: [1, 7.8, 0],
     desc: '1F 보안·통신, 2F 일반 전산실, 3F GPU 전산실, 4F NOC·SOC 통합 관제층과 외부 전력·냉각 설비동으로 구성된 데이터센터 디지털 트윈.',
     name: 'KNU AIDC 캠퍼스',
