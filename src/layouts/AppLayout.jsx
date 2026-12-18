@@ -4,7 +4,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 import AppHeader from '../features/digital-twin/components/AppHeader.jsx';
-import ScreenFrame from '../features/digital-twin/components/ScreenFrame.jsx';
 import CampusBackdrop from '../components/CampusBackdrop.jsx';
 import NotificationsPanel from '../features/digital-twin/components/NotificationsPanel.jsx';
 export default function AppLayout() {
@@ -30,8 +29,6 @@ export default function AppLayout() {
       />
       <NotificationsPanel dashboardMode={dashboardMode} />
       <Outlet />
-      <div className={uiClass('scanlines')} aria-hidden="true"></div>
-      <ScreenFrame />
     </div>
   );
 }

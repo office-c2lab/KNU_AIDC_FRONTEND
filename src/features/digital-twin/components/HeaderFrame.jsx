@@ -13,7 +13,8 @@ const waves = Array.from({ length: 18 }, (_, row) => {
 export default function HeaderFrame() {
   const id = useId().replace(/:/g, '');
   const paint = name => `url(#${id}-${name})`;
-  const shape = 'M28 2H972L883 83H117Z';
+  const outline = 'M28 0L117 83H883L972 0';
+  const shape = `${outline}Z`;
   return (
     <>
       <svg
@@ -76,20 +77,6 @@ export default function HeaderFrame() {
             <stop offset=".4" stopColor="#e8bd71" stopOpacity=".2" />
             <stop offset="1" stopColor="#c89444" stopOpacity="0" />
           </radialGradient>
-          <linearGradient
-            id={`${id}-gold-line`}
-            gradientUnits="userSpaceOnUse"
-            x1="240"
-            y1="0"
-            x2="760"
-            y2="0"
-          >
-            <stop stopColor="#d9ac60" stopOpacity="0" />
-            <stop offset=".25" stopColor="#e8c687" stopOpacity=".65" />
-            <stop offset=".5" stopColor="#fff1ca" />
-            <stop offset=".75" stopColor="#e8c687" stopOpacity=".65" />
-            <stop offset="1" stopColor="#d9ac60" stopOpacity="0" />
-          </linearGradient>
           <linearGradient id={`${id}-fade`} x2="0" y2="1">
             <stop stopColor="white" stopOpacity="0" />
             <stop offset="1" stopColor="white" stopOpacity=".55" />
@@ -111,20 +98,16 @@ export default function HeaderFrame() {
           </mask>
         </defs>
 
-        <path
-          d="M0 6H1000L926 72Q919 80 907 80H93Q81 80 74 72Z"
-          fill="#050b14"
-          stroke="#8f744534"
-        />
+        <path d="M0 0H1000L926 72Q919 80 907 80H93Q81 80 74 72Z" fill="#050b14" />
         <g opacity=".4" filter={paint('soft-glow')}>
-          <path d="M3 6H28L110 79H96Q84 79 76 70Z" fill={paint('gold')} />
-          <path d="M972 6H997L924 70Q916 79 904 79H890Z" fill={paint('gold')} />
+          <path d="M3 0H28L110 79H96Q84 79 76 70Z" fill={paint('gold')} />
+          <path d="M972 0H997L924 70Q916 79 904 79H890Z" fill={paint('gold')} />
         </g>
-        <path d="M3 6H28L110 79H96Q84 79 76 70Z" fill={paint('gold')} />
-        <path d="M972 6H997L924 70Q916 79 904 79H890Z" fill={paint('gold')} />
+        <path d="M3 0H28L110 79H96Q84 79 76 70Z" fill={paint('gold')} />
+        <path d="M972 0H997L924 70Q916 79 904 79H890Z" fill={paint('gold')} />
         <path
-          d={shape}
-          fill={paint('glass')}
+          d={outline}
+          fill="none"
           stroke="#167be5"
           strokeOpacity=".45"
           strokeWidth="5"
@@ -154,14 +137,14 @@ export default function HeaderFrame() {
           ))}
         </g>
         <path
-          d={shape}
+          d={outline}
           fill="none"
           stroke={paint('edge')}
           strokeWidth="1.1"
           vectorEffect="non-scaling-stroke"
         />
         <path
-          d="M35 5H965L881 80H119Z"
+          d="M35 0L119 80H881L965 0"
           fill="none"
           stroke="#7bc4ff"
           strokeOpacity=".12"
@@ -173,21 +156,6 @@ export default function HeaderFrame() {
           fill="none"
           stroke="#70caff"
           strokeWidth="1.4"
-          vectorEffect="non-scaling-stroke"
-        />
-        <ellipse
-          cx="500"
-          cy="2"
-          rx="270"
-          ry="6"
-          fill={paint('warmth')}
-          filter={paint('soft-glow')}
-        />
-        <ellipse cx="500" cy="2" rx="65" ry="1.3" fill={paint('light')} filter={paint('glow')} />
-        <path
-          d="M240 2H760"
-          stroke={paint('gold-line')}
-          strokeWidth="1.2"
           vectorEffect="non-scaling-stroke"
         />
         <ellipse
@@ -216,12 +184,6 @@ export default function HeaderFrame() {
         />
         <path d="M386 79H390M610 79H614" stroke="#fff9df" strokeWidth=".8" />
         <ellipse cx="500" cy="82" rx="45" ry="1.3" fill={paint('light')} filter={paint('glow')} />
-        <path
-          d="M31 3L38 8M969 3L962 8"
-          stroke="#dcf4ff"
-          strokeWidth="1.5"
-          vectorEffect="non-scaling-stroke"
-        />
         {[1, 0.98, 0.9, 0.78, 0.58, 0.38, 0.22, 0.12].map((opacity, i) => {
           const x = 1012 + i * 14;
           const right = `M${x + 9} 14h6l-9 11h-6Z`;
@@ -240,18 +202,6 @@ export default function HeaderFrame() {
           );
         })}
       </svg>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[-2px] left-1/2 h-[7px] w-[52%] -translate-x-1/2 bg-[radial-gradient(ellipse,#ffd36bcc_0%,#d69b3859_32%,transparent_72%)] blur-px"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-px left-1/2 h-px w-[52%] -translate-x-1/2 bg-[radial-gradient(ellipse,#fffef1_0%,#ffeca4_6%,#ffc34899_20%,#a7712326_45%,transparent_72%)]"
-      />
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-[0.5px] left-1/2 h-[2px] w-[24%] -translate-x-1/2 bg-[radial-gradient(ellipse,#fffef5_0%,#fff5c9_20%,#ffd570a6_40%,transparent_70%)] blur-[0.5px]"
-      />
       <span
         aria-hidden="true"
         className="pointer-events-none absolute bottom-[3px] left-1/2 h-[6px] w-[32%] -translate-x-1/2 translate-y-1/2 bg-[radial-gradient(ellipse,#fff8dc_0%,#ffd76b_8%,#e9ad3e99_24%,#a7752526_48%,transparent_72%)] blur-px"

@@ -44,7 +44,7 @@ export default function LoginPage() {
     }
     // Temporary entry flow until account authentication is connected.
     enterSession();
-    navigate('/dashboard', { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (

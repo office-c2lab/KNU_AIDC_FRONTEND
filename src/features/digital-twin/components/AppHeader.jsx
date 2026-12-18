@@ -64,7 +64,7 @@ export default function AppHeader() {
   const setNotificationsOpen = useDigitalTwinStore(state => state.setNotificationsOpen);
   const incidentCount = useDigitalTwinStore(state => state.incidents.length);
   return (
-    <header className="fixed inset-x-[10px] top-[9px] z-20 grid h-[76px] grid-cols-[minmax(0,1fr)_48%_minmax(0,1fr)] items-center isolate rounded-t-[22px] bg-linear-to-b from-[#06101ee8] via-[#071528f5] to-[#030d1bf5] shadow-[0_8px_24px_#01050f40] before:pointer-events-none before:absolute before:inset-x-[24px] before:top-px before:h-px before:bg-linear-to-r before:from-[#1476bca6] before:via-[#97d8ff] before:to-[#1476bca6] before:shadow-[0_0_7px_#148aff66] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[5px] after:h-px after:bg-[linear-gradient(90deg,#275c85_0%,#dca43c_8%,#fff1bb_13%,#bc862e_19%,#249ce9_28%,#249ce9_72%,#bc862e_81%,#fff1bb_88%,#dca43c_94%,#275c85_100%)] after:shadow-[0_0_5px_#d6ac5559] max-[1100px]:grid-cols-[minmax(0,1fr)_43%_minmax(0,1fr)] max-[1000px]:grid-cols-[minmax(0,1fr)_auto]">
+    <header className="fixed inset-x-0 top-0 z-20 grid h-[76px] grid-cols-[minmax(0,1fr)_48%_minmax(0,1fr)] items-center isolate bg-linear-to-b from-[#06101ee8] via-[#071528f5] to-[#030d1bf5] shadow-[0_8px_24px_#01050f40] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[5px] after:h-px after:bg-[linear-gradient(90deg,#275c85_0%,#dca43c_8%,#fff1bb_13%,#bc862e_19%,#249ce9_28%,#249ce9_72%,#bc862e_81%,#fff1bb_88%,#dca43c_94%,#275c85_100%)] after:shadow-[0_0_5px_#d6ac5559] max-[1100px]:grid-cols-[minmax(0,1fr)_43%_minmax(0,1fr)] max-[1000px]:grid-cols-[minmax(0,1fr)_auto]">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute bottom-px left-[4%] h-[10px] w-[18%] bg-[radial-gradient(ellipse,#fff7d5_0%,#ffd36d80_12%,#b77e2633_40%,transparent_72%)] blur-[1.5px]"
@@ -77,11 +77,10 @@ export default function AppHeader() {
         className="relative z-10 flex min-w-0 items-center justify-start gap-1.5 pr-7 pl-3 max-[1400px]:gap-1 max-[1300px]:gap-0.5 max-[1300px]:pr-4 max-[1300px]:pl-2 max-[700px]:pr-2"
         aria-label="사용자 메뉴"
       >
-        <HeaderLink to="/dashboard">대시보드</HeaderLink>
-        <HeaderLink to="/ai-network">AI 통신 지도</HeaderLink>
         <HeaderLink to="/" end>
           디지털 트윈
         </HeaderLink>
+        <HeaderLink to="/dashboard">대시보드</HeaderLink>
         <HeaderLink to="/scenario-control">시스템 제어</HeaderLink>
       </nav>
 

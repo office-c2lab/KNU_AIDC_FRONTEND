@@ -20,12 +20,6 @@ const router = createBrowserRouter([
     ),
     children: [
       {
-        path: 'ai-network',
-        lazy: async () => ({
-          Component: (await import('../pages/AiNetworkPage.jsx')).default,
-        }),
-      },
-      {
         index: true,
         element: <DigitalTwinPage />,
       },

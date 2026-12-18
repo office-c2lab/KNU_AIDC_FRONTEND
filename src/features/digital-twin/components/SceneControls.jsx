@@ -42,7 +42,7 @@ export default function SceneControls() {
     <>
       <div
         className={uiClass(
-          'fixed bottom-[36px] left-[20px] right-[20px] z-[18] flex flex-wrap justify-center gap-[12px] pointer-events-none'
+          'fixed bottom-[20px] left-[20px] right-[20px] z-[18] flex flex-wrap justify-center gap-[12px] pointer-events-none'
         )}
       >
         <div className={uiClass(dockSurface)} role="toolbar" aria-label="시점 도구">
