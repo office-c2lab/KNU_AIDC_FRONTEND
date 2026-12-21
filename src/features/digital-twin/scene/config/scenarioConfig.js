@@ -13,7 +13,7 @@ const REPRESENTATIVE_SCENARIOS = [
     mode: 'thermal',
     condition: 'GPU 랙 온도가 설정 임계치를 초과했습니다.',
     cause: '공랭 경로와 GPU 부하를 동시에 확인해야 합니다.',
-    impact: '3F 추론·학습 워크로드 성능 저하 가능',
+    impact: '2F GPU 존의 추론·학습 워크로드 성능 저하 가능',
     checks: [
       'GPU-03 온도·팬·부하 확인',
       'CRAC-03 공급 공기 온도 확인',
@@ -37,7 +37,7 @@ const REPRESENTATIVE_SCENARIOS = [
     mode: 'normal',
     condition: '서버 노드 전원 공급이 불안정해 응답이 중단되었습니다.',
     cause: '해당 서버의 이중 전원·PDU 접속·전원 모듈을 점검합니다.',
-    impact: '2F 서버 홀 B의 웹·데이터베이스 실습 서비스 영향 가능',
+    impact: '2F 서버 존의 웹·데이터베이스 실습 서비스 영향 가능',
     checks: [
       'SRV-04 전원 모듈과 LED 확인',
       '호스트 이중화 및 서비스 상태 확인',
@@ -58,7 +58,7 @@ const REPRESENTATIVE_SCENARIOS = [
     mode: 'normal',
     condition: '코어 스위치의 주요 업링크가 끊겨 통신 경로에 장애가 발생했습니다.',
     cause: '광모듈·업링크·링크 이중화 경로를 점검합니다.',
-    impact: '1F MDF를 경유하는 일부 서비스 연결 장애 가능',
+    impact: '2F 네트워크·보안 존을 경유하는 일부 서비스 연결 장애 가능',
     checks: [
       'CORE-01 링크 및 광수신 상태 확인',
       'FW-01·WAN-01 우회 경로 확인',
@@ -106,7 +106,7 @@ const REPRESENTATIVE_SCENARIOS = [
     mode: 'coolant',
     condition: 'CDU 1차·2차 루프의 유량 차이가 커졌습니다.',
     cause: '펌프·밸브·필터·누수 센서를 점검합니다.',
-    impact: '3F 액체냉각 GPU 존의 열 배출 저하 가능',
+    impact: '2F 액체냉각 GPU 존의 열 배출 저하 가능',
     checks: [
       'CDU-01 유량·압력·누수 센서 확인',
       'LIQ-GPU-01 냉각 상태 확인',
@@ -173,7 +173,7 @@ const REPRESENTATIVE_SCENARIOS = [
     level: '높음',
     zone: 'noc',
     mode: 'normal',
-    condition: '4F NOC 모니터 월의 일부 영상 입력이 중단되었습니다.',
+    condition: '3F NOC 모니터 월의 일부 영상 입력이 중단되었습니다.',
     cause: '디스플레이 신호·관제 PC·데이터 수집 경로를 점검합니다.',
     impact: '시설 자체 운전은 지속 · 관제 가시성 저하',
     checks: [

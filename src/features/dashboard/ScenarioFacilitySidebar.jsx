@@ -116,7 +116,7 @@ export default function ScenarioFacilitySidebar({
       </div>
       <nav
         className={uiClass(`${panelScroll} grid min-h-0 grid-cols-1 content-start gap-1.5`)}
-        aria-label="층 및 지원 시설"
+        aria-label="층별 시설"
       >
         <button
           type="button"
@@ -135,11 +135,9 @@ export default function ScenarioFacilitySidebar({
           const expanded = query ? true : expandedFacilityId === group.id;
           return (
             <div key={group.id}>
-              {!query && (group.id === '4F' || group.id === 'P') && (
+              {!query && group.id === '3F' && (
                 <div className={uiClass(subTitle)}>
-                  <h3 className={uiClass('m-0 text-[13px] font-semibold')}>
-                    {group.id === '4F' ? '층별 현황' : '지원 시설'}
-                  </h3>
+                  <h3 className={uiClass('m-0 text-[13px] font-semibold')}>층별 현황</h3>
                 </div>
               )}
               <button

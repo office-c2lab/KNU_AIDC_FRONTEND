@@ -25,9 +25,8 @@ export function createBlueprintGround({ THREE, foundation, box, mat, addEdges })
     box(foundation, 0.035, 0.024, d - 0.22, cx - w / 2 + 0.065, 0.028, cz, accent, { cast: false });
     box(foundation, 0.035, 0.024, d - 0.22, cx + w / 2 - 0.065, 0.028, cz, accent, { cast: false });
   }
-  aidcFoundation(0, 0, 25.5, 22.0); // main four-storey hall
-  aidcFoundation(-18, 0, 10.9, 12.35); // detached electrical wing
-  aidcFoundation(18, -3, 10.9, 11.95); // detached cooling wing
+  aidcFoundation(0, 0, 25.5, 22.0); // main three-storey hall (power & cooling plant on 1F)
+  aidcFoundation(-16.6, 2.6, 5.4, 3.7); // outdoor emergency-generator pad
   const grid = new THREE.GridHelper(105, 104, 0x2a5673, 0x1c394f);
   grid.position.y = -0.43;
   grid.material.transparent = true;

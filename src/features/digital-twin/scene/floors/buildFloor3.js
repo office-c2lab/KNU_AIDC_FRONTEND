@@ -5,86 +5,215 @@ export function buildFloor3(context) {
     area,
     glassPartitionWithGap,
     multiDoorPartition,
-    raisedAisle,
-    rack,
-    crac,
-    cdu,
-    coolingCircuit,
-    flange,
+    partitionSegment,
+    portal,
     box,
-    engineeringMats,
-    tubeCylinder,
-    cableTray,
+    M,
     floorDecal,
     shortText,
+    mat,
+    screenDashboard,
+    glowStrip,
+    textPlate,
+    register,
+    fxPlane,
+    registerFx,
+    fxSphere,
+    cylinder,
+    cableTray,
+    detailShells,
   } = context;
-  // 3F: separation between air-cooled GPU, liquid GPU and the CDU service lane.
-  area(f3, 'AIR GPU', -5.35, 0, 11.35, 16.55, 0x34385d);
-  area(f3, 'LIQUID GPU', 4.42, 0, 7.15, 16.55, 0x244b60);
-  area(f3, 'CDU MAINTENANCE', 9.67, 0, 2.95, 16.55, 0x1f5462);
-  // Hall-to-hall access and a lockable CDU service bay, both with clear openings.
-  glassPartitionWithGap(f3, -9.12, 7.68, 0.77, 0.55, 2.06, 'v', 'glass', 'GPU ZONE ACCESS');
-  glassPartitionWithGap(f3, -9.12, 7.68, 8.12, 0.48, 1.94, 'v', 'solid', 'CDU AUTHORIZED');
-  // Each technical zone is reached from a shared 1.7 m front service gallery.
-  // All three doors lead into empty inspection space, not into GPU racks or the CDU housing.
+  // 3F: one public central access spine, two secure control rooms and rear meeting/support spaces.
+  area(f3, 'NOC CONTROL', -6.0, -2.55, 11.15, 12.15, 0x1e505c);
+  area(f3, 'SOC SECURITY', 6.0, -2.55, 10.95, 12.15, 0x284b58);
+  area(f3, 'INCIDENT RESPONSE', -6.9, 6.28, 9.6, 4.35, 0x294b5c);
+  area(f3, 'SHIFT HANDOVER', 1.15, 6.28, 6.05, 4.35, 0x2b5260);
+  area(f3, 'ACCESS / CONTROL', 8.3, 6.28, 5.25, 4.35, 0x26585a);
+  // Two acoustically separated control rooms, joined only by an internal secure portal.
+  glassPartitionWithGap(f3, -9.11, 3.93, 0, -0.74, 1.96, 'v', 'solid', 'NOC / SOC STAFF');
+  // Public operations gallery: continuous partition, two real controlled entrances.
   multiDoorPartition(
     f3,
     -11.2,
     11.2,
-    7.68,
+    3.93,
     [
-      { pos: -6.12, width: 2.04, label: 'AIR GPU ENTRY' },
-      { pos: 4.4, width: 2.04, label: 'LIQUID GPU ENTRY' },
-      { pos: 9.58, width: 1.74, label: 'CDU SERVICE ENTRY' },
+      { pos: -6.55, width: 2.0, label: 'NOC ACCESS' },
+      { pos: 6.55, width: 2.0, label: 'SOC ACCESS' },
     ],
     'h',
     'glass'
   );
-  for (const [x, w] of [
-    [-6.3, 9.4],
-    [4.55, 6.15],
-  ]) {
-    raisedAisle(f3, x, -2.33, w, 1.3, 0x8d90f5);
-    raisedAisle(f3, x, 6.13, w, 1.38, 0x63d4e7);
-  }
-  const liquidRackX = 4.52;
-  const cduX = 9.6;
-  const liquidRowZ = -4.1;
-  rack(f3, 'GPU-01', -8.25, -4.15, true);
-  rack(f3, 'GPU-03', -4.35, -4.15, true);
-  rack(f3, 'LIQ-GPU-01', liquidRackX, liquidRowZ, true);
-  crac(f3, -10.47, 0.22, 'CRAC-03');
-  cdu(f3, cduX, liquidRowZ, 'CDU-01');
+  // A 1.7m-deep shared gallery between the control rooms and the rear support rooms.
+  // Separate meeting, shift-handover and security offices have doors to this gallery.
+  multiDoorPartition(
+    f3,
+    -11.2,
+    11.2,
+    5.64,
+    [
+      { pos: -6.6, width: 1.95, label: 'RESPONSE ROOM' },
+      { pos: 1.05, width: 1.95, label: 'SHIFT ROOM' },
+      { pos: 8.18, width: 1.95, label: 'SECURE ROOM' },
+    ],
+    'h',
+    'glass'
+  );
+  partitionSegment(f3, -2.1, 7.35, 3.53, 'v', 'glass');
+  partitionSegment(f3, 4.35, 7.35, 3.53, 'v', 'solid');
+  // The east side of the gallery is the main building entrance from the open cutaway.
+  portal(f3, 11.25, 4.78, 'v', 'MAIN ACCESS');
+  for (const x of [-6.8, 1.3, 8.0])
+    box(f3, 3.25, 0.09, 0.11, x, 3.25, 4.4, M.brushed, { cast: false });
+  floorDecal(f3, 'FACILITY NOC', -6.5, 0.9, 3.2, '#20414b');
+  floorDecal(f3, 'SECURITY SOC', 6.2, 0.9, 3.2, '#20384e');
+  shortText(f3, 'NOC 시설 관제', -6.5, 2.85, 3.6, '#275c62');
+  shortText(f3, 'SOC 보안 관제', 6.2, 2.85, 3.6, '#344968');
+  shortText(f3, '상황 대응실', -6.5, 8.4, 3.0, '#31516a');
+  shortText(f3, '교대 · 운영 지원', 1.05, 8.4, 3.75, '#315a60');
+  shortText(f3, '보안 · 통신', 8.2, 8.4, 2.8, '#235f5e');
 
-  const f3CoolingOverlay = new THREE.Group();
-  f3CoolingOverlay.name = '3F 냉각 계통';
-  f3.add(f3CoolingOverlay);
-  // The secondary supply and return connect the CDU to the single liquid-cooled rack.
-  for (const [offset, color] of [
-    [-0.2, 0x78dfff],
-    [0.2, 0x369ecb],
-  ]) {
-    const lineZ = liquidRowZ + offset;
-    const points = [
-      [cduX - 0.52, 2.88, lineZ],
-      [cduX - 0.9, 3.13, lineZ],
-      [liquidRackX, 3.13, lineZ],
-      [liquidRackX, 2.53, liquidRowZ - 0.46 + offset],
-    ];
-    coolingCircuit(f3CoolingOverlay, offset > 0 ? points.reverse() : points, color, 'CDU-01', 0.12);
-    flange(f3CoolingOverlay, liquidRackX, 2.56, liquidRowZ - 0.46 + offset, 0.078, 'y');
-    for (const x of [5.65, 7.35, 8.45]) {
-      box(f3CoolingOverlay, 0.09, 0.4, 0.08, x, 3.3, lineZ, engineeringMats.titanium, {
+  function monitorWall(g, id, x0, x1, z, title, accent = 0x66d5f2) {
+    const root = new THREE.Group();
+    root.position.set(0, 0.4, 0);
+    g.add(root);
+    // Serviceable array attached to the rear wall, with status & telemetry geometry.
+    const columns = 4,
+      rows = 2,
+      w = (x1 - x0 - 0.18) / columns,
+      screenH = 0.82;
+    for (let j = 0; j < rows; j++)
+      for (let i = 0; i < columns; i++) {
+        const x = x0 + w * (i + 0.5),
+          y = 1.25 + (rows - 1 - j) * 0.92;
+        box(root, w - 0.08, screenH + 0.06, 0.11, x, y, z, M.black, { cast: false });
+        box(
+          root,
+          w - 0.19,
+          screenH - 0.06,
+          0.019,
+          x,
+          y,
+          z + 0.07,
+          screenDashboard(i % 3 === 1 ? 1 : 0),
+          { cast: false }
+        );
+        // Miniature dashboards: utilization bars, alarm traces, status tiles.
+        for (let k = 0; k < 5; k++) {
+          const hh = 0.06 + ((i * 3 + j * 7 + k * 5) % 6) * 0.048;
+          glowStrip(
+            root,
+            0.085,
+            hh,
+            0.015,
+            x - w * 0.33 + k * 0.18,
+            y - 0.2 + hh * 0.5,
+            z + 0.088,
+            (i + j + k) % 11 === 0 ? 0xe9aa68 : accent
+          );
+        }
+        glowStrip(root, w - 0.3, 0.018, 0.018, x, y + 0.26, z + 0.088, accent);
+        for (let k = 0; k < 3; k++)
+          glowStrip(
+            root,
+            0.19,
+            0.018,
+            0.019,
+            x - w * 0.26 + k * 0.24,
+            y - 0.31,
+            z + 0.09,
+            0x5d94ab
+          );
+      }
+    box(root, x1 - x0 + 0.22, 0.16, 0.22, (x1 + x0) / 2, 2.88, z - 0.06, M.brushed);
+    textPlate(root, title, (x0 + x1) / 2, 3.15, z + 0.12, 3.35, 0.26, '#e4f6ff', '#1d4756');
+    register(root, id, { markerLocal: [(x0 + x1) / 2, 0, z] });
+    const faultTiles = [];
+    for (const [tx, ty] of [
+      [x0 + w * 0.5, 2.17],
+      [x0 + w * 1.5, 1.25],
+      [x0 + w * 2.5, 2.17],
+    ]) {
+      const tile = fxPlane(root, w - 0.23, screenH - 0.1, tx, ty, z + 0.091, 0xff5f6d, 0.0);
+      tile.visible = false;
+      faultTiles.push(tile);
+    }
+    const headerStrip = fxPlane(root, 2.8, 0.14, (x0 + x1) / 2, 2.58, z + 0.1, 0xf1b56f, 0.0);
+    headerStrip.visible = false;
+    registerFx(id, { kind: 'videoWall', faultTiles, headerStrip });
+  }
+  function operatorConsole(g, id, x, z, team = 'NOC') {
+    const root = new THREE.Group();
+    root.position.set(x, 0.4, z);
+    g.add(root);
+    box(root, 2.44, 0.12, 1.18, 0, 0.78, 0, mat(0x4b6979, 0.35, 0.42), { rounded: true });
+    for (const px of [-1.0, 1.0])
+      for (const pz of [-0.45, 0.45]) box(root, 0.11, 0.7, 0.12, px, 0.43, pz, M.edge);
+    box(root, 2.15, 0.08, 0.14, 0, 1.02, -0.48, M.brushed);
+    for (const cx of [-0.61, 0.61]) {
+      box(root, 1.0, 0.62, 0.07, cx, 1.38, -0.41, M.black);
+      box(root, 0.91, 0.52, 0.012, cx, 1.38, -0.365, screenDashboard(team === 'SOC' ? 1 : 2), {
         cast: false,
       });
-      tubeCylinder(f3CoolingOverlay, 0.072, 0.065, x, 3.13, lineZ, engineeringMats.silver, 'x', 12);
+      for (let k = 0; k < 4; k++)
+        glowStrip(
+          root,
+          0.1 + k * 0.025,
+          0.028,
+          0.015,
+          cx - 0.29 + k * 0.17,
+          1.4 + (k % 3) * 0.08,
+          -0.352,
+          k === 3 ? 0xefb071 : 0x72d9e4
+        );
+      box(root, 0.31, 0.045, 0.28, cx, 0.99, -0.32, M.brushed);
     }
+    box(root, 0.55, 0.035, 0.19, 0, 0.885, 0.19, M.vent);
+    // Chair, castors and armrests.
+    cylinder(root, 0.3, 0.075, 0, 0.27, 1.05, M.black);
+    cylinder(root, 0.058, 0.42, 0, 0.48, 1.05, M.brushed);
+    box(root, 0.67, 0.15, 0.62, 0, 0.57, 1.05, M.cabinet, { rounded: true });
+    box(root, 0.68, 0.74, 0.13, 0, 1.04, 1.3, M.cabinet, { rounded: true });
+    for (const arm of [-0.35, 0.35]) box(root, 0.09, 0.075, 0.44, arm, 0.8, 1.09, M.edge);
+    box(root, 0.12, 0.032, 0.85, 0, 0.12, 1.05, M.brushed);
+    textPlate(root, id, 0, 0.63, 0.65, 1.5, 0.22, '#d6f5fc', '#21465c');
+    register(root, id);
+    const statusStrip = fxPlane(root, 1.8, 0.1, 0, 1.03, -0.34, 0xf1b66d, 0.0);
+    statusStrip.visible = false;
+    const deskBeacon = fxSphere(root, 0.08, 0, 1.72, -0.3, 0xf0b36e, 0.0);
+    deskBeacon.visible = false;
+    registerFx(id, { kind: 'operatorConsole', statusStrip, deskBeacon });
   }
-  for (const x of [-6.5, 5.5]) cableTray(f3, x, 0, 0.6, 15);
-  floorDecal(f3, 'AIR-COOLED GPU', -6.3, -2.3, 3.6, '#32395c');
-  floorDecal(f3, 'DIRECT LIQUID COOLING', 5.55, -2.3, 3.4, '#204a60');
-  shortText(f3, '공랭 GPU 존', -6.5, 8.3, 3.2, '#393a68');
-  shortText(f3, '액체냉각 GPU 존', 6.2, 8.3, 4.3, '#275569');
-
-  return f3CoolingOverlay;
+  function incidentTable(g) {
+    const root = new THREE.Group();
+    root.position.set(-6.4, 0.4, 7.47);
+    g.add(root);
+    box(root, 4.0, 0.17, 1.55, 0, 0.83, 0, mat(0x5b7884, 0.4, 0.43), { rounded: true });
+    for (const sx of [-1, 1]) box(root, 0.12, 0.78, 1.21, sx * 1.72, 0.44, 0, M.steel);
+    for (const x of [-1.25, 0, 1.25])
+      for (const z of [-0.96, 0.96]) {
+        cylinder(root, 0.26, 0.08, x, 0.26, z, M.black);
+        box(root, 0.46, 0.54, 0.13, x, 0.9, z + (z < 0 ? -0.17 : 0.17), M.cabinet, {
+          rounded: true,
+        });
+      }
+  }
+  function handoverDesk(g) {
+    const root = new THREE.Group();
+    root.position.set(1.65, 0.4, 7.45);
+    g.add(root);
+    box(root, 3.35, 0.14, 1.36, 0, 0.84, 0, M.brushed, { rounded: true });
+    for (const sx of [-1, 1]) box(root, 0.13, 0.78, 1.05, sx * 1.49, 0.45, 0, M.steel);
+  }
+  monitorWall(f3, 'NOC-WALL-01', -10.7, -1.17, -8.7, 'NOC FACILITY WALL', 0x74d4ed);
+  monitorWall(f3, 'SOC-WALL-01', 1.2, 10.69, -8.7, 'SOC SECURITY WALL', 0x85b8fc);
+  operatorConsole(f3, 'NOC-OPS-01', -5.95, -4.35, 'NOC');
+  operatorConsole(f3, 'SOC-OPS-01', 5.95, -4.35, 'SOC');
+  incidentTable(f3);
+  handoverDesk(f3);
+  // Overhead services along the central aisle with floor-level emergency markings.
+  cableTray(f3, 0, -3.1, 0.6, 10.8);
+  for (const x of [-10.25, -1.68, 1.65, 10.25])
+    glowStrip(detailShells['3F'].ceiling, 0.13, 0.043, 9.5, x, 3.55, -3.2, 0x82d3cc);
+  // See path4 for access lanes; keep floor clear of diagonal construction hatch stripes.
 }

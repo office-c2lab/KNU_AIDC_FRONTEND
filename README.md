@@ -56,8 +56,7 @@ npm run dev
 - `pages/DigitalTwinPage.jsx`: `Outlet`에 표시되는 3D 뷰 페이지
 - `features/digital-twin/components`: 관제 UI 컴포넌트
 - `features/digital-twin/useDigitalTwinScene.js`: Three.js 생명주기 연결
-- `features/digital-twin/scene/floors`: 1F~4F 층별 배치 모듈
-- `features/digital-twin/scene/zones`: 전력동·냉각동 구역 모듈
+- `features/digital-twin/scene/floors`: 1F~3F 층별 배치 모듈 (1F 전력·냉각 기반 설비 / 2F 통합 전산 / 3F 통합 관제)
 - `features/digital-twin/scene/core`: 공용 지오메트리·재질·효과 생성 도구
 - `features/digital-twin/scene/assets`: 랙·CDU·UPS·냉동기 등 설비 팩토리
 - `features/digital-twin/scene/config`: 층·구역·장애 시나리오 설정

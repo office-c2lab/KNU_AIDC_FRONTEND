@@ -27,10 +27,10 @@ export default function DashboardPage() {
   const [facilitySearch, setFacilitySearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [catalogReturn, setCatalogReturn] = useState({
-    facilityId: '3F',
+    facilityId: '2F',
     search: '',
     scrollTop: 0,
-    expandedFacilityId: '3F',
+    expandedFacilityId: '2F',
     statusFilter: 'all',
   });
   const workspaceRef = useRef(null);

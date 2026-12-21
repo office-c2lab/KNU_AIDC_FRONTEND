@@ -41,7 +41,7 @@ export function createCampusLandscape({
     roads.push([x, z, w, d]);
     fill(x, z, w, d, asphalt);
   }
-  // Two connecting streets and a continuous service loop around both annexes.
+  // Two connecting streets and a continuous service loop around the main hall.
   road(-90, 12, 180, 7.5);
   road(-90, -23.5, 180, 7.5);
   // The service loop surrounds a paved island with dedicated planting beds.
@@ -485,8 +485,7 @@ export function createCampusLandscape({
   const plinth = mat(0x91968f, 0.14, 0.67);
   for (const [x, z, width, depth] of [
     [0, 0, 25.5, 21.9],
-    [-18, 0, 10.9, 15.9],
-    [18, -3, 10.9, 11.95],
+    [-16.6, 2.6, 5.4, 3.7],
   ]) {
     box(foundation, width, 0.46, depth, x, -0.24, z, plinth);
   }

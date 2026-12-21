@@ -6,7 +6,7 @@ import { calculateFacilityPower } from '../digital-twin/calculateFacilityPower.j
 export const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
 export const controlPanelClass =
   'min-w-0 rounded-md border border-[#345271] bg-[linear-gradient(145deg,#13273d,#0b1729_65%)]';
-export const dashboardFloors = ['4F', '3F', '2F', '1F'];
+export const dashboardFloors = ['3F', '2F', '1F'];
 export const panelNames = {
   server: '서버',
   service: '서비스',

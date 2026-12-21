@@ -48,12 +48,35 @@ test('preview builds every real equipment model without changing application sta
       DEFAULT_ASSET_CATALOG.map(asset => asset.id).sort()
     );
     const expected = {
-      '1F': ['CORE-01', 'FW-01', 'WAN-01', 'SEC-SW-01'],
-      '2F': ['SRV-01', 'SRV-04', 'STO-01', 'BAK-01', 'CRAC-01'],
-      '3F': ['GPU-01', 'GPU-03', 'LIQ-GPU-01', 'CDU-01', 'CRAC-03'],
-      '4F': ['NOC-WALL-01', 'SOC-WALL-01', 'NOC-OPS-01', 'SOC-OPS-01'],
-      power: ['UPS-01', 'UPS-02', 'BAT-01', 'SWGR-01', 'ATS-01', 'GEN-01'],
-      cooling: ['CH-01', 'CH-02', 'PUMP-01', 'HEX-01'],
+      '1F': [
+        'UPS-01',
+        'UPS-02',
+        'BAT-01',
+        'SWGR-01',
+        'ATS-01',
+        'GEN-01',
+        'CH-01',
+        'CH-02',
+        'PUMP-01',
+        'HEX-01',
+      ],
+      '2F': [
+        'CORE-01',
+        'FW-01',
+        'WAN-01',
+        'SEC-SW-01',
+        'SRV-01',
+        'SRV-04',
+        'STO-01',
+        'BAK-01',
+        'CRAC-01',
+        'GPU-01',
+        'GPU-03',
+        'LIQ-GPU-01',
+        'CDU-01',
+        'CRAC-03',
+      ],
+      '3F': ['NOC-WALL-01', 'SOC-WALL-01', 'NOC-OPS-01', 'SOC-OPS-01'],
     };
     for (const [location, ids] of Object.entries(expected)) {
       const placements = library.layout.filter(asset => (asset.floor ?? asset.zone) === location);
@@ -72,13 +95,16 @@ test('preview builds every real equipment model without changing application sta
     const gpu1 = library.layout.find(item => item.id === 'GPU-01');
     const gpu3 = library.layout.find(item => item.id === 'GPU-03');
     const liquid = library.layout.find(item => item.id === 'LIQ-GPU-01');
-    assert.equal(gpu3.floor, '3F');
+    assert.equal(gpu3.floor, '2F');
     assert.ok(gpu3.x - gpu1.x > gpu1.width, 'air-cooled racks have inspection clearance');
-    assert.ok(liquid.x > 0.77, 'liquid-cooled rack is in the separate liquid zone');
-    assert.equal(library.locations.size, 6);
+    assert.ok(
+      liquid.z > gpu1.z + gpu1.depth,
+      'liquid-cooled rack sits in its own row behind the air-cooled row'
+    );
+    assert.equal(library.locations.size, 3);
     const campus = createCampusModel(library);
-    assert.equal(campus.zones.size, 6);
-    assert.equal(campus.root.children.length, 6);
+    assert.equal(campus.zones.size, 3);
+    assert.equal(campus.root.children.length, 3);
     for (const [id, group] of campus.zones) {
       assert.equal(group.userData.previewZone, id);
       assert.notEqual(group, library.locations.get(id));

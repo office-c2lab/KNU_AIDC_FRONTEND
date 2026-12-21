@@ -7,8 +7,6 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildFloor1 } from '../floors/buildFloor1.js';
 import { buildFloor2 } from '../floors/buildFloor2.js';
 import { buildFloor3 } from '../floors/buildFloor3.js';
-import { buildFloor4 } from '../floors/buildFloor4.js';
-import { buildUtilityZones } from '../zones/buildUtilityZones.js';
 import { createGeometryToolkit } from '../core/createGeometryToolkit.js';
 import { createBlueprintGround } from '../core/createBlueprintGround.js';
 import { createRenderingCore } from '../core/createRenderingCore.js';
@@ -86,8 +84,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   const FLOOR_SPACING = [0, 2.5, 6.5];
   const OVERVIEW_CAMERAS = [
     zones.overview,
-    { position: [43, 40, 50], target: [0, 11, 0] },
-    { position: [56, 61, 74], target: [0, 19, 0] },
+    { position: [41, 35, 47], target: [0, 8.2, 0] },
+    { position: [52, 52, 66], target: [0, 13.5, 0] },
   ];
   let splitLevel = initialTwinState.splitLevel;
   let floorTargets = { ...FLOOR_Y };
@@ -186,8 +184,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const p = {
       '1F': { base: '#384d5b', edge: '#7e98a7', inner: '#4d6672', cell: 1.12, rough: 0.69 },
       '2F': { base: '#40586a', edge: '#a1b7c5', inner: '#577082', cell: 0.88, rough: 0.53 },
-      '3F': { base: '#354a5d', edge: '#819bad', inner: '#4b6380', cell: 0.88, rough: 0.56 },
-      '4F': { base: '#304457', edge: '#7f9aae', inner: '#3b5266', cell: 1.32, rough: 0.82 },
+      '3F': { base: '#304457', edge: '#7f9aae', inner: '#3b5266', cell: 1.32, rough: 0.82 },
     }[floor];
     const canvas = document.createElement('canvas');
     canvas.width = 384;
@@ -204,7 +201,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, sz, sz);
     // Distinct panel joint width, flush anti-static tile fasteners, and subtle metallic variation.
-    ctx.lineWidth = floor === '4F' ? 6 : 8;
+    ctx.lineWidth = floor === '3F' ? 6 : 8;
     ctx.strokeStyle = '#0b1c2aa9';
     ctx.strokeRect(2, 2, sz - 4, sz - 4);
     ctx.lineWidth = 2.4;
@@ -213,7 +210,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = p.inner;
     ctx.strokeRect(18, 18, sz - 36, sz - 36);
-    if (floor === '2F' || floor === '3F') {
+    if (floor === '2F') {
       for (const [x, y] of [
         [26, 26],
         [sz - 26, 26],
@@ -238,7 +235,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         ctx.lineTo(x, sz - 48);
         ctx.stroke();
       }
-    } else if (floor === '4F') {
+    } else if (floor === '3F') {
       for (let i = 0; i < 30; i++) {
         ctx.fillStyle = '#adc6dd05';
         ctx.fillRect(i * 15, 0, 1, 384);
@@ -266,7 +263,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     texture.needsUpdate = true;
     const material = new THREE.MeshStandardMaterial({
       map: texture,
-      metalness: floor === '4F' ? 0.09 : 0.28,
+      metalness: floor === '3F' ? 0.09 : 0.28,
       roughness: p.rough,
       side: THREE.DoubleSide,
     });
@@ -309,7 +306,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         0,
         0.397,
         z,
-        key === '3F' ? trimMaterials.violet : trimMaterials.cyan,
+        key === '1F' ? trimMaterials.yellow : trimMaterials.cyan,
         { cast: false }
       );
     }
@@ -317,12 +314,12 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       box(parent, 0.085, 0.085, 18.6, x, 0.339, 0, trimMaterials.powder, { cast: false });
     // Floor technical perimeter and keep-clear paths, without obstructing equipment.
     const accent =
-      key === '3F' ? 0x9f9dec : key === '4F' ? 0x75c9c0 : key === '1F' ? 0xdab87d : 0x6ed4eb;
+      key === '3F' ? 0x75c9c0 : key === '1F' ? 0xdab87d : 0x6ed4eb;
     for (const z of [-8.94, 8.94]) glowStrip(parent, 21.4, 0.014, 0.035, 0, 0.414, z, accent);
     // Visible floor-section identifier at the front/right corner.
     floorDecal(
       parent,
-      `${key}  /  ${key === '4F' ? '운영 관제' : key === '3F' ? 'AI 연산' : key === '2F' ? '서버실' : '출입'}`,
+      `${key}  /  ${key === '3F' ? '운영 관제' : key === '2F' ? '전산 홀' : '기반 설비'}`,
       8.9,
       8.15,
       4.6,
@@ -336,11 +333,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         ? mat(0x7a939e, 0.34, 0.64)
         : key === '2F'
           ? mat(0x617b91, 0.43, 0.52)
-          : key === '3F'
-            ? mat(0x6d789d, 0.43, 0.52)
-            : mat(0x5b7892, 0.35, 0.62);
+          : mat(0x5b7892, 0.35, 0.62);
     const accent =
-      key === '1F' ? 0xe8bd73 : key === '2F' ? 0x68c9ec : key === '3F' ? 0x9e9df9 : 0x77e1cf;
+      key === '1F' ? 0xe8bd73 : key === '2F' ? 0x68c9ec : 0x77e1cf;
     // Segmented powder-coated architectural cassette wall behind equipment.
     for (let i = 0; i < 10; i++) {
       const x = -10.54 + i * 2.34;
@@ -370,7 +365,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   }
   function finishServices(parent, key) {
     const accent =
-      key === '1F' ? 0xe5c37e : key === '2F' ? 0x70cdec : key === '3F' ? 0x9e9cfa : 0x79d9c9;
+      key === '1F' ? 0xe5c37e : key === '2F' ? 0x70cdec : 0x79d9c9;
     // Industrial modular LED fixtures suspended inside the open-roof cutaway.
     for (const x of [-8.4, -2.7, 2.7, 8.4]) {
       for (const z of [-5.9, 0.4, 6.5]) {
@@ -1398,7 +1393,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   const hall = region('hall'); // Main building root, used by raycaster.
   const siteBuilding = new THREE.Group();
   hall.add(siteBuilding);
-  const floorList = ['1F', '2F', '3F', '4F'];
+  const floorList = ['1F', '2F', '3F'];
   // V21: cutaway groups are purely visual; floor layouts, devices and simulations do not move.
   const detailShells = {};
   const detailPartitionParts = [];
@@ -1438,7 +1433,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       0,
       24,
       19,
-      key === '4F' ? 0x82d6c1 : key === '3F' ? 0x958df0 : key === '2F' ? 0x5ec2e4 : 0x72c2ce
+      key === '3F' ? 0x82d6c1 : key === '2F' ? 0x5ec2e4 : 0xd8b673
     );
     finishFloor(g, key);
     // Separate roof-height fixtures and architectural wall faces for camera-aware section view.
@@ -1459,7 +1454,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         x,
         3.67,
         -0.15,
-        index === 3 ? 0x75edcb : index === 2 ? 0x9c9dff : 0x62cde5
+        index === 2 ? 0x75edcb : index === 0 ? 0xe2c07a : 0x62cde5
       );
     }
     box(shell.ceiling, 23.3, 0.15, 0.12, 0, 4.1, 9.15, faceBlue);
@@ -1486,7 +1481,16 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   const f1 = newFloor('1F', 0);
   const f2 = newFloor('2F', 1);
   const f3 = newFloor('3F', 2);
-  const f4 = newFloor('4F', 3);
+  // 1F plant rooms: sub-groups of the ground floor, so picking a room selects its zone
+  // while the floor, explode/split and visibility logic treat them as part of 1F.
+  const powerZone = new THREE.Group();
+  powerZone.name = '1F 전력실';
+  powerZone.userData.zoneKey = 'power';
+  f1.add(powerZone);
+  const coolingZone = new THREE.Group();
+  coolingZone.name = '1F 냉각실';
+  coolingZone.userData.zoneKey = 'cooling';
+  f1.add(coolingZone);
 
   // Room zoning: muted floor bands, low partitions, a deliberate open door gap.
   function area(g, name, x, z, w, d, color = 0x478ba5) {
@@ -1812,47 +1816,46 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     plate.rotation.x = -Math.PI / 2;
   }
   buildFloor1({
+    THREE,
     f1,
+    powerZone,
+    coolingZone,
     area,
-    glassPartitionWithGap,
+    multiDoorPartition,
     partitionSegment,
     box,
     M,
+    mat,
     makeMainEntrance,
-    networkCabinet,
+    upsCabinet,
+    chiller,
+    pump,
+    pipe,
+    register,
+    cylinder,
+    textPlate,
+    floorDecal,
     shortText,
     cableTray,
   });
 
-  buildFloor2({
+  const f2CoolingOverlay = buildFloor2({
+    THREE,
     f2,
     area,
     glassPartitionWithGap,
     multiDoorPartition,
-    raisedAisle,
-    rack,
-    crac,
-    storageRack,
-    cableTray,
-    box,
-    M,
-    floorDecal,
-    shortText,
-  });
-
-  const f3CoolingOverlay = buildFloor3({
-    THREE,
-    f3,
-    area,
-    glassPartitionWithGap,
-    multiDoorPartition,
+    partitionSegment,
     raisedAisle,
     rack,
     crac,
     cdu,
+    storageRack,
+    networkCabinet,
     coolingCircuit,
     flange,
     box,
+    M,
     engineeringMats,
     tubeCylinder,
     cableTray,
@@ -1860,62 +1863,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     shortText,
   });
 
-  // Floor-by-floor vertical access shaft: roofless cutaway of shared riser.
-  for (const key of floorList) {
-    const fg = floorGroups[key];
-    box(fg, 0.23, 2.67, 0.23, -11.12, 1.9, 7.73, M.brushed);
-    box(fg, 1.0, 2.67, 0.08, -11.07, 1.9, 8.72, glazing, { cast: false });
-    glowStrip(fg, 0.06, 2.4, 0.06, -11.0, 1.85, 8.74, 0x6cc9e5);
-  }
-  labelAnchors.push(
-    labelAnchor(
-      'mdf',
-      'MDF / 네트워크',
-      '통신 인입·코어',
-      () => new THREE.Vector3(-7.0, f1.position.y + 3.85, -5.55),
-      'network',
-      '1F'
-    )
-  );
-  labelAnchors.push(
-    labelAnchor(
-      'datahall',
-      '범용 서버실',
-      '16 랙 · 2개 홀',
-      () => new THREE.Vector3(0, f2.position.y + 3.9, -3.05),
-      'general',
-      '2F'
-    )
-  );
-  labelAnchors.push(
-    labelAnchor(
-      'gpuhall',
-      'AI / GPU 전산실',
-      '공랭 · 액체냉각',
-      () => new THREE.Vector3(0, f3.position.y + 3.9, -3.15),
-      'gpu',
-      '3F'
-    )
-  );
-
-  const { powerZone, coolingZone } = buildUtilityZones({
+  buildFloor3({
     THREE,
-    region,
-    platform,
-    wall,
-    column,
-    upsCabinet,
-    box,
-    M,
-    register,
-    chiller,
-    pump,
-    pipe,
-  });
-
-  buildFloor4({
-    THREE,
-    f4,
+    f3,
     area,
     glassPartitionWithGap,
     multiDoorPartition,
@@ -1938,25 +1888,21 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     detailShells,
   });
 
-  // Service routes, industrial site markings and simple water/generator mockups.
-  for (const [x, z, w, d] of [
-    [-12.6, 0, 1.3, 2.5],
-    [12.6, -3, 1.3, 2.5],
-  ]) {
-    box(foundation, w, 0.03, d, x, -0.01, z, mat(0x486777, 0.23, 0.71));
-    for (let p = -d / 2 + 0.3; p < d / 2; p += 0.63)
-      box(foundation, 0.45, 0.02, 0.09, x, 0.012, z + p, M.edge, { cast: false });
+  // Floor-by-floor vertical access shaft: roofless cutaway of shared riser.
+  for (const key of floorList) {
+    const fg = floorGroups[key];
+    box(fg, 0.23, 2.67, 0.23, -11.12, 1.9, 7.73, M.brushed);
+    box(fg, 1.0, 2.67, 0.08, -11.07, 1.9, 8.72, glazing, { cast: false });
+    glowStrip(fg, 0.06, 2.4, 0.06, -11.0, 1.85, 8.74, 0x6cc9e5);
   }
-  box(powerZone, 3.7, 0.35, 2.15, -18, 0.2, 6.8, mat(0x48626e, 0.18, 0.8));
-  const generator = new THREE.Group();
-  generator.position.set(-18, 0.39, 6.8);
-  powerZone.add(generator);
-  box(generator, 3.0, 1.4, 1.45, 0, 0.73, 0, mat(0x718e88, 0.52, 0.45), { rounded: true });
-  for (let i = 0; i < 13; i++)
-    box(generator, 0.03, 0.75, 0.018, -1.18 + i * 0.19, 0.74, 0.74, M.dark, { cast: false });
-  cylinder(generator, 0.24, 1.1, 1.0, 1.78, -0.3, M.brushed);
-  textPlate(generator, 'GEN 01', 0, 0.35, 0.75, 1.2, 0.2);
-  register(generator, 'GEN-01');
+  for (const [id, title, detail, world, zone, floor] of [
+    ['power', '1F · 전력실', 'UPS · 배전 · 배터리', () => new THREE.Vector3(-5.5, f1.position.y + 3.85, -4.2), 'power', '1F'],
+    ['cooling', '1F · 냉각실', '냉동기 · 펌프', () => new THREE.Vector3(5.7, f1.position.y + 3.85, -4.2), 'cooling', '1F'],
+    ['mdf', '네트워크·보안 존', '외부 회선 · 방화벽 · 코어', () => new THREE.Vector3(-7.9, f2.position.y + 3.85, -3.0), 'network', '2F'],
+    ['gpuhall', 'GPU 존', '공랭 · 액체냉각', () => new THREE.Vector3(-0.5, f2.position.y + 3.9, -3.0), 'gpu', '2F'],
+    ['datahall', '서버 존', '서버 · 스토리지', () => new THREE.Vector3(7.4, f2.position.y + 3.9, -3.0), 'general', '2F'],
+  ])
+    labelAnchors.push(labelAnchor(id, title, detail, world, zone, floor));
 
   if (registry.size !== catalogById.size) {
     const missing = [...catalogById.keys()].filter(id => !registry.has(id));
@@ -1982,7 +1928,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     // simulation, DOM controls, store writes or animation loop.
     const models = new Map([...registry].map(([id, asset]) => [id, asset.root]));
     const locations = new Map(
-      [...Object.entries(floorGroups), ...Object.entries(regionGroups).filter(([id]) => id === 'power' || id === 'cooling')]
+      Object.entries(floorGroups)
         .map(([id, group]) => [id, group.clone(true)])
     );
     scene.updateMatrixWorld(true);
@@ -2169,14 +2115,32 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         [x2, height, z2],
       ],
       feed,
-      null,
+      '1F',
       radius,
       showFlow,
       from
     );
   }
-  // Simulated one-line topology. The generator is an alternate source via the ATS.
-  annexLink('GEN-01', 'ATS-01', 'pa', 2.68, 0.046, false);
+  // Simulated one-line topology. The outdoor generator feeds the ATS through the west façade.
+  {
+    const [gx, gz] = equipmentPosition('GEN-01');
+    const [ax, az] = equipmentPosition('ATS-01');
+    utilityPath(
+      utilityNetwork,
+      [
+        [gx + 1.2, 1.55, gz],
+        [-12.3, 2.68, gz],
+        [-11.0, 2.68, gz - 0.6],
+        [-11.0, 2.68, az + 0.4],
+        [ax, 2.68, az],
+      ],
+      'pa',
+      '1F',
+      0.046,
+      false,
+      'GEN-01'
+    );
+  }
   annexLink('ATS-01', 'SWGR-01', 'pa', 2.68, 0.052);
   annexLink('SWGR-01', 'UPS-01', 'pa', 2.74, 0.052);
   annexLink('SWGR-01', 'UPS-02', 'pb', 2.74, 0.052);
@@ -2196,7 +2160,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         [riser.x, 3.02, riser.z],
       ],
       feed,
-      null,
+      '1F',
       0.084
     );
   }
@@ -2209,8 +2173,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     annexLink('HEX-01', chiller, 'cr', height - 0.19, 0.077, chiller === 'CH-01');
   }
   for (const [feed, terminal, bendX] of [
-    ['cs', 'PUMP-01', 15.2],
-    ['cr', 'HEX-01', 21.0],
+    ['cs', 'PUMP-01', 1.2],
+    ['cr', 'HEX-01', 10.1],
   ]) {
     const [x, z] = equipmentPosition(terminal);
     const riser = FEED_CONFIG[feed];
@@ -2220,16 +2184,25 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       [bendX, 2.98, riser.z],
       [riser.x, 3.02, riser.z],
     ];
-    utilityPath(utilityNetwork, feed === 'cr' ? points.reverse() : points, feed, null, 0.117);
+    utilityPath(utilityNetwork, feed === 'cr' ? points.reverse() : points, feed, '1F', 0.117);
   }
-  // Four independently animated floor sections; feed-through collars move with their floor.
+  // Three independently animated floor sections; feed-through collars move with their floor.
   const floorUtilityLocalY = 3.02;
+  const plantZones = new Set(['power', 'cooling']);
+  const withoutDuplicates = points =>
+    points.filter(
+      (p, i) =>
+        i === 0 || Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1], p[2] - points[i - 1][2]) > 0.05
+    );
   for (const key of floorList) {
     const f = floorGroups[key];
-    const devices = [...registry.values()].filter(asset => asset.floor === key);
-    // Cooling pipes pass through 1F and terminate at the existing 2F/3F cooling equipment.
+    // 1F plant equipment is the source of both feeds; only IT / control loads get drops.
+    const devices = [...registry.values()].filter(
+      asset => asset.floor === key && !plantZones.has(asset.zone)
+    );
+    // Chilled water rises from the 1F plant and terminates at the 2F CRAC / CDU units.
     const coolingDevices = devices.filter(asset => coolingTypes.has(asset.type));
-    const floorFeeds = key === '4F' ? ['pa', 'pb'] : Object.keys(FEED_CONFIG);
+    const floorFeeds = key === '3F' ? ['pa', 'pb'] : Object.keys(FEED_CONFIG);
     for (const feed of floorFeeds) {
       const s = FEED_CONFIG[feed];
       const pier = new THREE.Group();
@@ -2251,6 +2224,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     }
     // Floor-local line drops follow the actual installed models during floor separation.
     const powH = 3.07;
+    if (!devices.length) continue;
     for (const [feed, offset] of [
       ['pa', -0.12],
       ['pb', 0.12],
@@ -2318,14 +2292,14 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         const endX = x + (isCdu ? Math.sign(offset) * 0.38 : offset);
         const endZ = z - (isCdu ? 1.25 : 0.42);
         const endY = isCdu ? 3.08 : 2.66;
-        const wallX = x < 0 ? -11.2 + offset : 10.75 + offset;
-        const points = [
+        // Run along the rear service corridor, then straight forward above the aisle.
+        const points = withoutDuplicates([
           [spec.x, floorUtilityLocalY, spec.z],
           [11.25, coolY, rear],
-          [wallX, coolY, rear],
-          [wallX, coolY, endZ],
+          [endX, coolY, rear],
+          [endX, coolY, endZ],
           [endX, endY, endZ],
-        ];
+        ]);
         utilityPath(f, feed === 'cr' ? points.reverse() : points, feed, key, 0.066, true, asset.id);
         utilityBracket(f, endX, endY, endZ, feed, 'z');
       }
@@ -2333,7 +2307,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   }
   // Extend four independent trunks from the actual per-floor attachment points.
   for (let i = 0; i < floorList.length - 1; i++) {
-    const feeds = floorList[i + 1] === '4F' ? ['pa', 'pb'] : Object.keys(FEED_CONFIG);
+    const feeds = floorList[i + 1] === '3F' ? ['pa', 'pb'] : Object.keys(FEED_CONFIG);
     for (const feed of feeds) utilityVertical(floorList[i], floorList[i + 1], feed);
   }
   // V38: a selected floor is viewed without its lower storeys. Keep one physical
@@ -2424,15 +2398,18 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       }
     }
     const visibleFeed = kind => (kind === 'power' ? powerMode : coolMode);
-    // In a single-floor detail view the intermediate floors are hidden. Connect
-    // the annex feeder at ground level directly to the *moving* selected storey.
-    // 1F needs no vertical span because its feed and floor branch already meet.
+    // In a single-floor detail view the 1F plant is hidden. Show the feeder from
+    // ground level straight up to the *moving* selected storey.
+    // 1F needs no vertical span because the plant and its feed already meet.
     for (const link of utilitySingleFloorRisers) {
       const { feed, spec, pipe, joints, beads } = link;
-      const bottom = floorUtilityLocalY;
-      const top = activeFloor ? floorGroups[activeFloor].position.y + floorUtilityLocalY : bottom;
+      const bottom = 0.4;
+      const top =
+        activeFloor && activeFloor !== '1F'
+          ? floorGroups[activeFloor].position.y + floorUtilityLocalY
+          : bottom;
       const height = Math.max(0, top - bottom);
-      const served = spec.kind === 'power' || activeFloor === '2F' || activeFloor === '3F';
+      const served = spec.kind === 'power' || activeFloor === '2F';
       const enabled = served && visibleFeed(spec.kind) && height > 0.08;
       const failure = feedFault[feed];
       const displayColor = failure ? 0xff6475 : spec.color;
@@ -2472,7 +2449,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       item.mesh.visible = visibleFeed(FEED_CONFIG[item.feed].kind);
     for (const item of utilityFixtures)
       item.object.visible = visibleFeed(FEED_CONFIG[item.feed].kind);
-    f3CoolingOverlay.visible = coolMode;
+    f2CoolingOverlay.visible = coolMode;
     // Smooth particles on floor-local routes; they stay exactly attached to the moving floor.
     for (const route of [...flows, ...coolantFlows]) {
       const kind = FEED_CONFIG[route.feed].kind;
@@ -2493,11 +2470,11 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   labelAnchors.push(
     labelAnchor(
       'noc',
-      '4F · 통합 관제실',
+      '3F · 통합 관제실',
       'NOC · SOC · 대응',
-      () => new THREE.Vector3(0, f4.position.y + 3.95, -5.65),
+      () => new THREE.Vector3(0, f3.position.y + 3.95, -5.65),
       'noc',
-      '4F'
+      '3F'
     )
   );
 
@@ -2749,7 +2726,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         : ['시설 상태 모니터링 정상', '예정된 점검 작업 없음'];
     const floorMarkup =
       zone === 'overview'
-        ? `<div class="section-label">메인 데이터센터 <small>4개 층</small></div><div class="quick-rooms">${floorList.map(key => `<button class="room-btn" data-focus-zone="f${key[0]}"><strong>${key} · ${FLOOR_INFO[key].name}</strong><small>${FLOOR_INFO[key].sub}</small></button>`).join('')}</div>`
+        ? `<div class="section-label">메인 데이터센터 <small>3개 층</small></div><div class="quick-rooms">${floorList.map(key => `<button class="room-btn" data-focus-zone="f${key[0]}"><strong>${key} · ${FLOOR_INFO[key].name}</strong><small>${FLOOR_INFO[key].sub}</small></button>`).join('')}</div>`
         : data.floor
           ? `<div class="section-label">${data.floor} 내부 구역 <small>공간 구성</small></div><div class="room-list">${roomList(
               data.floor
@@ -2775,8 +2752,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  <div class="section-overline">${data.code} / ${data.level}</div><h3 class="detail-title">${data.name}</h3><p class="detail-summary">${data.desc}</p>${statusHtml(faultCount ? (ids.some(a => severityRank(getAssetStatus(a)) === 3) ? '장애' : '주의') : '정상')}
  <div class="section-label">시설 정보 <small>전체 현황</small></div>${infoRow('구역', data.level)}${infoRow('등록된 설비', `${ids.length}개`)}${infoRow('주의 / 장애', `${faultCount}건`)}
  ${floorMarkup}
- ${data.floor ? '<div class="section-label">공간 구획 <small>출입구 · 파티션 · 설비 배치</small></div><p class="detail-summary">' + ({ '1F': '보안·반입·예비품 분리 / 후면 MDF·유지보수 출입구', '2F': '서버홀 A/B 차폐 / 전면 점검 공간과 출입 갤러리', '3F': '공랭·액체냉각·CDU 3구역 / 별도 CDU 출입구', '4F': 'NOC·SOC 방음 구획 / 중앙 복도와 독립 지원실' }[data.floor] || '층별 출입구와 설비 구획') + '</p>' : ''}
- ${zone === 'f4' ? '<button class="inspect-back" data-focus-zone="noc">4F 통합 관제실 상세 보기 ' + iconMarkup('ArrowRight') + '</button>' : ''}
+ ${data.floor ? '<div class="section-label">공간 구획 <small>출입구 · 파티션 · 설비 배치</small></div><p class="detail-summary">' + ({ '1F': '전력실·냉각실 유리 구획 / 전면 출입 홀과 옥외 발전기 패드', '2F': '네트워크 보안 케이지 · GPU 존 · 서버 존 / 전면 출입 갤러리', '3F': 'NOC·SOC 방음 구획 / 중앙 복도와 독립 지원실' }[data.floor] || '층별 출입구와 설비 구획') + '</p>' : ''}
+ ${zone === 'f3' ? '<button class="inspect-back" data-focus-zone="noc">3F 통합 관제실 상세 보기 ' + iconMarkup('ArrowRight') + '</button>' : ''}
  <div class="section-label">운영 지표</div><div class="metric-grid">
  <div class="small-metric"><span>평균 온도</span><strong>${averageTemp?.toFixed(1) ?? '—'}</strong><small>°C</small></div>
  <div class="small-metric"><span>소비 전력</span><strong>${totalPower.toFixed(1)}</strong><small>kW</small></div></div>
@@ -3148,7 +3125,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       // Available from a floor-detail view as well: the click handler returns to the full building.
     });
     const descriptions = [
-      '본관 4개 층을 원래 위치에 쌓아 표시합니다.',
+      '본관 3개 층을 원래 위치에 쌓아 표시합니다.',
       '층 사이를 기본 간격으로 분리해 내부 배치를 봅니다.',
       '층 사이 간격을 더 넓히고 전체가 보이도록 시야를 확장합니다.',
     ];
@@ -3256,8 +3233,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   // Full floor/annex outlines respect occlusion and follow their parent.
   const floorAlertOutlines = new Map();
   const reduceAlertMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  for (const key of [...floorList, 'power', 'cooling']) {
-    const group = floorGroups[key] ?? regionGroups[key];
+  for (const key of floorList) {
+    const group = floorGroups[key];
     const bounds = getFacilityLocalBounds(group);
     floorAlertOutlines.set(key, createFacilityAlertOutline(group, key, bounds));
   }
@@ -3265,7 +3242,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     host,
     getLeftInset: getExplorerInset,
     container: $('#floor-incident-labels'),
-    groups: { ...floorGroups, power: regionGroups.power, cooling: regionGroups.cooling },
+    groups: { ...floorGroups },
     outlines: floorAlertOutlines,
     getScenario: id => SCENARIO_BY_ID.get(id),
     getAsset: id => registry.get(id),
@@ -3446,8 +3423,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         issueLinks.push({ line, primary, affected });
       }
     }
-    for (const key of [...floorList, 'power', 'cooling']) {
-      const floorIssues = impacted.filter(a => a.floor === key || (!a.floor && a.zone === key));
+    for (const key of floorList) {
+      const floorIssues = impacted.filter(a => a.floor === key);
       const outline = floorAlertOutlines.get(key);
       outline.visible = floorIssues.length > 0;
       outline.material.color.setHex(
@@ -3726,10 +3703,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     );
     raycaster.setFromCamera(mouse, camera);
     scene.updateMatrixWorld(true);
-    // Keep both utility annexes pickable even while a main-building floor is selected.
-    const candidates = activeFloor
-      ? [floorGroups[activeFloor], powerZone, coolingZone]
-      : [hall, powerZone, coolingZone];
+    // Plant rooms are part of 1F, so the selected floor (or the whole building) is enough.
+    const candidates = activeFloor ? [floorGroups[activeFloor]] : [hall];
     const hits = raycaster.intersectObjects(candidates, true);
     let firstGeometryAsset = null,
       firstFallback = null,

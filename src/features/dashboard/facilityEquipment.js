@@ -7,40 +7,22 @@ const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]))
 
 export const facilityGroups = [
   {
-    id: '4F',
-    zone: 'f4',
-    name: '통합 관제층',
-    matches: asset => asset.floor === '4F',
-  },
-  {
     id: '3F',
     zone: 'f3',
-    name: 'AI / GPU 전산층',
+    name: '통합 관제층',
     matches: asset => asset.floor === '3F',
   },
   {
     id: '2F',
     zone: 'f2',
-    name: '일반 서버 전산층',
+    name: '통합 전산층',
     matches: asset => asset.floor === '2F',
   },
   {
     id: '1F',
     zone: 'f1',
-    name: '네트워크·보안층',
+    name: '기반 설비층',
     matches: asset => asset.floor === '1F',
-  },
-  {
-    id: 'P',
-    zone: 'power',
-    name: '전력 설비동',
-    matches: asset => !asset.floor && asset.zone === 'power',
-  },
-  {
-    id: 'C',
-    zone: 'cooling',
-    name: '냉각 설비동',
-    matches: asset => !asset.floor && asset.zone === 'cooling',
   },
 ];
 
