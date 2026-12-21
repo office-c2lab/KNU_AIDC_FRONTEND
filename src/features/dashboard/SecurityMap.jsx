@@ -29,12 +29,12 @@ const routes = sources.map(source => ({
 
 export default function SecurityMap({ target = 'FW-01', onSelectTarget }) {
   return (
-    <figure className="grid min-h-[180px] flex-1 content-center gap-1">
+    <div className="relative grid min-h-[180px] flex-1 place-items-center">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="w-full max-h-[244px]"
         role="img"
-        aria-label={`정보보안 지도 목업. 북미, 유럽, 남미에서 ${target}으로 향하는 예시 경로`}
+        aria-label={`정보보안 지도. 북미, 유럽, 남미에서 ${target}으로 향하는 예시 연결`}
       >
         <path d={mapOutline} fill="#19324e" stroke="#223f5a" strokeWidth=".35" />
         {routes.map(({ ip, point: [x, y], arc }) => (
@@ -80,16 +80,16 @@ export default function SecurityMap({ target = 'FW-01', onSelectTarget }) {
           {target}
         </text>
       </svg>
-      <figcaption className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#9bb3ce]">
-        <span>예시 경로 · 목업</span>
-        <button
-          type="button"
-          className="px-1 py-0.5 text-xs text-[#b5d6f4] hover:text-white"
-          onClick={onSelectTarget}
-        >
-          {target} 보기 ›
-        </button>
-      </figcaption>
-    </figure>
+      <span className="absolute left-0 bottom-1 text-[11px] text-[#9bb3ce]">
+        예시 출발지 {sources.length}곳
+      </span>
+      <button
+        type="button"
+        className="absolute right-0 bottom-0 px-1 py-0.5 text-xs text-[#b5d6f4] hover:text-white"
+        onClick={onSelectTarget}
+      >
+        {target} 보기 ›
+      </button>
+    </div>
   );
 }
