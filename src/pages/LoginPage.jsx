@@ -4,10 +4,10 @@ import { useNavigate } from 'react-router-dom';
 import loginImage from '../assets/login.png';
 import { useDemoSessionStore } from '../stores/demoSessionStore.js';
 import { LoginFrame, UniversityWordmark } from '../features/login/LoginArtwork.jsx';
+import { verifyDemoPassword } from '../features/login/demoPassword.js';
 import CampusBackdrop from '../components/CampusBackdrop.jsx';
 
-const savedIdKey = 'knu-aidc-saved-login-id';
-function readSavedId() {
+function readSavedId(savedIdKey) {
   try {
     return localStorage.getItem(savedIdKey) || '';
   } catch {
@@ -17,40 +17,62 @@ function readSavedId() {
 const inputClass =
   'h-[var(--login-field-height,54px)] w-full rounded-[10px] border border-[#4f80a9] bg-linear-to-r from-[#19354a99] to-[#11243980] pr-12 pl-14 text-[15px] text-[#edf7ff] shadow-[inset_0_1px_#a8daf00a] outline-none transition-colors placeholder:text-[#b0bed0] hover:border-[#71a9d2] focus:border-[#6ee3ff] focus:ring-2 focus:ring-[#30beff26] max-[420px]:h-[50px] max-[420px]:pl-12 max-[420px]:text-[14px]';
 
-export default function LoginPage() {
+export default function LoginPage({ admin = false }) {
   const navigate = useNavigate();
   const enterSession = useDemoSessionStore(state => state.enter);
-  const [initialId] = useState(readSavedId);
+  const accountType = admin ? 'admin' : 'user';
+  const savedIdKey = admin ? 'knu-aidc-saved-admin-login-id' : 'knu-aidc-saved-login-id';
+  const loginTitle = admin ? '관리자 로그인' : '로그인';
+  const [initialId] = useState(() => readSavedId(savedIdKey));
   const [username, setUsername] = useState(initialId);
   const [remember, setRemember] = useState(Boolean(initialId));
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const helpRef = useRef(null);
 
   useEffect(() => {
     const previous = document.title;
-    document.title = 'KNU AIDC · 로그인';
+    document.title = `KNU AIDC · ${loginTitle}`;
     return () => {
       document.title = previous;
     };
-  }, []);
+  }, [loginTitle]);
 
-  const submit = event => {
+  const submit = async event => {
     event.preventDefault();
+    if (submitting) return;
+    const form = event.currentTarget;
+    const password = new FormData(form).get('password');
+    setError('');
+    setSubmitting(true);
+    try {
+      if (!(await verifyDemoPassword(accountType, password))) {
+        setError('비밀번호가 올바르지 않습니다.');
+        return;
+      }
+    } catch {
+      setError('데모 비밀번호를 확인할 수 없습니다. 브라우저 설정을 확인해주세요.');
+      return;
+    } finally {
+      setSubmitting(false);
+    }
+    if (!form.isConnected) return;
+
     try {
       if (remember && username.trim()) localStorage.setItem(savedIdKey, username.trim());
       else localStorage.removeItem(savedIdKey);
     } catch {
       /* Login remains usable when browser storage is unavailable. */
     }
-    // Temporary entry flow until account authentication is connected.
-    enterSession();
+    enterSession(accountType);
     navigate('/', { replace: true });
   };
 
   return (
     <main
       className="relative flex h-dvh min-h-0 w-full flex-col overflow-x-hidden overflow-y-auto bg-[#001022] font-interface min-[1001px]:[@media(max-height:740px)]:[--login-field-height:46px] min-[1001px]:[@media(max-height:740px)]:[--login-card-top:44px] min-[1001px]:[@media(max-height:740px)]:[--login-card-bottom:36px] min-[1001px]:[@media(max-height:740px)]:[--login-logo-size:50px] min-[1001px]:[@media(max-height:740px)]:[--login-university-size:27px] [scrollbar-width:thin] [scrollbar-color:#55779a_transparent] text-[#edf4ff]"
-      aria-label="KNU AIDC 로그인"
+      aria-label={`KNU AIDC ${loginTitle}`}
     >
       <CampusBackdrop />
       <div className="relative mx-auto grid w-full max-w-[1540px] flex-1 grid-cols-[minmax(0,1.35fr)_minmax(360px,.9fr)] items-center gap-7 min-[1001px]:content-center px-[clamp(24px,4vw,64px)] pt-8 pb-4 max-[1000px]:max-w-[620px] max-[1000px]:grid-cols-1 max-[1000px]:gap-6 max-[1000px]:pt-10 max-[480px]:px-4 max-[480px]:pt-7">
@@ -84,7 +106,7 @@ export default function LoginPage() {
 
         <section
           className="relative mx-auto w-full max-w-[540px] min-[1001px]:self-stretch px-[clamp(28px,3.5vw,55px)] pt-[var(--login-card-top,56px)] pb-[var(--login-card-bottom,48px)] max-[480px]:px-8 max-[480px]:pt-12 max-[480px]:pb-10"
-          aria-label="로그인"
+          aria-label={loginTitle}
         >
           <LoginFrame />
           <div className="relative flex h-full flex-col justify-center">
@@ -97,7 +119,7 @@ export default function LoginPage() {
                 className="h-px min-w-4 flex-1 bg-linear-to-r from-transparent to-[#68d8ff]"
               />
               <h2 className="text-[16px] font-medium tracking-[0.04em] whitespace-nowrap text-[#63d6fc] max-[420px]:text-[14px]">
-                캠퍼스 통합 로그인
+                {admin ? loginTitle : '캠퍼스 통합 로그인'}
               </h2>
               <span
                 aria-hidden="true"
@@ -151,6 +173,8 @@ export default function LoginPage() {
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   placeholder="비밀번호를 입력하세요"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'login-error' : undefined}
                   className={inputClass}
                 />
                 <button
@@ -201,12 +225,18 @@ export default function LoginPage() {
                   비밀번호를 잊으셨나요?
                 </button>
               </div>
+              {error && (
+                <p id="login-error" role="alert" className="mt-3 text-[13px] text-[#ffc0c7]">
+                  {error}
+                </p>
+              )}
               <button
                 type="submit"
-                className="mt-8 flex h-[var(--login-field-height,54px)] cursor-pointer items-center justify-center gap-3 rounded-[10px] border border-[#35b8f3] bg-[radial-gradient(ellipse_at_15%_0%,#4fe0ff99,transparent_60%),linear-gradient(115deg,#148de0,#0754b6)] text-[19px] font-semibold tracking-[0.08em] text-white shadow-[inset_0_1px_#b6f5ff73,0_4px_24px_#007cdb26] transition-[filter,box-shadow] hover:brightness-115 hover:shadow-[inset_0_1px_#d4faff99,0_4px_24px_#009dff40] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#86e7ff] active:brightness-95"
+                disabled={submitting}
+                className="mt-8 flex h-[var(--login-field-height,54px)] cursor-pointer items-center justify-center gap-3 rounded-[10px] border border-[#35b8f3] bg-[radial-gradient(ellipse_at_15%_0%,#4fe0ff99,transparent_60%),linear-gradient(115deg,#148de0,#0754b6)] text-[19px] font-semibold tracking-[0.08em] text-white shadow-[inset_0_1px_#b6f5ff73,0_4px_24px_#007cdb26] transition-[filter,box-shadow] hover:brightness-115 hover:shadow-[inset_0_1px_#d4faff99,0_4px_24px_#009dff40] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#86e7ff] active:brightness-95 disabled:cursor-wait disabled:opacity-60"
               >
                 <LogIn size={23} strokeWidth={1.8} aria-hidden="true" />
-                로그인
+                {submitting ? '확인 중…' : '로그인'}
               </button>
             </form>
           </div>

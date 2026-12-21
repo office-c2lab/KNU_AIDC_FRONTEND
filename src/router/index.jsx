@@ -12,6 +12,13 @@ const router = createBrowserRouter([
     }),
   },
   {
+    path: '/admin/login',
+    lazy: async () => {
+      const { default: LoginPage } = await import('../pages/LoginPage.jsx');
+      return { element: <LoginPage admin /> };
+    },
+  },
+  {
     path: '/',
     element: (
       <DemoSessionGate>
@@ -31,6 +38,12 @@ const router = createBrowserRouter([
         path: 'dashboard',
         lazy: async () => ({
           Component: (await import('../pages/OperationsDashboardPage.jsx')).default,
+        }),
+      },
+      {
+        path: 'profile',
+        lazy: async () => ({
+          Component: (await import('../pages/ProfilePage.jsx')).default,
         }),
       },
     ],

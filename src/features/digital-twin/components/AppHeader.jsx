@@ -4,7 +4,6 @@ import { NavLink } from 'react-router-dom';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import HeaderFrame from './HeaderFrame.jsx';
 import UserMenu from './UserMenu.jsx';
-import { useUserPreferencesStore } from '../../../stores/userPreferencesStore.js';
 import { headerButtonStyle } from './uiStyles.js';
 const clockFormatter = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -14,13 +13,11 @@ const clockFormatter = new Intl.DateTimeFormat('ko-KR', {
   hour12: false,
 });
 function HeaderClock() {
-  const showClock = useUserPreferencesStore(state => state.showClock);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(interval);
   }, []);
-  if (!showClock) return null;
   return (
     <time
       className="shrink-0 text-[14px] font-medium text-[#9fb8d4] tabular-nums max-[1200px]:hidden"
