@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-export default function useDigitalTwinScene(enabled = true) {
+export default function useDigitalTwinScene({ enabled = true, canControlScenarios = false } = {}) {
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -14,7 +14,7 @@ export default function useDigitalTwinScene(enabled = true) {
       import('./scene.js')
         .then(({ initDigitalTwin }) => {
           if (active && rootRef.current) {
-            disposeScene = initDigitalTwin(rootRef.current);
+            disposeScene = initDigitalTwin(rootRef.current, { canControlScenarios });
           }
         })
         .catch(error => {
@@ -39,7 +39,7 @@ export default function useDigitalTwinScene(enabled = true) {
       cancelAnimationFrame(secondFrame);
       disposeScene?.();
     };
-  }, [enabled]);
+  }, [enabled, canControlScenarios]);
 
   return rootRef;
 }

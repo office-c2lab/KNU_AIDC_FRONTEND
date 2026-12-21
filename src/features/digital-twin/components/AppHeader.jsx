@@ -56,7 +56,7 @@ function HeaderLink({ to, end, children }) {
     </NavLink>
   );
 }
-export default function AppHeader() {
+export default function AppHeader({ paths }) {
   const notificationsOpen = useDigitalTwinStore(state => state.notificationsOpen);
   const setNotificationsOpen = useDigitalTwinStore(state => state.setNotificationsOpen);
   const incidentCount = useDigitalTwinStore(state => state.incidents.length);
@@ -74,12 +74,12 @@ export default function AppHeader() {
         className="relative z-10 flex min-w-0 items-center justify-start gap-1.5 pr-7 pl-3 max-[1400px]:gap-1 max-[1300px]:gap-0.5 max-[1300px]:pr-4 max-[1300px]:pl-2 max-[700px]:pr-2"
         aria-label="주 메뉴"
       >
-        <HeaderLink to="/" end>
+        <HeaderLink to={paths.twin} end>
           디지털 트윈
         </HeaderLink>
-        <HeaderLink to="/dashboard">대시보드</HeaderLink>
-        <HeaderLink to="/scenario-control">시스템 제어</HeaderLink>
-        <HeaderLink to="/practice-history">실습 이력</HeaderLink>
+        <HeaderLink to={paths.dashboard}>대시보드</HeaderLink>
+        {paths.scenarioControl && <HeaderLink to={paths.scenarioControl}>시스템 제어</HeaderLink>}
+        <HeaderLink to={paths.history}>실습 이력</HeaderLink>
       </nav>
 
       <div className="relative flex h-[76px] min-w-0 flex-col items-center justify-center pb-2 max-[1000px]:hidden">
@@ -97,7 +97,7 @@ export default function AppHeader() {
               aria-hidden="true"
             />
             <span className="text-[11px] leading-normal tracking-[0.13em] whitespace-nowrap text-[#b9defa] max-[1400px]:text-[10px] max-[1100px]:text-[8px] max-[1100px]:tracking-[0.08em]">
-              3D DIGITAL TWIN CONTROL CENTER
+              {paths.scenarioControl ? '관리자 콘솔' : '3D DIGITAL TWIN CONTROL CENTER'}
             </span>
             <span
               className="h-px w-12 bg-linear-to-l from-transparent to-[#9ac8ef99] max-[1400px]:w-6 max-[1100px]:hidden"
@@ -127,7 +127,7 @@ export default function AppHeader() {
             {incidentCount}
           </span>
         </button>
-        <UserMenu />
+        <UserMenu paths={paths} />
       </div>
     </header>
   );

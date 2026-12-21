@@ -23,7 +23,7 @@ import { FLOOR_INFO, FLOOR_Y, zones } from '../config/facilityConfig.js';
 import { SCENARIOS } from '../config/scenarioConfig.js';
 import { assetTypeLabel } from '../config/assetTypeLabel.js';
 
-export function initDigitalTwin(root, { modelsOnly = false } = {}) {
+export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios = false } = {}) {
   /*
    * KNU AIDC Data Center Prototype V36 — cooling annex stray pipe cleanup; V35 facility picking retained.
    * 기존 KNU AIDC 시설 분류/자산 개념 참조, 수치 및 장애는 100% 프론트엔드 시뮬레이션.
@@ -3254,6 +3254,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     );
   }
   function renderScenarioPanel() {
+    if (!canControlScenarios) return;
     const selected = SCENARIO_BY_ID.get(chosenScenarioId) || SCENARIOS[0],
       active = [...activeIncidents.values()];
     const caseInfo = activeIncidents.get(selected.id);
@@ -4588,6 +4589,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     .querySelectorAll('[data-inspector-tab]')
     .forEach(btn => btn.addEventListener('click', () => setInspectorTab(btn.dataset.inspectorTab)));
   $('#scenario-view').addEventListener('click', e => {
+    if (!canControlScenarios) return;
     const btn = e.target.closest('button');
     if (!btn) return;
     if (btn.dataset.scenarioId) {

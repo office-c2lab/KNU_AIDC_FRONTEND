@@ -7,7 +7,7 @@ import { headerButtonStyle, panelTab } from './uiStyles.js';
 
 const itemClass = `${panelTab} flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-[14px] font-medium`;
 
-export default function UserMenu() {
+export default function UserMenu({ paths }) {
   const navigate = useNavigate();
   const account = useDemoSessionStore(selectDemoAccount);
   const leaveSession = useDemoSessionStore(state => state.leave);
@@ -116,7 +116,7 @@ export default function UserMenu() {
           >
             <Link
               role="menuitem"
-              to="/profile"
+              to={paths.profile}
               className={itemClass}
               onClick={() => setOpen(false)}
             >
@@ -132,7 +132,7 @@ export default function UserMenu() {
                 setOpen(false);
                 closeNotifications(false);
                 leaveSession();
-                navigate('/login', { replace: true });
+                navigate(paths.login, { replace: true });
               }}
             >
               <LogOut size={15} className="text-[#a8c9df]" aria-hidden="true" />

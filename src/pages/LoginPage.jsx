@@ -6,6 +6,7 @@ import { useDemoSessionStore } from '../stores/demoSessionStore.js';
 import { LoginFrame, UniversityWordmark } from '../features/login/LoginArtwork.jsx';
 import { verifyDemoPassword } from '../features/login/demoPassword.js';
 import CampusBackdrop from '../components/CampusBackdrop.jsx';
+import { adminPaths, studentPaths } from '../router/appPaths.js';
 
 function readSavedId(savedIdKey) {
   try {
@@ -66,7 +67,7 @@ export default function LoginPage({ admin = false }) {
       /* Login remains usable when browser storage is unavailable. */
     }
     enterSession(accountType);
-    navigate('/', { replace: true });
+    navigate(admin ? adminPaths.scenarioControl : studentPaths.twin, { replace: true });
   };
 
   return (

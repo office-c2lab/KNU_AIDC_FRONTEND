@@ -11,8 +11,8 @@ import ControlTooltip from '../features/digital-twin/components/ControlTooltip.j
 import useDigitalTwinScene from '../features/digital-twin/useDigitalTwinScene.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 
-export default function DigitalTwinPage() {
-  const rootRef = useDigitalTwinScene();
+export default function DigitalTwinPage({ admin = false }) {
+  const rootRef = useDigitalTwinScene({ canControlScenarios: admin });
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const incidents = useDigitalTwinStore(state => state.incidents);
   const selectedAssetId = useDigitalTwinStore(state => state.selectedId);

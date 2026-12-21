@@ -17,6 +17,8 @@ import {
   Cell,
 } from 'recharts';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
+import { useDemoSessionStore } from '../stores/demoSessionStore.js';
+import { adminPaths } from '../router/appPaths.js';
 import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
 import { calculateFacilityPower } from '../features/digital-twin/calculateFacilityPower.js';
 import { SCENARIOS } from '../features/digital-twin/scene/config/scenarioConfig.js';
@@ -261,6 +263,7 @@ function eventCategory(event, scenario, assets) {
   return '시스템';
 }
 export default function OperationsDashboardPage() {
+  const isAdmin = useDemoSessionStore(state => state.accountType === 'admin');
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const incidents = useDigitalTwinStore(state => state.incidents);
   const simulationTime = useDigitalTwinStore(state => state.simulationTime);
@@ -691,7 +694,9 @@ export default function OperationsDashboardPage() {
                             ? '다른 구분을 선택해 로그를 확인하세요.'
                             : '시나리오 실행과 종료 이력이 이곳에 기록됩니다.'}
                         </span>
-                        {!logs.length && <Link to="/scenario-control">시스템 제어로 이동</Link>}
+                        {isAdmin && !logs.length && (
+                          <Link to={adminPaths.scenarioControl}>시스템 제어로 이동</Link>
+                        )}
                       </div>
                     </td>
                   </tr>
