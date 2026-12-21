@@ -4,6 +4,27 @@ import { SCENARIOS } from '../features/digital-twin/scene/config/scenarioConfig.
 import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
 
 const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+const auditStorageKey = 'knu-aidc-audit-events';
+export const auditEventLimit = 50;
+
+function readAuditEvents() {
+  try {
+    const events = JSON.parse(globalThis.sessionStorage?.getItem(auditStorageKey) ?? '[]');
+    return Array.isArray(events)
+      ? events
+          .filter(
+            event =>
+              typeof event?.id === 'string' &&
+              typeof event.action === 'string' &&
+              typeof event.timestamp === 'string' &&
+              Number.isFinite(Date.parse(event.timestamp))
+          )
+          .slice(0, auditEventLimit)
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 const initialState = {
   activeZone: 'overview',
@@ -24,7 +45,7 @@ const initialState = {
     fault: 0,
   },
   assetCatalog: DEFAULT_ASSET_CATALOG.map(asset => ({ ...asset })),
-  auditEvents: [],
+  auditEvents: readAuditEvents(),
   notificationsOpen: false,
   assetDetail: null,
   terminalRack: null,
@@ -56,7 +77,8 @@ export const useDigitalTwinStore = create(set => ({
     }),
   setNotificationsOpen: notificationsOpen => set({ notificationsOpen }),
   setAssetDetail: assetDetail => set({ assetDetail }),
-  openRackTerminal: rack => set({ terminalRack: { id: rack.id, name: rack.name, type: rack.type } }),
+  openRackTerminal: rack =>
+    set({ terminalRack: { id: rack.id, name: rack.name, type: rack.type } }),
   closeRackTerminal: () => set({ terminalRack: null }),
   setSplitLevel: splitLevel =>
     set({ splitLevel: Math.max(0, Math.min(2, Math.trunc(splitLevel))) }),
@@ -97,7 +119,7 @@ export const useDigitalTwinStore = create(set => ({
           ...event,
         },
         ...state.auditEvents,
-      ].slice(0, 50),
+      ].slice(0, auditEventLimit),
     })),
   runIncident: (id, actor = 'USER') =>
     set(state => {
@@ -117,7 +139,7 @@ export const useDigitalTwinStore = create(set => ({
             scenarioId: id,
           },
           ...state.auditEvents,
-        ].slice(0, 50),
+        ].slice(0, auditEventLimit),
       };
     }),
   endIncident: (id, actor = 'USER') =>
@@ -137,7 +159,7 @@ export const useDigitalTwinStore = create(set => ({
             scenarioId: id,
           },
           ...state.auditEvents,
-        ].slice(0, 50),
+        ].slice(0, auditEventLimit),
       };
     }),
   resetIncidents: (actor = 'USER') =>
@@ -154,7 +176,7 @@ export const useDigitalTwinStore = create(set => ({
               action: `모든 시나리오 종료 (${state.incidents.length}건)`,
             },
             ...state.auditEvents,
-          ].slice(0, 50)
+          ].slice(0, auditEventLimit)
         : state.auditEvents,
     })),
   resetTwinState: () =>
@@ -167,5 +189,14 @@ export const useDigitalTwinStore = create(set => ({
       assetCatalog: initialState.assetCatalog.map(asset => ({ ...asset })),
     }),
 }));
+
+useDigitalTwinStore.subscribe((state, previous) => {
+  if (state.auditEvents === previous.auditEvents) return;
+  try {
+    globalThis.sessionStorage?.setItem(auditStorageKey, JSON.stringify(state.auditEvents));
+  } catch {
+    // Audit events remain available in memory if browser storage is blocked.
+  }
+});
 
 export const digitalTwinStore = useDigitalTwinStore;

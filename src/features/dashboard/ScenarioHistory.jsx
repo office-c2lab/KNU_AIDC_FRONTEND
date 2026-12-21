@@ -2,6 +2,7 @@ import { uiClass } from '../../styles/interfaceStyles.js';
 import { useDigitalTwinStore } from '../../stores/digitalTwinStore.js';
 import DashboardPanel from './DashboardPanel.jsx';
 import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
+import { formatScenarioAuditAction, isScenarioAuditEvent } from './scenarioAudit.js';
 const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
 const timeFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
@@ -14,9 +15,7 @@ const timeFormat = new Intl.DateTimeFormat('ko-KR', {
 });
 export default function ScenarioHistory() {
   const auditEvents = useDigitalTwinStore(state => state.auditEvents);
-  const events = auditEvents.filter(
-    event => event.scenarioId || /^(전체 초기화|모든 시나리오 종료)/.test(event.action ?? '')
-  );
+  const events = auditEvents.filter(isScenarioAuditEvent);
   return (
     <DashboardPanel
       title="시나리오 이력"
@@ -38,7 +37,7 @@ export default function ScenarioHistory() {
                         : '전체 시나리오'}
                     </strong>
                     <span className={uiClass(`scenario-history-action ${event.kind}`)}>
-                      {event.action?.replace(/^전체 초기화/, '모든 시나리오 종료')}
+                      {formatScenarioAuditAction(event.action)}
                     </span>
                   </div>
                   <div className={uiClass('scenario-history-meta')}>

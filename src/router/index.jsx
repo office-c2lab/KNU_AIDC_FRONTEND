@@ -46,6 +46,12 @@ const router = createBrowserRouter([
           Component: (await import('../pages/ProfilePage.jsx')).default,
         }),
       },
+      {
+        path: 'practice-history',
+        lazy: async () => ({
+          Component: (await import('../pages/PracticeHistoryPage.jsx')).default,
+        }),
+      },
     ],
   },
 ]);

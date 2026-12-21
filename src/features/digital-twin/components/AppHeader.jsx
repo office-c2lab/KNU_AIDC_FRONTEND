@@ -34,7 +34,7 @@ function HeaderLink({ to, end, children }) {
     <NavLink
       to={to}
       end={end}
-      className="group relative inline-flex h-10 shrink-0 items-center justify-center px-2.5 text-[14px] font-semibold whitespace-nowrap outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#9dccff] max-[1300px]:px-1.5 max-[1300px]:text-[12px] max-[700px]:text-[11px]"
+      className="group relative inline-flex h-10 shrink-0 items-center justify-center px-2.5 text-[14px] font-semibold whitespace-nowrap outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#9dccff] max-[1300px]:px-1.5 max-[1300px]:text-[12px] max-[700px]:text-[11px] max-[360px]:px-[3px]"
     >
       {({ isActive }) => (
         <>
@@ -72,13 +72,14 @@ export default function AppHeader() {
       />
       <nav
         className="relative z-10 flex min-w-0 items-center justify-start gap-1.5 pr-7 pl-3 max-[1400px]:gap-1 max-[1300px]:gap-0.5 max-[1300px]:pr-4 max-[1300px]:pl-2 max-[700px]:pr-2"
-        aria-label="사용자 메뉴"
+        aria-label="주 메뉴"
       >
         <HeaderLink to="/" end>
           디지털 트윈
         </HeaderLink>
         <HeaderLink to="/dashboard">대시보드</HeaderLink>
         <HeaderLink to="/scenario-control">시스템 제어</HeaderLink>
+        <HeaderLink to="/practice-history">실습 이력</HeaderLink>
       </nav>
 
       <div className="relative flex h-[76px] min-w-0 flex-col items-center justify-center pb-2 max-[1000px]:hidden">
