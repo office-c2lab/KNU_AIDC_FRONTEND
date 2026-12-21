@@ -483,10 +483,7 @@ export function createCampusLandscape({
   }
 
   const plinth = mat(0x91968f, 0.14, 0.67);
-  for (const [x, z, width, depth] of [
-    [0, 0, 25.5, 21.9],
-    [-16.6, 2.6, 5.4, 3.7],
-  ]) {
+  for (const [x, z, width, depth] of [[0, 0, 25.5, 21.9]]) {
     box(foundation, width, 0.46, depth, x, -0.24, z, plinth);
   }
 

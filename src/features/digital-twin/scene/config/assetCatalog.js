@@ -306,7 +306,7 @@ export const DEFAULT_ASSET_CATALOG = [
     'BACKUP GENERATOR',
     '1F',
     'power',
-    '옥외 발전기 패드',
+    '발전기실',
     31,
     0,
     100,

@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildFloor1 } from '../floors/buildFloor1.js';
 import { buildFloor2 } from '../floors/buildFloor2.js';
 import { buildFloor3 } from '../floors/buildFloor3.js';
+import { createPipeCurve } from '../core/createPipeCurve.js';
 import { createGeometryToolkit } from '../core/createGeometryToolkit.js';
 import { createBlueprintGround } from '../core/createBlueprintGround.js';
 import { createRenderingCore } from '../core/createRenderingCore.js';
@@ -1982,8 +1983,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     assetId = null
   ) {
     const config = FEED_CONFIG[feed];
-    const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    const segCount = Math.max(16, Math.min(94, points.length * 12));
+    const curve = createPipeCurve(points, Math.max(0.16, radius * 2.2));
+    const segCount = Math.max(16, Math.min(280, Math.ceil(curve.getLength() / 0.07)));
     const material = new THREE.MeshStandardMaterial({
       color: config.color,
       roughness: 0.3,
@@ -2101,62 +2102,83 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     utilityRouteMeshes.push({ mesh: rod, feed, floor: null, base: spec.color });
     return rod;
   }
+  const withoutDuplicates = points =>
+    points.filter(
+      (p, i) =>
+        i === 0 ||
+        Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1], p[2] - points[i - 1][2]) > 0.05
+    );
   function equipmentPosition(id) {
     const { root, markerLocal = [0, 0, 0] } = registry.get(id);
     return [root.position.x + markerLocal[0], root.position.z + markerLocal[2]];
   }
-  function annexLink(from, to, feed, height, radius, showFlow = true) {
-    const [x1, z1] = equipmentPosition(from);
-    const [x2, z2] = equipmentPosition(to);
+  // 1F plant routes land on the terminals modelled on each unit: the three copper posts on
+  // top of the power cabinets, and the pipe stubs on the chillers, pump and heat exchanger.
+  const powerPost = (id, post) => {
+    const [x, z] = equipmentPosition(id);
+    return [x + post * 0.43, z - 0.22];
+  };
+  const cableHeight = 3.32;
+  const postHeight = 3.0;
+  function cabinetFeed(from, to, feed, radius, { showFlow = true, crossZ = null } = {}) {
+    const [x1, z1] = powerPost(...from);
+    const [x2, z2] = powerPost(...to);
+    const across = crossZ ?? z1;
     utilityPath(
       utilityNetwork,
-      [
-        [x1, height, z1],
-        [x2, height, z2],
-      ],
+      withoutDuplicates([
+        [x1, postHeight, z1],
+        [x1, cableHeight, z1],
+        [x1, cableHeight, across],
+        [x2, cableHeight, across],
+        [x2, cableHeight, z2],
+        [x2, postHeight, z2],
+      ]),
       feed,
       '1F',
       radius,
       showFlow,
-      from
+      from[0]
     );
   }
-  // Simulated one-line topology. The outdoor generator feeds the ATS through the west façade.
+  // The generator room sits in front of the ATS, so its feeder runs straight back to it.
   {
-    const [gx, gz] = equipmentPosition('GEN-01');
-    const [ax, az] = equipmentPosition('ATS-01');
+    const [, gz] = equipmentPosition('GEN-01');
+    const [ax, az] = powerPost('ATS-01', -1);
     utilityPath(
       utilityNetwork,
       [
-        [gx + 1.2, 1.55, gz],
-        [-12.3, 2.68, gz],
-        [-11.0, 2.68, gz - 0.6],
-        [-11.0, 2.68, az + 0.4],
-        [ax, 2.68, az],
+        [ax, 1.85, gz],
+        [ax, cableHeight, gz],
+        [ax, cableHeight, az],
+        [ax, postHeight, az],
       ],
       'pa',
       '1F',
-      0.046,
+      0.052,
       false,
       'GEN-01'
     );
   }
-  annexLink('ATS-01', 'SWGR-01', 'pa', 2.68, 0.052);
-  annexLink('SWGR-01', 'UPS-01', 'pa', 2.74, 0.052);
-  annexLink('SWGR-01', 'UPS-02', 'pb', 2.74, 0.052);
-  annexLink('BAT-01', 'UPS-01', 'pa', 2.68, 0.04, false);
-  for (const [feed, ups, corridorZ] of [
-    ['pa', 'UPS-01', -7.77],
-    ['pb', 'UPS-02', -8.48],
+  // Cross-aisle runs share the service aisle between the two cabinet rows.
+  const powerAisleZ = (equipmentPosition('SWGR-01')[1] + equipmentPosition('UPS-01')[1]) / 2;
+  cabinetFeed(['ATS-01', 1], ['SWGR-01', -1], 'pa', 0.052);
+  cabinetFeed(['SWGR-01', 0], ['UPS-01', 0], 'pa', 0.052, { crossZ: powerAisleZ });
+  cabinetFeed(['SWGR-01', 1], ['UPS-02', 0], 'pb', 0.052, { crossZ: powerAisleZ });
+  cabinetFeed(['BAT-01', -1], ['UPS-01', 1], 'pa', 0.045, { showFlow: false });
+  for (const [feed, ups, post] of [
+    ['pa', 'UPS-01', -1],
+    ['pb', 'UPS-02', 1],
   ]) {
-    const [x, z] = equipmentPosition(ups);
+    const [x, z] = powerPost(ups, post);
     const riser = FEED_CONFIG[feed];
     utilityPath(
       utilityNetwork,
       [
-        [x, 2.71, z - 0.15],
-        [x, 2.82, corridorZ],
-        [riser.x + -1.15, 3.02, riser.z],
+        [x, postHeight, z],
+        [x, cableHeight, z],
+        [x, cableHeight, riser.z],
+        [riser.x, cableHeight, riser.z],
         [riser.x, 3.02, riser.z],
       ],
       feed,
@@ -2165,35 +2187,116 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     );
   }
 
-  for (const [chiller, height] of [
-    ['CH-01', 2.68],
-    ['CH-02', 2.88],
-  ]) {
-    annexLink(chiller, 'PUMP-01', 'cs', height, 0.077, chiller === 'CH-01');
-    annexLink('HEX-01', chiller, 'cr', height - 0.19, 0.077, chiller === 'CH-01');
-  }
-  for (const [feed, terminal, bendX] of [
-    ['cs', 'PUMP-01', 1.2],
-    ['cr', 'HEX-01', 10.1],
-  ]) {
-    const [x, z] = equipmentPosition(terminal);
-    const riser = FEED_CONFIG[feed];
-    const points = [
-      [x, 1.33, z],
-      [bendX, 2.77, z - 0.9],
-      [bendX, 2.98, riser.z],
-      [riser.x, 3.02, riser.z],
-    ];
-    utilityPath(utilityNetwork, feed === 'cr' ? points.reverse() : points, feed, '1F', 0.117);
+  // Chilled-water loop: chillers → pump → supply riser, return riser → heat exchanger → chillers.
+  // Supply and return keep separate heights so crossing pipes never intersect.
+  {
+    const [pumpX, pumpZ] = equipmentPosition('PUMP-01');
+    const [hexX, hexZ] = equipmentPosition('HEX-01');
+    const hexPortZ = hexZ - 0.36;
+    const supplyY = 2.9;
+    const returnY = 2.55;
+    const stubY = 0.69;
+    const chillerPorts = id => {
+      const [x, z] = equipmentPosition(id);
+      return { outX: x - 2.05, inX: x + 2.0, z: z - 1.38 };
+    };
+    const main = chillerPorts('CH-01');
+    const standby = chillerPorts('CH-02');
+    const headerZ = powerAisleZ;
+    const plantPipe = (points, feed, id, showFlow = true, radius = 0.09) =>
+      utilityPath(utilityNetwork, points, feed, '1F', radius, showFlow, id);
+
+    plantPipe(
+      [
+        [main.outX, stubY, main.z],
+        [main.outX, supplyY, main.z],
+        [main.outX, supplyY, pumpZ],
+        [main.outX, 0.79, pumpZ],
+        [pumpX - 0.72, 0.79, pumpZ],
+      ],
+      'cs',
+      'CH-01'
+    );
+    // The standby chiller tees into the same headers.
+    plantPipe(
+      [
+        [standby.outX, stubY, standby.z],
+        [standby.outX, supplyY, standby.z],
+        [main.outX, supplyY, main.z],
+      ],
+      'cs',
+      'CH-02',
+      false
+    );
+    plantPipe(
+      [
+        [hexX - 1.75, 1.35, hexPortZ],
+        [main.inX, 1.35, hexPortZ],
+        [main.inX, returnY, hexPortZ],
+        [main.inX, returnY, main.z],
+        [main.inX, stubY, main.z],
+      ],
+      'cr',
+      'HEX-01'
+    );
+    plantPipe(
+      [
+        [main.inX, returnY, headerZ],
+        [standby.inX, returnY, headerZ],
+        [standby.inX, returnY, standby.z],
+        [standby.inX, stubY, standby.z],
+      ],
+      'cr',
+      'HEX-01',
+      false
+    );
+
+    const supply = FEED_CONFIG.cs;
+    const back = FEED_CONFIG.cr;
+    const pumpOutX = pumpX + 1.4;
+    const hexInX = hexX + 2.25;
+    plantPipe(
+      [
+        [pumpX + 0.75, 0.79, pumpZ],
+        [pumpOutX, 0.79, pumpZ],
+        [pumpOutX, 3.17, pumpZ],
+        [pumpOutX, 3.17, supply.z],
+        [supply.x, 3.17, supply.z],
+        [supply.x, 3.02, supply.z],
+      ],
+      'cs',
+      null,
+      true,
+      0.117
+    );
+    plantPipe(
+      [
+        [back.x, 3.02, back.z],
+        [back.x, 3.43, back.z],
+        [hexInX, 3.43, back.z],
+        [hexInX, 3.43, hexPortZ],
+        [hexInX, 1.35, hexPortZ],
+        [hexX + 1.65, 1.35, hexPortZ],
+      ],
+      'cr',
+      null,
+      true,
+      0.117
+    );
   }
   // Three independently animated floor sections; feed-through collars move with their floor.
   const floorUtilityLocalY = 3.02;
   const plantZones = new Set(['power', 'cooling']);
-  const withoutDuplicates = points =>
-    points.filter(
-      (p, i) =>
-        i === 0 || Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1], p[2] - points[i - 1][2]) > 0.05
-    );
+  // Cable entry height at the top of each modelled enclosure.
+  function powerInletHeight(asset) {
+    if (asset.markerLocal) return 2.91;
+    if (asset.type.endsWith('CONSOLE')) return 2.15;
+    if (/^(SRV|GPU|LIQ-GPU)-/.test(asset.id)) return 3.07;
+    if (/^(STO|BAK)-/.test(asset.id)) return 2.8;
+    if (asset.type === 'PRECISION AIR COOLING') return 2.66;
+    if (asset.type === 'COOLANT DISTRIBUTION UNIT') return 2.43;
+    return 2.39;
+  }
   for (const key of floorList) {
     const f = floorGroups[key];
     // 1F plant equipment is the source of both feeds; only IT / control loads get drops.
@@ -2223,21 +2326,21 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       }
     }
     // Floor-local line drops follow the actual installed models during floor separation.
-    const powH = 3.07;
     if (!devices.length) continue;
-    for (const [feed, offset] of [
-      ['pa', -0.12],
-      ['pb', 0.12],
+    // Power stays above the chilled water; A and B are stacked so branches can cross.
+    for (const [feed, offset, powH] of [
+      ['pa', -0.12, 3.4],
+      ['pb', 0.12, 3.52],
     ]) {
       const spec = FEED_CONFIG[feed];
-      const rear = spec.z + 0.18;
+      const rear = spec.z;
       const rightmost = Math.max(...devices.map(asset => equipmentPosition(asset.id)[0]));
       utilityPath(
         f,
         [
           [spec.x, floorUtilityLocalY, spec.z],
-          [-11.3, powH, rear],
-          [rightmost + 0.65, powH, rear],
+          [spec.x, powH, rear],
+          [rightmost + 0.2, powH, rear],
         ],
         feed,
         key,
@@ -2246,8 +2349,12 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       );
       for (const asset of devices) {
         const [x, z] = equipmentPosition(asset.id);
-        const outlet = asset.markerLocal ? z + 0.28 : z - 0.42;
-        const top = asset.markerLocal ? 2.91 : asset.type.endsWith('CONSOLE') ? 2.15 : 2.59;
+        const outlet = asset.markerLocal
+          ? z + 0.28
+          : asset.type === 'PRECISION AIR COOLING'
+            ? z + 0.22
+            : z - 0.42;
+        const top = powerInletHeight(asset);
         const dropX = x + offset;
         utilityPath(
           f,
@@ -2279,29 +2386,32 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       utilityFixtures.push({ object: badge, feed });
     }
 
-    const coolY = 3.21;
-    for (const [feed, offset] of [
-      ['cs', -0.17],
-      ['cr', 0.17],
+    for (const [feed, side, coolY] of [
+      ['cs', -1, floorUtilityLocalY],
+      ['cr', 1, 3.22],
     ]) {
       const spec = FEED_CONFIG[feed];
-      const rear = spec.z + 0.27;
       for (const asset of coolingDevices) {
         const [x, z] = equipmentPosition(asset.id);
         const isCdu = asset.type === 'COOLANT DISTRIBUTION UNIT';
-        const endX = x + (isCdu ? Math.sign(offset) * 0.38 : offset);
-        const endZ = z - (isCdu ? 1.25 : 0.42);
+        const endX = x + side * (isCdu ? 0.38 : 0.3);
+        // The CDU stubs face the rear wall, so its pipes come forward beside the GPU racks
+        // instead of through them. CRAC pipes drop straight into the top of the unit.
+        const aisleX = isCdu ? x + (side < 0 ? 0.78 : 1.13) : endX;
+        const turnZ = isCdu ? z + (side < 0 ? -2.2 : -1.75) : z - 0.1;
         const endY = isCdu ? 3.08 : 2.66;
-        // Run along the rear service corridor, then straight forward above the aisle.
+        const endZ = isCdu ? z - 1.25 : turnZ;
         const points = withoutDuplicates([
           [spec.x, floorUtilityLocalY, spec.z],
-          [11.25, coolY, rear],
-          [endX, coolY, rear],
-          [endX, coolY, endZ],
+          [spec.x, coolY, spec.z],
+          [aisleX, coolY, spec.z],
+          [aisleX, coolY, turnZ],
+          [endX, coolY, turnZ],
+          [endX, endY, turnZ],
           [endX, endY, endZ],
         ]);
         utilityPath(f, feed === 'cr' ? points.reverse() : points, feed, key, 0.066, true, asset.id);
-        utilityBracket(f, endX, endY, endZ, feed, 'z');
+        utilityBracket(f, endX, endY, endZ, feed, isCdu ? 'z' : 'y');
       }
     }
   }
@@ -2752,7 +2862,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  <div class="section-overline">${data.code} / ${data.level}</div><h3 class="detail-title">${data.name}</h3><p class="detail-summary">${data.desc}</p>${statusHtml(faultCount ? (ids.some(a => severityRank(getAssetStatus(a)) === 3) ? '장애' : '주의') : '정상')}
  <div class="section-label">시설 정보 <small>전체 현황</small></div>${infoRow('구역', data.level)}${infoRow('등록된 설비', `${ids.length}개`)}${infoRow('주의 / 장애', `${faultCount}건`)}
  ${floorMarkup}
- ${data.floor ? '<div class="section-label">공간 구획 <small>출입구 · 파티션 · 설비 배치</small></div><p class="detail-summary">' + ({ '1F': '전력실·냉각실 유리 구획 / 전면 출입 홀과 옥외 발전기 패드', '2F': '네트워크 보안 케이지 · GPU 존 · 서버 존 / 전면 출입 갤러리', '3F': 'NOC·SOC 방음 구획 / 중앙 복도와 독립 지원실' }[data.floor] || '층별 출입구와 설비 구획') + '</p>' : ''}
+ ${data.floor ? '<div class="section-label">공간 구획 <small>출입구 · 파티션 · 설비 배치</small></div><p class="detail-summary">' + ({ '1F': '전력실·냉각실 유리 구획 / 전면 출입 홀과 독립 발전기실', '2F': '네트워크 보안 케이지 · GPU 존 · 서버 존 / 전면 출입 갤러리', '3F': 'NOC·SOC 방음 구획 / 중앙 복도와 독립 지원실' }[data.floor] || '층별 출입구와 설비 구획') + '</p>' : ''}
  ${zone === 'f3' ? '<button class="inspect-back" data-focus-zone="noc">3F 통합 관제실 상세 보기 ' + iconMarkup('ArrowRight') + '</button>' : ''}
  <div class="section-label">운영 지표</div><div class="metric-grid">
  <div class="small-metric"><span>평균 온도</span><strong>${averageTemp?.toFixed(1) ?? '—'}</strong><small>°C</small></div>

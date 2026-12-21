@@ -5,43 +5,56 @@ Three.js는 npm 패키지로 번들링되며 React 화면에서 직접 초기화
 
 ## 실행
 
-### 랙 콘솔 SSH 테스트
+### 랙 콘솔 SSH
 
-Node.js 22 이상을 사용합니다. 키가 있는 Windows PC에서 이 프로젝트의 프론트엔드와
-중계 서버를 함께 실행합니다. `.terminal.env.example`을 `.terminal.env`로 복사한 뒤
-키 경로를 확인하세요. 기본 접속 대상은 `ubuntu@43.203.18.76`, 키는
-`C:/pemkey/c2lab-office.pem`입니다. 모든 표준/GPU 서버 랙의 서버 슬롯과
-GPU 랙의 GPU 슬롯은 동일한 회사 EC2에 연결됩니다. 랙별 실장비 연결은 아닙니다.
-`.terminal.env`와 PEM 파일은 Git에서 제외됩니다.
+FastAPI SSH 백엔드를 먼저 실행합니다. 로컬 기본 주소는 `http://127.0.0.1:8000`입니다.
+Node.js 22 이상에서 프론트엔드를 실행합니다.
 
-```powershell
-npm install
-# 웹 화면과 로컬 SSH 중계를 함께 실행
+```bash
+npm ci
 npm run dev
 ```
 
-`http://localhost:5173`에서 원하는 서버 랙 상세창을 열고 도어·KVM 콘솔을 펼칩니다.
-LCD 화면을 클릭하거나 `터미널 열기` 버튼을 누른 다음 `접속`만 누르면 공통 테스트 EC2에 연결됩니다.
-접속 인증은 허용된 로컬 브라우저에서 자동으로 처리되며 코드를 입력할 필요가 없습니다.
-PEM 파일 내용은 공유하지 않습니다. 연결 후에는 실제 EC2 셸이므로
-우선 `hostname`, `whoami`, `pwd` 등 조회 명령으로 확인하세요.
+백엔드가 다른 서버에서 실행되는 경우 `.env.local` 또는 실행 환경에
+`SSH_BACKEND_URL=http://backend.example.internal:8000`을 설정하고 Vite를 다시 시작합니다.
+프론트엔드 주소는 `http://localhost:5173`입니다. 랙 상세 화면에서 `터미널 열기`를 누르면
+같은 출처의 `GET /ssh/check`로 SSH 상태를 확인한 다음 `/ws/ssh`에 연결합니다.
+창을 닫거나 연결을 종료하면 브라우저 연결도 종료됩니다. 다시 접속하면 새 연결을 엽니다.
 
-중계 서버는 `127.0.0.1:3001`에서만 수신하며 Vite가 HTTP/WebSocket 요청을 전달합니다.
-`npm run dev`는 중계 서버가 준비된 뒤 Vite를 시작하고 종료 시 함께 정리합니다.
-이미 실행 중인 중계 서버는 재사용합니다. 필요하면 `npm run terminal:server`와
-`npm run dev:frontend`로 각각 실행할 수도 있습니다.
-EC2에 프로그램을 설치하거나 홈페이지 포트를 변경할 필요가 없습니다.
-EC2의 22번 포트는 실행 PC의 공인 IP에서 접근할 수 있어야 합니다.
-카탈로그에 등록되지 않은 랙이나 지원하지 않는 장비 선택은 접속을 거부합니다.
-첫 SSH 인증 성공 시 호스트 키를 `.terminal/known-hosts.json`에 기록하고,
-이후 키가 달라지면 연결을 거부합니다. 서버 재설치 시 실제 지문을 확인한 뒤 갱신하세요.
-창 닫기, 장비 변경, 연결 종료 시 SSH 세션도 종료되며 테스트 세션 최대 시간은 30분입니다.
-이 구성은 로컬 개발용이며 Vite 정적 배포만으로 중계 서버가 배포되지는 않습니다.
-자동 인증 발급 경로는 루프백 중계 서버와 허용된 로컬 Origin에서만 사용합니다.
-외부 서비스로 배포할 때는 해당 경로를 사용자 로그인·권한 확인으로 대체해야 합니다.
+프론트엔드는 80열 × 24행으로 표시하고 터미널 문자열을 그대로 전송합니다.
+FastAPI에서 SSH PTY를 `xterm-256color`, 80열 × 24행으로 할당하고
+SSH 대상과 계정 및 키를 관리합니다.
 
-`npm run test:terminal`은 실제 EC2 대신 로컬 SSH 테스트 서버로 인증 제한,
-장비 매핑, 일회용 접속권, PTY 입출력을 검증합니다.
+### Nginx 정적 배포
+
+`npm run build`로 생성한 `dist/`를 배포합니다. Nginx의 기존 프론트엔드 HTTPS 서버
+블록에 아래 경로를 추가합니다. FastAPI가 다른 서버에 있으면 두 `proxy_pass`의 주소를
+해당 백엔드 주소로 바꿉니다.
+
+```nginx
+location /ssh/ {
+    proxy_pass http://127.0.0.1:8000;
+}
+
+location /ws/ssh {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+}
+```
+
+운영 환경에서는 FastAPI의 상태 확인 요청과 WebSocket 핸드셰이크에 각각 사용자 인증과
+터미널 권한 검사가 적용되는지 확인해야 합니다. WebSocket 요청의 `Origin` 검증과
+연결 종료 시 SSH 세션 정리도 백엔드에서 확인합니다.
+[NGINX WebSocket 프록시 문서](https://nginx.org/en/docs/http/websocket.html)와
+[OWASP WebSocket 인증·권한 지침](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html#authentication-and-authorization)을 참고하세요.
+
+`npm run test:terminal`은 모의 HTTP·WebSocket을 사용해 문자열 입출력, 연결 실패,
+연결 해제 및 재접속을 검증합니다.
 
 ### 프론트엔드
 
