@@ -32,7 +32,7 @@ export default function AppLayout({ admin = false }) {
         paths={paths}
         key={twinMode ? `twin-${location.key}` : systemMode ? `system-${location.key}` : 'app'}
       />
-      <NotificationsPanel dashboardMode={dashboardMode} />
+      <NotificationsPanel dashboardMode={dashboardMode} showEventHistory={operationsMode} />
       <Outlet />
     </div>
   );
