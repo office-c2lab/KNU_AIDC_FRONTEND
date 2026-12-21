@@ -37,20 +37,11 @@ export function buildFloor2(context) {
     raisedAisle(f2, x, -2.3, 9.8, 1.3);
     raisedAisle(f2, x, 6.13, 9.8, 1.46);
   }
-  for (let i = 0; i < 4; i++) {
-    const xs = [-10.05, -7.56, -5.07, -2.58][i];
-    rack(f2, `SRV-${String(i + 1).padStart(2, '0')}`, xs, -4.2, false);
-    rack(f2, `SRV-${String(i + 5).padStart(2, '0')}`, xs, 4.12, false);
-    const x2 = [2.6, 4.85, 7.1, 9.35][i];
-    rack(f2, `SRV-${String(i + 9).padStart(2, '0')}`, x2, -4.2, false);
-    rack(f2, `SRV-${String(i + 13).padStart(2, '0')}`, x2, 4.12, false);
-  }
+  rack(f2, 'SRV-01', -5.85, -4.2, false);
+  rack(f2, 'SRV-04', 6.05, -4.2, false);
+  storageRack(f2, -5.85, -7.24, 'STO-01');
+  storageRack(f2, 6.05, -7.24, 'BAK-01');
   crac(f2, -10.52, 0.2, 'CRAC-01');
-  crac(f2, 10.54, 0.2, 'CRAC-02');
-  storageRack(f2, -7.8, -7.73, 'STO-01');
-  storageRack(f2, -5.75, -7.73, 'STO-02');
-  storageRack(f2, 4.3, -7.73, 'BAK-01');
-  storageRack(f2, 6.35, -7.73, 'BAK-02');
   for (const x of [-6.6, 5.9]) cableTray(f2, x, -0.15, 0.6, 16);
   for (let x = -9; x <= 9; x += 3)
     box(f2, 0.85, 0.035, 0.2, x, 0.426, 8.7, M.cool, { cast: false });

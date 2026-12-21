@@ -69,6 +69,7 @@ const facilityTypes = new Set([
   'UPS',
   'BATTERY',
   'SWITCHGEAR',
+  'TRANSFER SWITCH',
   'TRANSFORMER',
   'BACKUP GENERATOR',
   'PRECISION AIR COOLING',

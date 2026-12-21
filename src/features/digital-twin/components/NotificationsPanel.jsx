@@ -138,7 +138,7 @@ export default function NotificationsPanel({ dashboardMode = false, showEventHis
                       minute: '2-digit',
                     }).format(new Date(incident.started))}
                   </time>
-                  <span className={uiClass('alarm-severity')}>장애</span>
+                  <span className={uiClass('alarm-severity')}>{scenario.status}</span>
                 </div>
               </li>
             );

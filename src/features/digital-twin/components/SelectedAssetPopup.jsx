@@ -1,73 +1,14 @@
-import {
-  Battery,
-  BatteryCharging,
-  Box,
-  Camera,
-  ChevronRight,
-  CircuitBoard,
-  ClipboardList,
-  Cpu,
-  Database,
-  DoorOpen,
-  Droplets,
-  Fan,
-  Fuel,
-  Gauge,
-  Monitor,
-  MonitorCog,
-  Network,
-  Package,
-  PanelsTopLeft,
-  Server,
-  ShieldCheck,
-  Siren,
-  Snowflake,
-  Waves,
-  Wrench,
-  X,
-  Zap,
-} from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import useAssetTelemetry from '../useAssetTelemetry.js';
 import { panelSurface, panelTab } from './uiStyles.js';
+import { EquipmentIcon } from './equipmentIcons.js';
 import './SelectedAssetPopup.css';
-
-const equipmentIcons = {
-  'SERVER RACK': Server,
-  'GPU SERVER RACK': Cpu,
-  'STORAGE RACK': Database,
-  'NETWORK EQUIPMENT': Network,
-  UPS: BatteryCharging,
-  BATTERY: Battery,
-  SWITCHGEAR: CircuitBoard,
-  TRANSFORMER: Zap,
-  'BACKUP GENERATOR': Fuel,
-  'PRECISION AIR COOLING': Fan,
-  'COOLANT DISTRIBUTION UNIT': Droplets,
-  CHILLER: Snowflake,
-  'COOLING PUMP': Gauge,
-  'HEAT EXCHANGER': Waves,
-  'CCTV CAMERA': Camera,
-  'SECURITY ACCESS': DoorOpen,
-  'SECURITY WORKSTATION': ShieldCheck,
-  'NOC OPERATOR CONSOLE': MonitorCog,
-  'SOC OPERATOR CONSOLE': ShieldCheck,
-  'NOC FACILITY WALL': PanelsTopLeft,
-  'NOC VIDEO WALL': PanelsTopLeft,
-  'SOC SECURITY WALL': ShieldCheck,
-  'SOC VIDEO WALL': PanelsTopLeft,
-  'INCIDENT RESPONSE': Siren,
-  'OPERATIONS SUPPORT': ClipboardList,
-  'MAINTENANCE BENCH': Wrench,
-  'ASSET STAGING': Box,
-  'SPARE PARTS': Package,
-};
 
 export default function SelectedAssetPopup() {
   const selectedId = useDigitalTwinStore(state => state.selectedId);
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const asset = assets.find(item => item.id === selectedId);
-  const EquipmentIcon = equipmentIcons[asset?.type] ?? Monitor;
   const data = useAssetTelemetry(asset);
   const values = data?.operatingData?.values ?? {};
   const cpu = values.cpuPercent ?? values.gpuPercent;
@@ -102,7 +43,7 @@ export default function SelectedAssetPopup() {
       style={{ '--popup-tone': tone }}
     >
       <header>
-        <EquipmentIcon size={24} aria-hidden="true" />
+        <EquipmentIcon type={asset?.type} size={24} aria-hidden="true" />
         <div className="selected-asset-copy">
           <h3>{asset?.name}</h3>
           <p>{asset?.id}</p>

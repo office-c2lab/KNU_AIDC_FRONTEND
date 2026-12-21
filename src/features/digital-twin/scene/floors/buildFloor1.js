@@ -6,12 +6,8 @@ export function buildFloor1(context) {
     partitionSegment,
     box,
     M,
-    station,
-    securityGate,
     makeMainEntrance,
-    shelf,
     networkCabinet,
-    upsCabinet,
     shortText,
     cableTray,
   } = context;
@@ -47,21 +43,11 @@ export function buildFloor1(context) {
   // Metal kick guards beside the logistics entrance, leaving the passage unobstructed.
   for (const x of [-3.54, 3.72])
     box(f1, 0.12, 0.88, 0.3, x, 0.84, 8.42, M.brushed, { cast: false });
-  station(f1, 'SEC-DESK-01', -9.8, 6.25, '보안 안내 데스크', 'scanner');
-  securityGate(f1, -7.95, 1.6, 'GATE-01');
-  securityGate(f1, -5.72, 1.6, 'GATE-02');
-  // Public approach: front entrance → security reception → access gates.
   makeMainEntrance(f1);
-  station(f1, 'STAGE-01', -1.65, 5.1, '장비 반입 검수', 'workbench');
-  station(f1, 'STAGE-02', 2.05, 5.1, '장비 초기 설정', 'maintenance');
-  // Spare rack faces stay toward the inspection aisle; move racks to the eastern wall.
-  for (let i = 0; i < 3; i++) shelf(f1, 9.55, 2.65 + i * 2.15, `SPARE-0${i + 1}`);
-  for (let i = 0; i < 4; i++)
-    networkCabinet(f1, -9.5 + i * 2.4, -5.85, ['MDF-01', 'CORE-01', 'FW-01', 'PATCH-01'][i]);
-  for (let i = 0; i < 3; i++)
-    networkCabinet(f1, -9.5 + i * 2.4, -2.72, ['WAN-01', 'SEC-SW-01', 'NTP-01'][i]);
-  station(f1, 'SUPPORT-01', 6.65, -4.9, '유지보수 작업대', 'workbench');
-  upsCabinet(f1, 9.35, -5.2, 'EDGE-PDU-01', 'SWITCHGEAR');
+  networkCabinet(f1, -8.1, -6.1, 'CORE-01');
+  networkCabinet(f1, -4.1, -6.1, 'FW-01');
+  networkCabinet(f1, -8.1, -3.0, 'WAN-01');
+  networkCabinet(f1, -4.1, -3.0, 'SEC-SW-01');
   for (const [n, x, z] of [
     ['출입·보안', -8.3, 8.0],
     ['장비 검수', -0.1, 8.0],

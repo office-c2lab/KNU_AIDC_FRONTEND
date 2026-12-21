@@ -19,9 +19,14 @@ import { createFloorIncidentLabels } from '../systems/createFloorIncidentLabels.
 import { animateRackMechanism, syncRackPreview } from '../systems/rackMechanism.js';
 import { createAssetFactories } from '../assets/createAssetFactories.js';
 import { digitalTwinStore } from '../../../../stores/digitalTwinStore.js';
+import { DEFAULT_ASSET_CATALOG } from '../config/assetCatalog.js';
+import { coolingTypes } from '../config/operatingProfiles.js';
 import { FLOOR_INFO, FLOOR_Y, zones } from '../config/facilityConfig.js';
 import { SCENARIOS } from '../config/scenarioConfig.js';
 import { assetTypeLabel } from '../config/assetTypeLabel.js';
+
+const catalogById = new Map(DEFAULT_ASSET_CATALOG.map(asset => [asset.id, asset]));
+const thermalRackTypes = new Set(['SERVER RACK', 'GPU SERVER RACK', 'STORAGE RACK']);
 
 export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios = false } = {}) {
   /*
@@ -1160,7 +1165,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       if (g.screen) paintEngineeringReadout(g.screen, st);
     }
     for (const path of coolantCircuitAnimations) {
-      const issue = activeIncidents.has(path.id),
+      const issue = getAssetStatus(registry.get(path.id)) !== '정상',
         speed = issue ? 0.016 : path.speed;
       for (let i = 0; i < path.beads.length; i++) {
         const orb = path.beads[i];
@@ -1225,23 +1230,15 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return (screenMaterials[seed] = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
   }
-  function register(parent, id, props) {
+  function register(parent, id, geometry = {}) {
+    const asset = catalogById.get(id);
+    if (!asset || registry.has(id)) throw new Error(`장비 모델 등록 오류: ${id}`);
+    let ancestor = parent;
+    while (ancestor && !ancestor.userData.floorKey) ancestor = ancestor.parent;
+    const floor = ancestor?.userData.floorKey ?? null;
+    if (floor !== asset.floor) throw new Error(`장비 설치 층 불일치: ${id}`);
     parent.userData.entityId = id;
-    let ancestor = parent,
-      floor = null;
-    while (ancestor) {
-      if (ancestor.userData?.floorKey) {
-        floor = ancestor.userData.floorKey;
-        break;
-      }
-      ancestor = ancestor.parent;
-    }
-    let location = props.location;
-    if (floor && location?.startsWith('본관'))
-      location = `본관 ${floor} · ${location.split('·').slice(1).join('·').trim()}`;
-    if (floor && !location?.startsWith('본관'))
-      location = `본관 ${floor} · ${floor === '1F' ? '시설 지원 구역' : location}`;
-    registry.set(id, { ...props, id, root: parent, floor, location });
+    registry.set(id, { ...asset, ...geometry, root: parent });
     return parent;
   }
   function getEntity(object) {
@@ -1376,7 +1373,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       finishRack,
       engineeringRack,
       doors,
-      heatDisks,
       registerFx,
       fxPlane,
       fxLed,
@@ -1419,7 +1415,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const beige = mat(0xa4a79b, 0.25, 0.7);
 
   function newFloor(key, index) {
     const g = new THREE.Group();
@@ -1685,48 +1680,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         style
       );
   }
-  // For architecture only: fit wall segments to equipment footprints and ensure
-  // the portal is not placed on a rack/desk footprint. Floor-local +Z is the front.
-  function station(g, id, x, z, label, type = 'workbench') {
-    const root = new THREE.Group();
-    root.position.set(x, 0.39, z);
-    g.add(root);
-    box(root, 2.3, 0.14, 1.05, 0, 0.86, 0, type === 'workbench' ? M.brushed : M.cabinet, {
-      rounded: true,
-    });
-    for (const dx of [-1, 1])
-      for (const dz of [-1, 1]) box(root, 0.11, 0.74, 0.1, dx * 1.02, 0.43, dz * 0.43, M.steel);
-    if (type === 'scanner') {
-      box(root, 0.9, 1.25, 0.09, -0.48, 1.56, -0.38, M.black);
-      box(root, 0.8, 1.1, 0.02, -0.48, 1.56, -0.32, M.screen, { cast: false });
-      box(root, 0.52, 0.48, 0.42, 0.75, 1.17, 0, M.brushed);
-      glowStrip(root, 0.42, 0.04, 0.04, 0.75, 1.38, 0.25);
-    } else if (type === 'workbench') {
-      box(root, 1.23, 0.08, 0.75, -0.33, 1.24, -0.17, M.dark);
-      box(root, 0.76, 0.42, 0.23, 0.63, 1.26, 0.05, M.cabinet);
-      for (let k = 0; k < 4; k++) box(root, 0.12, 0.015, 0.02, 0.39 + k * 0.14, 1.36, 0.19, M.edge);
-    } else {
-      box(root, 1.05, 0.77, 0.6, 0, 1.31, -0.17, M.cabinet);
-      for (let j = 0; j < 7; j++)
-        box(root, 0.84, 0.022, 0.63, 0, 1.05 + j * 0.082, -0.18, M.vent, { cast: false });
-    }
-    textPlate(root, label, 0, 0.55, 0.55, 1.6, 0.22);
-    register(root, id, {
-      name: label,
-      zone: 'f1',
-      type:
-        type === 'scanner'
-          ? 'SECURITY WORKSTATION'
-          : type === 'workbench'
-            ? 'ASSET STAGING'
-            : 'MAINTENANCE BENCH',
-      temp: 23.4,
-      power: 0.6,
-      capacity: 52,
-      location: '본관 · 장비 지원 공간',
-      summary: '1F의 출입, 장비 검수 및 정비 지원 구역에서 사용하는 설비.',
-    });
-  }
   // V31: ground-floor main entrance. Exterior glazing, recessed sliding-door leaves,
   // access reader and a short landing are placed on the actual front façade (+Z).
   function makeMainEntrance(g) {
@@ -1780,326 +1733,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     return entry;
   }
 
-  // V32: photo-reference-style bullet CCTV with real wall/partition mount,
-  // articulated arm, powder-white cylindrical housing, aluminum visor, black lens,
-  // and an individually lit infrared (IR) diode ring. Emission is geometry-based:
-  // depth testing remains enabled so lights never render through opaque walls.
-  function installCCTV(g, id, x, z, tx, tz, location, mountFace = 'back', mountHeight = 3.02) {
-    const root = new THREE.Group();
-    root.name = `${id} / BULLET CCTV`;
-    root.position.set(x, mountHeight, z);
-    g.add(root);
-    const polymer = mat(0xe9eef1, 0.08, 0.36),
-      white = mat(0xf5f8fa, 0.05, 0.26);
-    const trim = mat(0xaab7c1, 0.57, 0.32),
-      jointMat = mat(0xcbd3d9, 0.42, 0.31);
-    const black = mat(0x0a1018, 0.42, 0.26),
-      rubber = mat(0x1e252d, 0.15, 0.77);
-    const infraredMaterial = new THREE.MeshBasicMaterial({
-      color: 0xa1e4ff,
-      toneMapped: false,
-      transparent: true,
-      opacity: 0.94,
-      depthTest: true,
-      depthWrite: true,
-    });
-    const lampHaloMaterial = new THREE.MeshBasicMaterial({
-      color: 0x64cfff,
-      toneMapped: false,
-      transparent: true,
-      opacity: 0.24,
-      depthTest: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const statusMaterial = new THREE.MeshBasicMaterial({
-      color: 0x55edac,
-      toneMapped: false,
-      depthTest: true,
-      depthWrite: true,
-    });
-    // The circular base faces into the room and stays mechanically attached to a wall.
-    // Mount face names refer to the direction of the accessible side of that wall.
-    const mountNormals = { back: [0, 1], front: [0, -1], left: [1, 0], right: [-1, 0] };
-    const normal = mountNormals[mountFace] || mountNormals.back;
-    const bracket = new THREE.Group();
-    bracket.rotation.y = Math.atan2(normal[0], normal[1]);
-    root.add(bracket);
-    function axialCylinder(parent, rFront, rBack, length, cx, cy, cz, material, segs = 36) {
-      const mesh = new THREE.Mesh(
-        new THREE.CylinderGeometry(rFront, rBack, length, segs),
-        material
-      );
-      mesh.rotation.x = Math.PI / 2;
-      mesh.position.set(cx, cy, cz);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      parent.add(mesh);
-      return mesh;
-    }
-    function mountBar(parent, a, b, r, material) {
-      const v1 = new THREE.Vector3(...a),
-        v2 = new THREE.Vector3(...b),
-        diff = v2.clone().sub(v1);
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, diff.length(), 12), material);
-      mesh.position.copy(v1.add(v2).multiplyScalar(0.5));
-      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
-      mesh.castShadow = true;
-      parent.add(mesh);
-      return mesh;
-    }
-    // Round wall plate, recessed base, visible fixing screws and articulated elbow.
-    axialCylinder(bracket, 0.173, 0.173, 0.068, 0, 0, 0.027, polymer);
-    axialCylinder(bracket, 0.153, 0.153, 0.018, 0, 0, 0.073, trim);
-    axialCylinder(bracket, 0.123, 0.123, 0.038, 0, 0, 0.104, white);
-    for (let i = 0; i < 4; i++) {
-      const a = (i * Math.PI) / 2 + Math.PI / 4;
-      const bolt = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), trim);
-      bolt.position.set(Math.cos(a) * 0.14, Math.sin(a) * 0.14, 0.091);
-      bracket.add(bolt);
-    }
-    const a = [0, -0.025, 0.115],
-      b = [0, -0.22, 0.37],
-      c = [0, -0.22, 0.5];
-    mountBar(bracket, a, b, 0.055, polymer);
-    mountBar(bracket, b, c, 0.062, jointMat);
-    const joint = new THREE.Mesh(new THREE.SphereGeometry(0.1, 20, 14), white);
-    joint.position.set(...b);
-    bracket.add(joint);
-    axialCylinder(bracket, 0.089, 0.089, 0.075, 0, -0.22, 0.5, trim);
-    // Aim the entire body toward its assigned surveillance target; +Z is camera front.
-    const direction = new THREE.Vector3(
-      tx - x,
-      (g.userData.floorKey ? 1.45 : 1.2) - mountHeight,
-      tz - z
-    ).normalize();
-    const localDirection = direction.clone().applyQuaternion(bracket.quaternion.clone().invert());
-    const head = new THREE.Group();
-    head.position.set(0, -0.22, 0.5);
-    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), localDirection);
-    bracket.add(head);
-    // Offset the barrel forward of the pivot like an outdoor bullet camera.
-    const barrel = new THREE.Group();
-    barrel.position.z = 0.17;
-    head.add(barrel);
-    axialCylinder(barrel, 0.192, 0.199, 0.81, 0, 0, -0.025, white, 40);
-    const tail = new THREE.Mesh(
-      new THREE.SphereGeometry(0.189, 30, 18, 0, Math.PI * 2, 0, Math.PI * 0.6),
-      polymer
-    );
-    tail.rotation.x = -Math.PI / 2;
-    tail.position.z = -0.42;
-    barrel.add(tail);
-    // Dark body seams, tiny service screws and a recessed mounting collar.
-    axialCylinder(barrel, 0.202, 0.202, 0.019, 0, 0, -0.355, trim);
-    axialCylinder(barrel, 0.211, 0.211, 0.045, 0, 0, 0.384, black);
-    for (const side of [-1, 1]) {
-      const screw = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), trim);
-      screw.position.set(side * 0.172, -0.074, 0.12);
-      barrel.add(screw);
-    }
-    // Metallic curved rain/sun visor, extended past the front glass.
-    // An actual curved mesh (not a slab) follows the upper half of the cylindrical body.
-    const vertices = [],
-      indices = [];
-    const n = 36;
-    for (let i = 0; i <= n; i++) {
-      const th = (i / n) * Math.PI;
-      const px = Math.cos(th) * 0.231,
-        py = Math.sin(th) * 0.231;
-      vertices.push(px, py, -0.437, px, py, 0.535);
-      if (i < n) {
-        const k = i * 2;
-        indices.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-      }
-    }
-    const hoodGeo = new THREE.BufferGeometry();
-    hoodGeo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    hoodGeo.setIndex(indices);
-    hoodGeo.computeVertexNormals();
-    const hood = new THREE.Mesh(
-      hoodGeo,
-      new THREE.MeshStandardMaterial({
-        color: 0xf0f3f5,
-        metalness: 0.18,
-        roughness: 0.35,
-        side: THREE.DoubleSide,
-      })
-    );
-    hood.castShadow = true;
-    barrel.add(hood);
-    for (const edgeZ of [-0.437, 0.535]) {
-      const arc = [];
-      for (let i = 0; i <= n; i++) {
-        const th = (i / n) * Math.PI;
-        arc.push(new THREE.Vector3(0.231 * Math.cos(th), 0.231 * Math.sin(th), edgeZ));
-      }
-      const lineMesh = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(arc),
-        new THREE.LineBasicMaterial({ color: 0xa3b3be, depthTest: true })
-      );
-      barrel.add(lineMesh);
-    }
-    // Front fascia: rubber rim, IR diode pockets, optical lens and glossy glass center.
-    axialCylinder(barrel, 0.201, 0.201, 0.027, 0, 0, 0.405, rubber, 40);
-    const darkFace = new THREE.Mesh(new THREE.CircleGeometry(0.182, 48), black);
-    darkFace.position.z = 0.426;
-    barrel.add(darkFace);
-    const outerRim = new THREE.Mesh(new THREE.TorusGeometry(0.181, 0.013, 7, 48), trim);
-    outerRim.position.z = 0.435;
-    barrel.add(outerRim);
-    const diodeRing = new THREE.Mesh(new THREE.TorusGeometry(0.143, 0.008, 7, 48), rubber);
-    diodeRing.position.z = 0.439;
-    barrel.add(diodeRing);
-    const irLeds = [];
-    const lampGeometry = new THREE.SphereGeometry(0.014, 12, 8);
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const lx = Math.cos(a) * 0.143,
-        ly = Math.sin(a) * 0.143;
-      const hole = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), rubber);
-      hole.position.set(lx, ly, 0.446);
-      barrel.add(hole);
-      const led = new THREE.Mesh(lampGeometry, infraredMaterial);
-      led.position.set(lx, ly, 0.463);
-      barrel.add(led);
-      irLeds.push(led);
-    }
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.144, 0.022, 4, 48), lampHaloMaterial);
-    halo.position.z = 0.449;
-    barrel.add(halo);
-    axialCylinder(barrel, 0.086, 0.087, 0.029, 0, 0, 0.445, trim, 36);
-    const lensOuter = new THREE.Mesh(new THREE.CircleGeometry(0.081, 40), rubber);
-    lensOuter.position.z = 0.466;
-    barrel.add(lensOuter);
-    const iris = new THREE.Mesh(
-      new THREE.CircleGeometry(0.063, 40),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x101e30,
-        metalness: 0.12,
-        roughness: 0.12,
-        clearcoat: 1,
-        clearcoatRoughness: 0.09,
-        side: THREE.DoubleSide,
-      })
-    );
-    iris.position.z = 0.477;
-    barrel.add(iris);
-    const lensInner = new THREE.Mesh(
-      new THREE.CircleGeometry(0.036, 32),
-      new THREE.MeshBasicMaterial({ color: 0x1e4863, depthTest: true })
-    );
-    lensInner.position.z = 0.479;
-    barrel.add(lensInner);
-    const pupil = new THREE.Mesh(
-      new THREE.CircleGeometry(0.015, 24),
-      new THREE.MeshBasicMaterial({ color: 0x06121e })
-    );
-    pupil.position.z = 0.482;
-    barrel.add(pupil);
-    const glint = new THREE.Mesh(
-      new THREE.CircleGeometry(0.012, 16),
-      new THREE.MeshBasicMaterial({
-        color: 0xb8e4f9,
-        transparent: true,
-        opacity: 0.8,
-        depthTest: true,
-        depthWrite: false,
-      })
-    );
-    glint.position.set(-0.017, 0.019, 0.484);
-    barrel.add(glint);
-    // Small green running LED next to the lower edge of the front bezel.
-    const statusSocket = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), rubber);
-    statusSocket.position.set(0.145, -0.1, 0.444);
-    barrel.add(statusSocket);
-    const statusLed = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 8), statusMaterial);
-    statusLed.position.set(0.145, -0.1, 0.458);
-    barrel.add(statusLed);
-    // The cable leaves the barrel and enters the bracket (never a free-floating wire).
-    pipe(
-      bracket,
-      [
-        [0.075, -0.24, 0.49],
-        [0.14, -0.28, 0.39],
-        [0.12, -0.17, 0.19],
-      ],
-      0.011,
-      0x43535c,
-      12
-    );
-    const floor = g.userData.floorKey || null;
-    const facilityZone = floor ? 'f' + floor[0] : g === regionGroups.power ? 'power' : 'cooling';
-    const facilityName = floor
-      ? `본관 ${floor}`
-      : facilityZone === 'power'
-        ? '전력 설비동'
-        : '냉각 설비동';
-    register(root, id, {
-      name: `${facilityName} CCTV`,
-      zone: facilityZone,
-      type: 'CCTV CAMERA',
-      location: `${facilityName} · ${location}`,
-      temp: 30.1,
-      power: 0.08,
-      capacity: 28,
-      summary: `${location}의 벽면에 설치된 불릿형 보안 CCTV. 렌즈 주변 IR LED와 작동 LED가 점등됩니다.`,
-    });
-    registerFx(id, { kind: 'cctv', irLeds, halo, statusLed, phase: Number(id.slice(-2)) * 0.75 });
-    return root;
-  }
-  function securityGate(g, x, z, id) {
-    const root = new THREE.Group();
-    root.position.set(x, 0.39, z);
-    g.add(root);
-    for (const side of [-1, 1]) {
-      box(root, 0.38, 1.26, 1.45, side * 0.64, 0.63, 0, M.brushed, { rounded: true });
-      box(root, 0.2, 0.12, 0.29, side * 0.62, 1.34, 0.5, M.black);
-      glowStrip(root, 0.12, 0.04, 0.2, side * 0.62, 1.35, 0.55, 0x57e2bb);
-    }
-    box(root, 1.07, 0.02, 0.58, 0, 0.96, -0.2, glazing, { cast: false });
-    box(root, 0.24, 0.19, 0.14, 0, 1.15, 0, M.screen);
-    register(root, id, {
-      name: `출입 검색 게이트 ${id}`,
-      zone: 'f1',
-      type: 'SECURITY ACCESS',
-      location: '본관 · 1F 보안 출입 통로',
-      temp: 23.2,
-      power: 0.25,
-      capacity: 97,
-      summary: '비인가 접근을 제한하는 출입 인증 및 맨트랩 전 단계의 통제 설비.',
-    });
-    const gateLeds = [
-      fxLed(root, 0.13, 0.04, 0.02, -0.62, 1.35, 0.56, 0x59e2bb),
-      fxLed(root, 0.13, 0.04, 0.02, 0.62, 1.35, 0.56, 0x59e2bb),
-    ];
-    const warningPanel = fxPlane(root, 1.18, 1.1, 0, 1.15, -0.18, 0xff6270, 0.0);
-    warningPanel.visible = false;
-    registerFx(id, { kind: 'security', gateLeds, warningPanel });
-  }
-  function shelf(g, x, z, id) {
-    const root = new THREE.Group();
-    root.position.set(x, 0.39, z);
-    g.add(root);
-    for (const sx of [-1, 1])
-      for (const sz of [-1, 1]) box(root, 0.08, 2.1, 0.1, sx * 1.02, 1.05, sz * 0.41, M.edge);
-    for (let j = 0; j < 4; j++) {
-      box(root, 2.2, 0.09, 0.95, 0, 0.25 + j * 0.55, 0, M.brushed);
-      for (let k = 0; k < 3; k++)
-        box(root, 0.47, 0.28, 0.6, -0.67 + k * 0.65, 0.45 + j * 0.55, 0, j % 2 ? M.cabinet : beige);
-    }
-    textPlate(root, id, 0, 2.2, 0.41, 1.1, 0.19);
-    register(root, id, {
-      name: `장비 예비품 랙 ${id}`,
-      zone: 'f1',
-      type: 'SPARE PARTS',
-      location: '본관 · 1F 예비품 보관실',
-      temp: 22.9,
-      power: 0.1,
-      capacity: 58,
-      summary: '교체 모듈과 장비 부품을 식별 보관하는 예비품 랙.',
-    });
-  }
   function storageRack(g, x, z, id) {
     const root = new THREE.Group();
     root.position.set(x, 0.4, z);
@@ -2121,16 +1754,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         );
     }
     textPlate(root, id, 0, 2.28, 0.684, 0.95, 0.18);
-    register(root, id, {
-      name: `스토리지 랙 ${id}`,
-      zone: 'general',
-      type: 'STORAGE RACK',
-      location: '본관 · 2F 스토리지 존',
-      temp: 22.2,
-      power: 2.6,
-      capacity: 58,
-      summary: '백업 및 서비스 데이터를 보관하는 스토리지 장비의 랙.',
-    });
+    register(root, id);
   }
   function raisedAisle(g, x, z, w, d, color = 0x64c4e5) {
     box(g, w, 0.025, d, x, 0.455, z, mat(0x235269, 0.1, 0.52), { cast: false });
@@ -2194,12 +1818,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     partitionSegment,
     box,
     M,
-    station,
-    securityGate,
     makeMainEntrance,
-    shelf,
     networkCabinet,
-    upsCabinet,
     shortText,
     cableTray,
   });
@@ -2230,7 +1850,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     rack,
     crac,
     cdu,
-    pipe,
     coolingCircuit,
     flange,
     box,
@@ -2241,46 +1860,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     shortText,
   });
 
-  // V34: one CCTV per main-building floor, consistently mounted at the LEFT INSIDE CORNER.
-  // The left (-X) wall stays visible in single-floor detail views; the front/right walls do not.
-  // Use the rear-left interior wall, slightly clear of the back wall to avoid monitor walls,
-  // network cabinets, storage racks, GPU racks and the main circulation aisles.
-  // The back of the wall plate intersects the wall deliberately; the camera projects inward.
-  // Schema: ID, wall-contact X/Z, target X/Z, purpose, exposed mounting face, mount height.
-  const cctvLayouts = {
-    '1F': [
-      [
-        'CCTV-1F-01',
-        -11.71,
-        -8.05,
-        -6.7,
-        4.2,
-        '왼쪽 후면 내부 모서리 · 로비·보안 구역',
-        'left',
-        3.06,
-      ],
-    ],
-    '2F': [
-      ['CCTV-2F-01', -11.71, -8.05, -5.6, -1.8, '왼쪽 후면 내부 모서리 · 서버홀 A', 'left', 3.06],
-    ],
-    '3F': [
-      [
-        'CCTV-3F-01',
-        -11.71,
-        -8.05,
-        -6.3,
-        -1.65,
-        '왼쪽 후면 내부 모서리 · 공랭 GPU 구역',
-        'left',
-        3.06,
-      ],
-    ],
-    '4F': [['CCTV-4F-01', -11.71, -8.05, -6.4, -2.2, '왼쪽 후면 내부 모서리 · NOC', 'left', 3.06]],
-  };
-  for (const [floor, cameras] of Object.entries(cctvLayouts)) {
-    for (const [id, x, z, targetX, targetZ, location, mountFace, mountHeight] of cameras)
-      installCCTV(floorGroups[floor], id, x, z, targetX, targetZ, location, mountFace, mountHeight);
-  }
   // Floor-by-floor vertical access shaft: roofless cutaway of shared riser.
   for (const key of floorList) {
     const fg = floorGroups[key];
@@ -2328,12 +1907,10 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     upsCabinet,
     box,
     M,
-    cylinder,
     register,
     chiller,
     pump,
     pipe,
-    installCCTV,
   });
 
   buildFloor4({
@@ -2346,8 +1923,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     portal,
     box,
     M,
-    securityGate,
-    networkCabinet,
     floorDecal,
     shortText,
     mat,
@@ -2379,18 +1954,14 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   box(generator, 3.0, 1.4, 1.45, 0, 0.73, 0, mat(0x718e88, 0.52, 0.45), { rounded: true });
   for (let i = 0; i < 13; i++)
     box(generator, 0.03, 0.75, 0.018, -1.18 + i * 0.19, 0.74, 0.74, M.dark, { cast: false });
-  const exhaust = cylinder(generator, 0.24, 1.1, 1.0, 1.78, -0.3, M.brushed);
+  cylinder(generator, 0.24, 1.1, 1.0, 1.78, -0.3, M.brushed);
   textPlate(generator, 'GEN 01', 0, 0.35, 0.75, 1.2, 0.2);
-  register(generator, 'GEN-01', {
-    zone: 'power',
-    type: 'BACKUP GENERATOR',
-    name: '비상 발전기 GEN-01',
-    location: '전력 설비동 · 외부 발전 구역',
-    temp: 31.0,
-    power: 0,
-    capacity: 100,
-    summary: '상용전원 장애 시 사용되는 비상 전력 공급 장치. 현재 대기 상태.',
-  });
+  register(generator, 'GEN-01');
+
+  if (registry.size !== catalogById.size) {
+    const missing = [...catalogById.keys()].filter(id => !registry.has(id));
+    throw new Error(`장비 모델 누락: ${missing.join(', ')}`);
+  }
 
   function resources(object) {
     const result = new Set();
@@ -2444,25 +2015,26 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   const utilityNetwork = new THREE.Group();
   utilityNetwork.name = '전력·냉각 통합 공급계통';
   scene.add(utilityNetwork);
-  const powerFlow = new THREE.Group();
-  powerFlow.name = '전력 흐름 입자';
-  scene.add(powerFlow);
-  const coolingFlow = new THREE.Group();
-  coolingFlow.name = '냉각 흐름 입자';
-  scene.add(coolingFlow);
   const coolantFlows = [];
   const utilityRouteMeshes = [];
   const utilityTelescopes = [];
   const utilityCouplings = [];
   const utilityFixtures = [];
-  const utilityBeadMaterial = {};
   const FEED_CONFIG = {
     pa: { kind: 'power', name: '전력 A', x: -12.68, z: -8.06, color: 0xffd35d, ring: 0xffdf86 },
     pb: { kind: 'power', name: '전력 B', x: -13.08, z: -8.54, color: 0xd9a72b, ring: 0xf2c95d },
     cs: { kind: 'coolant', name: '냉수 공급', x: 12.7, z: -8.06, color: 0x78dfff, ring: 0xb2f1ff },
     cr: { kind: 'coolant', name: '냉수 회수', x: 13.1, z: -8.54, color: 0x369ecb, ring: 0x74c7ec },
   };
-  function utilityPath(parent, points, feed, floorKey = null, radius = 0.062, showFlow = true) {
+  function utilityPath(
+    parent,
+    points,
+    feed,
+    floorKey = null,
+    radius = 0.062,
+    showFlow = true,
+    assetId = null
+  ) {
     const config = FEED_CONFIG[feed];
     const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
     const segCount = Math.max(16, Math.min(94, points.length * 12));
@@ -2481,10 +2053,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     tube.receiveShadow = false;
     tube.userData.utility = true;
     parent.add(tube);
-    utilityRouteMeshes.push({ mesh: tube, feed, floor: floorKey, base: config.color });
+    utilityRouteMeshes.push({ mesh: tube, feed, floor: floorKey, base: config.color, assetId });
     if (showFlow) {
       const dots = [];
-      const group = config.kind === 'power' ? powerFlow : coolingFlow;
       // Particles live with the conduit so separated floors do not leave their animated flow behind.
       const dotParent = new THREE.Group();
       parent.add(dotParent);
@@ -2499,9 +2070,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       (config.kind === 'power' ? flows : coolantFlows).push({
         curve,
         beads: dots,
-        group,
         feed,
         floor: floorKey,
+        assetId,
         dotParent,
       });
     }
@@ -2584,61 +2155,82 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     utilityRouteMeshes.push({ mesh: rod, feed, floor: null, base: spec.color });
     return rod;
   }
-  // Annex-to-building feeders are ground-referenced. Existing UPS/chillers retain their placement.
-  utilityPath(
-    utilityNetwork,
-    [
-      [-20.75, 2.76, -3.45],
-      [-20.75, 2.76, -7.85],
-      [-15.4, 2.9, -8.06],
-      [-12.68, 3.02, -8.06],
-    ],
-    'pa',
-    null,
-    0.084
-  );
-  utilityPath(
-    utilityNetwork,
-    [
-      [-18.2, 2.76, 0.25],
-      [-17.9, 2.76, -7.25],
-      [-15.7, 2.95, -8.54],
-      [-13.08, 3.02, -8.54],
-    ],
-    'pb',
-    null,
-    0.084
-  );
-  utilityPath(
-    utilityNetwork,
-    [
-      [16.24, 2.8, -5.44],
-      [16.24, 2.8, -7.56],
-      [14.1, 3.02, -8.06],
-      [12.7, 3.02, -8.06],
-    ],
-    'cs',
-    null,
-    0.117
-  );
-  utilityPath(
-    utilityNetwork,
-    [
-      [20.2, 2.7, 0.23],
-      [20.65, 2.73, -7.0],
-      [16.0, 2.96, -8.54],
-      [13.1, 3.02, -8.54],
-    ],
-    'cr',
-    null,
-    0.117
-  );
+  function equipmentPosition(id) {
+    const { root, markerLocal = [0, 0, 0] } = registry.get(id);
+    return [root.position.x + markerLocal[0], root.position.z + markerLocal[2]];
+  }
+  function annexLink(from, to, feed, height, radius, showFlow = true) {
+    const [x1, z1] = equipmentPosition(from);
+    const [x2, z2] = equipmentPosition(to);
+    utilityPath(
+      utilityNetwork,
+      [
+        [x1, height, z1],
+        [x2, height, z2],
+      ],
+      feed,
+      null,
+      radius,
+      showFlow,
+      from
+    );
+  }
+  // Simulated one-line topology. The generator is an alternate source via the ATS.
+  annexLink('GEN-01', 'ATS-01', 'pa', 2.68, 0.046, false);
+  annexLink('ATS-01', 'SWGR-01', 'pa', 2.68, 0.052);
+  annexLink('SWGR-01', 'UPS-01', 'pa', 2.74, 0.052);
+  annexLink('SWGR-01', 'UPS-02', 'pb', 2.74, 0.052);
+  annexLink('BAT-01', 'UPS-01', 'pa', 2.68, 0.04, false);
+  for (const [feed, ups, corridorZ] of [
+    ['pa', 'UPS-01', -7.77],
+    ['pb', 'UPS-02', -8.48],
+  ]) {
+    const [x, z] = equipmentPosition(ups);
+    const riser = FEED_CONFIG[feed];
+    utilityPath(
+      utilityNetwork,
+      [
+        [x, 2.71, z - 0.15],
+        [x, 2.82, corridorZ],
+        [riser.x + -1.15, 3.02, riser.z],
+        [riser.x, 3.02, riser.z],
+      ],
+      feed,
+      null,
+      0.084
+    );
+  }
+
+  for (const [chiller, height] of [
+    ['CH-01', 2.68],
+    ['CH-02', 2.88],
+  ]) {
+    annexLink(chiller, 'PUMP-01', 'cs', height, 0.077, chiller === 'CH-01');
+    annexLink('HEX-01', chiller, 'cr', height - 0.19, 0.077, chiller === 'CH-01');
+  }
+  for (const [feed, terminal, bendX] of [
+    ['cs', 'PUMP-01', 15.2],
+    ['cr', 'HEX-01', 21.0],
+  ]) {
+    const [x, z] = equipmentPosition(terminal);
+    const riser = FEED_CONFIG[feed];
+    const points = [
+      [x, 1.33, z],
+      [bendX, 2.77, z - 0.9],
+      [bendX, 2.98, riser.z],
+      [riser.x, 3.02, riser.z],
+    ];
+    utilityPath(utilityNetwork, feed === 'cr' ? points.reverse() : points, feed, null, 0.117);
+  }
   // Four independently animated floor sections; feed-through collars move with their floor.
   const floorUtilityLocalY = 3.02;
   for (const key of floorList) {
-    const f = floorGroups[key],
-      first = Number(key[0]);
-    for (const feed of Object.keys(FEED_CONFIG)) {
+    const f = floorGroups[key];
+    const devices = [...registry.values()].filter(asset => asset.floor === key);
+    // Cooling pipes pass through 1F and terminate at the existing 2F/3F cooling equipment.
+    const coolingDevices = devices.filter(asset => coolingTypes.has(asset.type));
+    const floorFeeds = key === '4F' ? ['pa', 'pb'] : Object.keys(FEED_CONFIG);
+    for (const feed of floorFeeds) {
       const s = FEED_CONFIG[feed];
       const pier = new THREE.Group();
       pier.name = `${key} ${s.name} 인입 피팅`;
@@ -2657,36 +2249,53 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         pier.add(valve);
       }
     }
-    // In-wall distribution remains local to the correct storey during explode animation.
+    // Floor-local line drops follow the actual installed models during floor separation.
     const powH = 3.07;
-    for (const feed of ['pa', 'pb']) {
-      const s = FEED_CONFIG[feed],
-        offset = feed === 'pa' ? 0 : 0.29;
-      const rear = -8.02 - offset;
+    for (const [feed, offset] of [
+      ['pa', -0.12],
+      ['pb', 0.12],
+    ]) {
+      const spec = FEED_CONFIG[feed];
+      const rear = spec.z + 0.18;
+      const rightmost = Math.max(...devices.map(asset => equipmentPosition(asset.id)[0]));
       utilityPath(
         f,
         [
-          [s.x, 3.02, s.z],
+          [spec.x, floorUtilityLocalY, spec.z],
           [-11.3, powH, rear],
-          [-10.78, powH, rear],
-          [10.65, powH, rear],
+          [rightmost + 0.65, powH, rear],
         ],
         feed,
         key,
         0.055,
         false
       );
-      // Metallic brackets every few meters and distinct A/B labels by the riser.
-      for (let x = -9.3; x <= 9.2; x += 3.6) {
-        const support = box(f, 0.11, 0.14, 0.26, x, powH + 0.09, rear, M.brushed, { cast: false });
-        utilityFixtures.push({ object: support, feed });
+      for (const asset of devices) {
+        const [x, z] = equipmentPosition(asset.id);
+        const outlet = asset.markerLocal ? z + 0.28 : z - 0.42;
+        const top = asset.markerLocal ? 2.91 : asset.type.endsWith('CONSOLE') ? 2.15 : 2.59;
+        const dropX = x + offset;
+        utilityPath(
+          f,
+          [
+            [dropX, powH, rear],
+            [dropX, powH, outlet],
+            [dropX, top, outlet],
+          ],
+          feed,
+          key,
+          0.031,
+          true,
+          asset.id
+        );
+        utilityBracket(f, dropX, top, outlet, feed);
       }
       const badge = textPlate(
         f,
-        `${key}  ${feed === 'pa' ? 'PWR A' : 'PWR B'}`,
+        `${key}  ${spec.name}`,
         -11.37,
         2.76,
-        s.z + 0.2,
+        spec.z + 0.2,
         1.6,
         0.2,
         '#c0eafa',
@@ -2695,284 +2304,37 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       badge.rotation.y = 0.18;
       utilityFixtures.push({ object: badge, feed });
     }
-    // The server/GPU floors receive an A/B horizontal distribution tray above each rack row.
-    if (key === '2F' || key === '3F') {
-      const rows = key === '2F' ? [-4.2, 4.12] : [-4.15, 4.15];
-      const xGroups =
-        key === '2F'
-          ? [
-              [-10.05, -7.56, -5.07, -2.58],
-              [2.6, 4.85, 7.1, 9.35],
-            ]
-          : [
-              [-9.25, -6.75, -4.25],
-              [3.65, 6.0],
-            ];
-      for (const feed of ['pa', 'pb']) {
-        const adj = feed === 'pa' ? -0.1 : 0.11,
-          deckZ = feed === 'pa' ? -8.02 : -8.31;
-        for (const [i, xs] of xGroups.entries())
-          for (const z of rows) {
-            // Separate hall A/B power spines, not a diagonal wire passing through racks.
-            const atX = i === 0 ? -10.75 : 10.54;
-            utilityPath(
-              f,
-              [
-                [atX, powH, deckZ],
-                [atX, 3.14, z - 0.54 + adj],
-                [xs[0] - 0.14, 3.14, z - 0.54 + adj],
-                [xs[xs.length - 1] + 0.16, 3.14, z - 0.54 + adj],
-              ],
-              feed,
-              key,
-              0.046,
-              true
-            );
-            for (const x of xs) {
-              utilityPath(
-                f,
-                [
-                  [x + 0.42, 3.14, z - 0.54 + adj],
-                  [x + 0.42, 2.6, z - 0.54 + adj],
-                  [x + 0.42, 2.52, z - 0.58],
-                ],
-                feed,
-                key,
-                0.025,
-                false
-              );
-              utilityBracket(f, x + 0.42, 2.52, z - 0.58, feed, 'z');
-            }
-          }
-      }
-      // 3F cooling distribution to the CDU cabinet is handled below.
-    } else if (key === '1F') {
-      for (const [feed, z] of [
-        ['pa', -5.85],
-        ['pb', -2.72],
-      ]) {
-        const nearZ = feed === 'pa' ? -8.02 : -8.31;
-        utilityPath(
-          f,
-          [
-            [-10.85, 3.07, nearZ],
-            [-10.92, 3.07, z - 0.62],
-            [-2.05, 3.07, z - 0.62],
-          ],
-          feed,
-          key,
-          0.045,
-          true
-        );
-        for (const x of [-9.5, -7.1, -4.7, -2.3])
-          utilityPath(
-            f,
-            [
-              [x, 3.07, z - 0.62],
-              [x, 2.55, z - 0.62],
-            ],
-            feed,
-            key,
-            0.027,
-            false
-          );
-      }
-      // 1F maintained PDU at the right-hand service room.
-      utilityPath(
-        f,
-        [
-          [10.65, 3.07, -8.02],
-          [10.67, 3.07, -5.82],
-          [9.55, 2.78, -5.82],
-        ],
-        'pa',
-        key,
-        0.045,
-        true
-      );
-    } else if (key === '4F') {
-      // Compact feeds for NOC/SOC display walls and operator desks.
-      for (const [feed, offset] of [
-        ['pa', -0.17],
-        ['pb', 0.17],
-      ]) {
-        utilityPath(
-          f,
-          [
-            [-10.78, 3.08, -8.02],
-            [-10.9, 3.1, -5.9 + offset],
-            [-8.25, 3.1, -5.9 + offset],
-            [-4.7, 3.1, -5.9 + offset],
-          ],
-          feed,
-          key,
-          0.041,
-          true
-        );
-        utilityPath(
-          f,
-          [
-            [10.65, 3.08, -8.31],
-            [10.8, 3.1, -5.8 + offset],
-            [8.1, 3.1, -5.8 + offset],
-            [4.1, 3.1, -5.8 + offset],
-          ],
-          feed,
-          key,
-          0.041,
-          true
-        );
-        for (const x of [-8.25, -4.7, 4.1, 8.1])
-          utilityPath(
-            f,
-            [
-              [x, 3.1, -5.8 + offset],
-              [x, 2.4, -5.8 + offset],
-            ],
-            feed,
-            key,
-            0.022,
-            false
-          );
-      }
-    }
-    // Cooling supply and return remain distinct, with floor-specific equipment endpoints.
+
     const coolY = 3.21;
-    for (const feed of ['cs', 'cr']) {
-      const s = FEED_CONFIG[feed],
-        delta = feed === 'cs' ? -0.11 : 0.18;
-      utilityPath(
-        f,
-        [
-          [s.x, 3.02, s.z],
-          [11.25, coolY, s.z],
-          [11.25 + delta, coolY, -7.7],
-        ],
-        feed,
-        key,
-        0.077,
-        true
-      );
-      if (key === '2F') {
-        // 2F: independent chilled-water pairs to CRAC-01 and CRAC-02.
-        for (const x of [-10.52, 10.54]) {
-          const wallX = x < 0 ? -11.23 : 11.1 + delta;
-          utilityPath(
-            f,
-            [
-              [11.25 + delta, coolY, -7.7],
-              [wallX, coolY, -7.7],
-              [wallX, coolY, -0.35],
-              [x, coolY, -0.35],
-              [x, 2.7, -0.35],
-            ],
-            feed,
-            key,
-            0.066,
-            true
-          );
-          utilityBracket(f, x, 2.7, -0.35, feed, 'y');
-        }
-      } else if (key === '3F') {
-        // 3F: matched supply/return to the two real CDU cabinets.
-        for (const z of [-4.1, 4.18]) {
-          const edge = feed === 'cs' ? 10.72 : 11.2;
-          utilityPath(
-            f,
-            [
-              [11.25 + delta, coolY, -7.7],
-              [edge, coolY, z - 0.64],
-              [edge, 2.77, z - 0.64],
-              [9.62, 2.74, z - 0.64],
-            ],
-            feed,
-            key,
-            0.066,
-            true
-          );
-          utilityBracket(f, 9.62, 2.74, z - 0.64, feed, 'z');
-        }
-      } else if (key === '1F') {
-        // 1F: cooling endpoints serve the MDF support and maintenance rooms.
-        utilityPath(
-          f,
-          [
-            [11.25 + delta, coolY, -7.7],
-            [9.5, coolY, -8.25],
-            [7.15, 2.88, -8.25],
-          ],
-          feed,
-          key,
-          0.057,
-          true
-        );
-        utilityPath(
-          f,
-          [
-            [11.25 + delta, coolY, -7.7],
-            [-10.55, coolY, -8.25],
-            [-10.55, 2.88, -6.8],
-          ],
-          feed,
-          key,
-          0.057,
-          true
-        );
-      } else if (key === '4F') {
-        // 4F: two side-wall terminal coils for the NOC and SOC; avoid monitor walls.
-        utilityPath(
-          f,
-          [
-            [11.25 + delta, coolY, -7.7],
-            [10.85, coolY, 0.65],
-            [10.78, 2.76, 1.64],
-          ],
-          feed,
-          key,
-          0.055,
-          true
-        );
-        utilityPath(
-          f,
-          [
-            [11.25 + delta, coolY, -7.7],
-            [-11.12, coolY, -7.75],
-            [-11.08, 2.76, 1.62],
-          ],
-          feed,
-          key,
-          0.055,
-          true
-        );
-      }
-    }
-    // In-room cooling terminals are represented by compact grilles, not full new equipment assets.
-    if (key === '1F' || key === '4F') {
-      const terminalPositions =
-        key === '1F'
-          ? [
-              [7.15, -8.35],
-              [-10.55, -6.8],
-            ]
-          : [
-              [10.82, 1.65],
-              [-11.1, 1.65],
-            ];
-      for (const [x, z] of terminalPositions) {
-        const terminal = new THREE.Group();
-        terminal.name = `${key} 냉각 단말`;
-        f.add(terminal);
-        utilityFixtures.push({ object: terminal, feed: 'cs' });
-        box(terminal, 0.72, 0.43, 0.37, x, 2.75, z, M.brushed, { cast: false });
-        for (let j = 0; j < 5; j++)
-          box(terminal, 0.6, 0.02, 0.03, x, 2.61 + j * 0.068, z + 0.19, M.cool, { cast: false });
+    for (const [feed, offset] of [
+      ['cs', -0.17],
+      ['cr', 0.17],
+    ]) {
+      const spec = FEED_CONFIG[feed];
+      const rear = spec.z + 0.27;
+      for (const asset of coolingDevices) {
+        const [x, z] = equipmentPosition(asset.id);
+        const isCdu = asset.type === 'COOLANT DISTRIBUTION UNIT';
+        const endX = x + (isCdu ? Math.sign(offset) * 0.38 : offset);
+        const endZ = z - (isCdu ? 1.25 : 0.42);
+        const endY = isCdu ? 3.08 : 2.66;
+        const wallX = x < 0 ? -11.2 + offset : 10.75 + offset;
+        const points = [
+          [spec.x, floorUtilityLocalY, spec.z],
+          [11.25, coolY, rear],
+          [wallX, coolY, rear],
+          [wallX, coolY, endZ],
+          [endX, endY, endZ],
+        ];
+        utilityPath(f, feed === 'cr' ? points.reverse() : points, feed, key, 0.066, true, asset.id);
+        utilityBracket(f, endX, endY, endZ, feed, 'z');
       }
     }
   }
   // Extend four independent trunks from the actual per-floor attachment points.
   for (let i = 0; i < floorList.length - 1; i++) {
-    for (const feed of ['pa', 'pb', 'cs', 'cr'])
-      utilityVertical(floorList[i], floorList[i + 1], feed);
+    const feeds = floorList[i + 1] === '4F' ? ['pa', 'pb'] : Object.keys(FEED_CONFIG);
+    for (const feed of feeds) utilityVertical(floorList[i], floorList[i + 1], feed);
   }
   // V38: a selected floor is viewed without its lower storeys. Keep one physical
   // ground-to-selected-floor feeder per circuit so the utility line never looks broken.
@@ -3026,9 +2388,16 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   function updateUtilityRisers(t) {
     const powerMode = utilityEnabled.power,
       coolMode = utilityEnabled.coolant;
-    const faultPowerA = activeIncidents.has('ups');
-    const faultCool = activeIncidents.has('chiller');
-    const faultCdu = activeIncidents.has('cdu');
+    const failed = id => getAssetStatus(registry.get(id)) === '장애';
+    const powerInputDown = failed('ATS-01') || failed('SWGR-01');
+    const coolantDegraded = failed('CH-01') || failed('PUMP-01') || failed('HEX-01');
+    const feedFault = {
+      pa: powerInputDown || failed('UPS-01'),
+      pb: powerInputDown || failed('UPS-02'),
+      cs: coolantDegraded,
+      cr: coolantDegraded,
+    };
+    const routeFailed = route => feedFault[route.feed] || (route.assetId && failed(route.assetId));
     for (const section of utilityTelescopes) {
       const a = floorGroups[section.floorBelow].position.y + floorUtilityLocalY;
       const b = floorGroups[section.floorAbove].position.y + floorUtilityLocalY;
@@ -3045,8 +2414,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       const show = !activeFloor; // V38 uses a ground-to-selected-floor bypass when inspecting a single storey.
       section.rod.visible = show && selected;
       section.sleeve.visible = section.sleeve.visible && show;
-      const failure =
-        (section.feed === 'pa' && faultPowerA) || (section.feed === 'cs' && faultCool);
+      const failure = feedFault[section.feed];
       for (let j = 0; j < section.signal.length; j++) {
         const dot = section.signal[j];
         dot.visible = show && selected;
@@ -3064,11 +2432,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       const bottom = floorUtilityLocalY;
       const top = activeFloor ? floorGroups[activeFloor].position.y + floorUtilityLocalY : bottom;
       const height = Math.max(0, top - bottom);
-      const enabled = Boolean(activeFloor) && visibleFeed(spec.kind) && height > 0.08;
-      const failure =
-        (feed === 'pa' && faultPowerA) ||
-        (feed === 'cs' && faultCool) ||
-        (feed === 'cs' && activeFloor === '3F' && faultCdu);
+      const served = spec.kind === 'power' || activeFloor === '2F' || activeFloor === '3F';
+      const enabled = served && visibleFeed(spec.kind) && height > 0.08;
+      const failure = feedFault[feed];
       const displayColor = failure ? 0xff6475 : spec.color;
       pipe.visible = enabled;
       pipe.position.y = (bottom + top) / 2;
@@ -3091,13 +2457,10 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     for (const route of utilityRouteMeshes) {
       const kind = FEED_CONFIG[route.feed].kind,
         active = visibleFeed(kind);
-      const failed =
-        (route.feed === 'pa' && faultPowerA) ||
-        (route.feed === 'cs' && faultCool) ||
-        (route.feed === 'cs' && route.floor === '3F' && faultCdu);
+      const failure = routeFailed(route);
       const material = route.mesh.material;
-      material.color.setHex(failed && active ? 0xff6475 : route.base);
-      material.emissive.setHex(failed && active ? 0xff6475 : route.base);
+      material.color.setHex(failure && active ? 0xff6475 : route.base);
+      material.emissive.setHex(failure && active ? 0xff6475 : route.base);
       material.emissiveIntensity = active ? 0.32 : 0.028;
       route.mesh.visible =
         active &&
@@ -3117,10 +2480,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         visibleFeed(kind) && (!route.floor || !activeFloor || activeFloor === route.floor);
       route.dotParent.visible = active;
       if (!active) continue;
-      const affected =
-        (route.feed === 'pa' && faultPowerA) ||
-        (route.feed === 'cs' && faultCool) ||
-        (route.feed === 'cs' && route.floor === '3F' && faultCdu);
+      const affected = routeFailed(route);
       for (let i = 0; i < route.beads.length; i++) {
         const pos = route.curve.getPoint(
           (t * (affected ? 0.055 : 0.15) + i / route.beads.length) % 1
@@ -3130,9 +2490,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       }
     }
   }
-  // Old pre-V29 decorative particle groups stay hidden; only opt-in physical utility overlays render.
-  powerFlow.visible = false;
-  coolingFlow.visible = false;
   labelAnchors.push(
     labelAnchor(
       'noc',
@@ -3144,22 +2501,25 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     )
   );
 
-  const initialRegistryCount = registry.size;
-  twinActions.setAssetCatalog(
-    [...registry.values()]
-      .map(asset => ({
-        id: asset.id,
-        name: asset.name,
-        type: asset.type,
-        floor: asset.floor,
-        zone: asset.zone,
-        location: asset.location,
-        temp: asset.temp,
-        power: asset.power,
-        capacity: asset.capacity,
-        summary: asset.summary,
-      }))
-  );
+  twinActions.setAssetCatalog(DEFAULT_ASSET_CATALOG);
+  for (const asset of registry.values()) {
+    if (!thermalRackTypes.has(asset.type)) continue;
+    const { x, z } = asset.root.position;
+    const mesh = new THREE.Mesh(
+      new THREE.CircleGeometry(1.12, 40),
+      new THREE.MeshBasicMaterial({
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.485, z);
+    mesh.visible = false;
+    floorGroups[asset.floor].add(mesh);
+    heatDisks.push({ mesh, entityId: asset.id });
+  }
   // A monitor wall's mesh root is floor-centered; its visible body lives at a specific wall coordinate.
   function assetWorldPoint(asset) {
     asset.root.updateWorldMatrix(true, false);
@@ -3203,7 +2563,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     selectedIncidentId = id;
     if (!activeIncidents.has(id)) {
       activeIncidents.set(id, { id, stage: 0, started: new Date() });
-      twinActions.addAuditEvent({ scenarioId: id, action: '장애 발생', kind: 'danger' });
+      twinActions.addAuditEvent({ scenarioId: id, action: `${s.status} 발생`, kind: 'danger' });
       writeEvent(`${s.title} · ${s.asset}에서 ${s.status} 발생`, 'danger');
       s.related.forEach(a => writeEvent(`${a.id} · ${a.why}`, 'warning'));
     } else writeEvent(`${s.title} · 이미 진행 중인 장애로 이동`);
@@ -3269,7 +2629,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     $('#scenario-view').innerHTML = `
  <div class="scenario-topline"><span>장애 현황</span><strong>${active.length}건 진행 중</strong></div>
  <div class="scenario-section-title">진행 중인 장애</div><div class="active-cases">${incidentList}</div>
- <div class="scenario-section-title">장애 시나리오 선택 <small>8종</small></div>
+ <div class="scenario-section-title">장애 시나리오 선택 <small>${SCENARIOS.length}종</small></div>
  <div class="scenario-selector">${SCENARIOS.map(s => `<button data-scenario-id="${s.id}" class="scenario-choice ${selected.id === s.id ? 'chosen' : ''} ${activeIncidents.has(s.id) ? 'running' : ''}"><b>${esc(s.title)}</b><small>${esc(s.category)}</small></button>`).join('')}</div>
  <section class="scenario-detail"><div class="scenario-detail-top"><span class="scenario-category">${esc(selected.category)} / ${esc(selected.asset)}</span><span class="scenario-severity ${selected.level === '긴급' ? 'critical' : ''}">${selected.level}</span></div>
  <h3>${esc(selected.title)}</h3><p>${esc(selected.condition)}</p><div class="scenario-impact"><b>예상 영향</b><span>${esc(selected.impact)}</span></div>
@@ -3333,10 +2693,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         ['출수 온도', '15.4 °C'],
         ['예비 냉동기', 'CH-02 정상'],
       ],
-      access: [
-        ['비인가 시도', '1건 감지'],
-        ['게이트 상태', '차단 유지'],
-      ],
       noc: [
         ['영상 입력', '일부 중단'],
         ['대체 관제', 'NOC 콘솔 점검'],
@@ -3375,12 +2731,17 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         ? all.filter(v => v.floor === data.floor)
         : all.filter(v => v.floor === data.floor && v.zone === zone)
       : all.filter(v => zone === 'overview' || (!v.floor && v.zone === zone));
+    const readings = ids.map(getSensor);
+    const averageTemp = readings.length
+      ? readings.reduce((sum, reading) => sum + reading.temp, 0) / readings.length
+      : null;
+    const totalPower = readings.reduce((sum, reading) => sum + reading.power, 0);
     const problem = ids.filter(v => getAssetStatus(v) !== '정상').length;
     const faultCount =
       zone === 'overview' ? all.filter(v => getAssetStatus(v) !== '정상').length : problem;
     const activeHere = [...activeIncidents.values()]
       .map(v => SCENARIO_BY_ID.get(v.id))
-      .filter(s => ids.some(a => a.id === s.asset));
+      .filter(s => s && ids.some(a => a.id === s.asset));
     const statuses = activeHere.length
       ? activeHere.map(s => `${s.title} · ${s.asset} 확인 필요`)
       : faultCount
@@ -3399,11 +2760,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
               )
               .join('')}</div>`
           : '';
-    const cctv = ids.filter(a => a.type === 'CCTV CAMERA');
-    const cctvMarkup =
-      (data.floor || zone === 'power' || zone === 'cooling') && cctv.length
-        ? `<div class="section-label">보안 CCTV <small>${cctv.length}대 · 클릭해서 위치로 이동</small></div><div class="asset-pick-list">${cctv.map(a => `<button data-focus-id="${a.id}"><span class="asset-indicator"></span><span><strong>${a.name}</strong><small>${a.location}</small></span><b>${iconMarkup('ArrowUpRight')}</b></button>`).join('')}</div>`
-        : '';
     const assetMarkup = ids.length
       ? `<div class="section-label">주요 설비 <small>${ids.length}개 / 클릭하여 이동</small></div><div class="asset-pick-list">${ids
           .slice()
@@ -3422,9 +2778,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  ${data.floor ? '<div class="section-label">공간 구획 <small>출입구 · 파티션 · 설비 배치</small></div><p class="detail-summary">' + ({ '1F': '보안·반입·예비품 분리 / 후면 MDF·유지보수 출입구', '2F': '서버홀 A/B 차폐 / 전면 점검 공간과 출입 갤러리', '3F': '공랭·액체냉각·CDU 3구역 / 별도 CDU 출입구', '4F': 'NOC·SOC 방음 구획 / 중앙 복도와 독립 지원실' }[data.floor] || '층별 출입구와 설비 구획') + '</p>' : ''}
  ${zone === 'f4' ? '<button class="inspect-back" data-focus-zone="noc">4F 통합 관제실 상세 보기 ' + iconMarkup('ArrowRight') + '</button>' : ''}
  <div class="section-label">운영 지표</div><div class="metric-grid">
- <div class="small-metric"><span>평균 온도</span><strong>${(data.temp + (data.floor === '3F' && incidentCountForFloor('3F') ? 1.8 : 0)).toFixed(1)}</strong><small>°C</small></div>
- <div class="small-metric"><span>참고 부하</span><strong>${data.power.toFixed(1)}</strong><small>kW</small></div></div>
- ${cctvMarkup}
+ <div class="small-metric"><span>평균 온도</span><strong>${averageTemp?.toFixed(1) ?? '—'}</strong><small>°C</small></div>
+ <div class="small-metric"><span>소비 전력</span><strong>${totalPower.toFixed(1)}</strong><small>kW</small></div></div>
  ${assetMarkup}
  <div class="section-label">진행 중 업무</div>${statuses.map((x, i) => `<div class="work-item ${faultCount && i === 0 ? 'warning' : ''}"><i class="work-bullet"></i><div><strong>${x}</strong><small>${faultCount && i === 0 ? '이상 이벤트 · 확인 필요' : '시설 운영'}</small></div></div>`).join('')}`;
   }
@@ -3971,7 +3326,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       ? SCENARIO_BY_ID.get([...activeIncidents.keys()][0])?.title || '시설 경보'
       : '';
     nocCtx.fillText(
-      count ? `관제 경보 ${count}건  |  ${incidentName}` : 'NOC 실시간 관제  |  정상',
+      count
+        ? `관제 경보 ${count}건  |  ${incidentName}`
+        : `NOC 관제  |  설비 ${registry.size}대 정상`,
       34,
       55
     );
@@ -4023,11 +3380,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       ring.position.y = 0.05;
       ring.renderOrder = 0;
       g.add(ring);
-      const tipY = a.type.includes('PUMP')
-        ? 1.73
-        : a.type.includes('SECURITY ACCESS')
-          ? 1.62
-          : 2.65;
+      const tipY = a.type === 'COOLING PUMP' ? 1.73 : 2.65;
       const stem = new THREE.Mesh(
         new THREE.CylinderGeometry(0.018, 0.018, 0.63, 8),
         new THREE.MeshBasicMaterial({
@@ -4187,8 +3540,12 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   function updateInfrastructurePanel() {
     const idState = id => getAssetStatus(registry.get(id));
     const rank = id => severityRank(idState(id));
-    const powerIds = ['UPS-01', 'UPS-02', 'BAT-01', 'ATS-01', 'SWGR-01', 'GEN-01'];
-    const coolingIds = ['CH-01', 'CH-02', 'PUMP-01', 'PUMP-02', 'HEX-01', 'CDU-01', 'CDU-02'];
+    const powerIds = DEFAULT_ASSET_CATALOG.filter(asset => asset.zone === 'power').map(
+      asset => asset.id
+    );
+    const coolingIds = DEFAULT_ASSET_CATALOG.filter(asset => coolingTypes.has(asset.type)).map(
+      asset => asset.id
+    );
     const powerRank = Math.max(...powerIds.map(rank));
     const coolingRank = Math.max(...coolingIds.map(rank));
     for (const [type, r] of [
@@ -4208,9 +3565,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const hasFault = ids => ids.some(id => rank(id) >= 3);
     const upsFault = hasFault(['UPS-01', 'UPS-02']),
       batteryFault = hasFault(['BAT-01']),
-      cduFault = hasFault(['CDU-01', 'CDU-02']),
+      cduFault = hasFault(['CDU-01']),
       chillerFault = hasFault(['CH-01', 'CH-02']),
-      pumpFault = hasFault(['PUMP-01', 'PUMP-02']);
+      pumpFault = hasFault(['PUMP-01']);
     // Synthetic readings for prototype demonstrations only, not telemetry.
     const battery = upsFault || batteryFault ? 71 : 96;
     const powerLoad = upsFault ? 87 : 68;
@@ -4276,8 +3633,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     state.hidden = !hasSelection;
     state.classList.toggle('warning', status === '주의');
     state.classList.toggle('alert-state', severityRank(status) === 3);
-    state.innerHTML =
-      iconMarkup('Circle') + (status === '정상' ? '정상' : status === '주의' ? '주의' : '장애');
+    state.innerHTML = iconMarkup('Circle') + status;
     const sensor = activeAsset ? getSensor(activeAsset) : null;
     const sum = group.reduce((v, a) => v + getSensor(a).power, 0);
     const metrics = !hasSelection
@@ -4294,18 +3650,15 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
             ['이상 설비', String(bad), ''],
             ['소비 전력', sum.toFixed(1), 'kW'],
           ];
-    // Floor readings belong to the selected floor's detail, alongside its asset summary.
-    const tempMap = { '4F': 22.4, '3F': 24.6, '2F': 23.1, '1F': 22.8 };
-    const humMap = { '4F': 47.5, '3F': 44.1, '2F': 46.8, '1F': 48.2 };
-    const loadMap = { '4F': 38, '3F': 86, '2F': 71, '1F': 64 };
-    if (activeFloor && !activeAsset) {
-      const temp =
-        tempMap[activeFloor] +
-        (activeFloor === '3F' && incidentCountForFloor(activeFloor) ? 1.8 : 0);
+    if (activeFloor && !activeAsset && group.length) {
+      const temperature =
+        group.reduce((total, asset) => total + getSensor(asset).temp, 0) / group.length;
+      const load =
+        group.reduce((total, asset) => total + getOperatingData(asset).values.loadPercent, 0) /
+        group.length;
       metrics.unshift(
-        ['층 온도', temp.toFixed(1), '°C'],
-        ['습도', String(humMap[activeFloor]), '%'],
-        ['층 부하', String(loadMap[activeFloor]), '%']
+        ['설비 평균 온도', temperature.toFixed(1), '°C'],
+        ['설비 평균 부하', load.toFixed(1), '%']
       );
     }
     $('#device-grid').innerHTML = metrics
@@ -4902,38 +4255,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
             }
           }
           break;
-        case 'cctv':
-          {
-            // IR LEDs are bright, slightly breathing; no PointLight or forced front rendering.
-            // Normal state remains green, warning/error states switch the small status LED.
-            const irOpacity = 0.84 + 0.12 * (0.5 + 0.5 * Math.sin(t * 2.15 + fx.phase));
-            fx.irLeds?.forEach(led => {
-              led.material.opacity = irOpacity;
-            });
-            if (fx.halo)
-              fx.halo.material.opacity = 0.15 + 0.11 * (0.5 + 0.5 * Math.sin(t * 2.15 + fx.phase));
-            if (fx.statusLed)
-              fx.statusLed.material.color.setHex(
-                critical ? 0xff5e69 : active ? 0xffc56a : 0x55edac
-              );
-          }
-          break;
-        case 'security':
-          {
-            fx.gateLeds?.forEach((led, i) => {
-              setFxColor(
-                led,
-                active ? activeColor : 0x59e2bb
-              );
-              led.material.opacity = active ? pulseOpacity(0.32, 0.55, t, 9, i) : 0.96;
-            });
-            if (fx.warningPanel) {
-              fx.warningPanel.visible = active;
-              setFxColor(fx.warningPanel, pulseCritical);
-              fx.warningPanel.material.opacity = active ? pulseOpacity(0.06, 0.14, t, 10) : 0;
-            }
-          }
-          break;
         case 'videoWall':
           {
             fx.faultTiles?.forEach((tile, i) => {
@@ -5049,7 +4370,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   loading.remove();
   draw();
   console.info('[KNU AIDC Three.js V40] initialized', {
-    assets: initialRegistryCount,
+    assets: registry.size,
     floors: floorList,
     regions: Object.keys(zones).length,
   });

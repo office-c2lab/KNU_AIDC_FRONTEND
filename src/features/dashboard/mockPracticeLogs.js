@@ -3,7 +3,7 @@ const sessions = [
   ['gpu', 33],
   ['network', 88],
   ['ups', 162],
-  ['access', 310],
+  ['firewall', 310],
   ['cdu', 470],
   ['server', 1510],
   ['chiller', 2880],
@@ -22,7 +22,7 @@ export function createMockPracticeLogs(baseTime) {
       id: `mock-practice-${session}-${index}`,
       timestamp: new Date(baseTime - (minutesAgo - minute) * 60_000).toISOString(),
       scenarioId,
-      action,
+      action: scenarioId === 'firewall' && kind === 'danger' ? '보안 경보 발생' : action,
       kind,
       mock: true,
     }))

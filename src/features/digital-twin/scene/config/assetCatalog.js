@@ -1,372 +1,365 @@
-const asset = (id, name, type, floor, zone, temp, power, capacity, summary) => ({
-  id,
-  name,
-  type,
-  floor,
-  zone,
-  location: floor ? `본관 ${floor}` : zone === 'power' ? '전력 설비동' : '냉각 설비동',
-  temp,
-  power,
-  capacity,
-  summary,
-});
-
-const serverRacks = Array.from({ length: 16 }, (_, index) => {
-  const id = `SRV-${String(index + 1).padStart(2, '0')}`;
-  return asset(
+const asset = (id, name, type, floor, zone, space, temp, power, capacity, summary) => {
+  const facility = floor ? `본관 ${floor}` : zone === 'power' ? '전력 설비동' : '냉각 설비동';
+  return {
     id,
-    `표준 서버 랙 ${id}`,
-    'SERVER RACK',
-    '2F',
-    'general',
-    22.4,
-    3.6,
-    62,
-    '가상화·스토리지·업무 시스템을 위한 표준 서버 랙.'
-  );
-});
-
-const gpuRacks = [
-  ...Array.from({ length: 6 }, (_, index) => `GPU-0${index + 1}`),
-  ...Array.from({ length: 4 }, (_, index) => `LIQ-GPU-0${index + 1}`),
-].map(id =>
-  asset(
-    id,
-    `GPU 서버 랙 ${id}`,
-    'GPU SERVER RACK',
-    '3F',
-    'gpu',
-    26.2,
-    8.2,
-    86,
-    'GPU 학습·추론 워크로드가 실행되는 고밀도 랙.'
-  )
-);
-
-const cctv = (id, floor, zone, name) =>
-  asset(id, name, 'CCTV CAMERA', floor, zone, 30.1, 0.08, 28, '시설 상태를 감시하는 보안 CCTV.');
+    name,
+    type,
+    floor,
+    zone,
+    location: space ? `${facility} · ${space}` : facility,
+    temp,
+    power,
+    capacity,
+    summary,
+  };
+};
 
 export const DEFAULT_ASSET_CATALOG = [
+  // 본관 1층
   asset(
-    'SEC-DESK-01',
-    '보안 안내 데스크',
-    'SECURITY WORKSTATION',
-    '1F',
-    'f1',
-    23.4,
-    0.6,
-    52,
-    '출입 인증과 보안 상태를 확인하는 설비.'
-  ),
-  ...['GATE-01', 'GATE-02'].map(id =>
-    asset(
-      id,
-      `출입 검색 게이트 ${id}`,
-      'SECURITY ACCESS',
-      '1F',
-      'f1',
-      23.2,
-      0.25,
-      97,
-      '비인가 접근을 제한하는 출입 통제 설비.'
-    )
-  ),
-  asset(
-    'STAGE-01',
-    '장비 반입 검수',
-    'ASSET STAGING',
-    '1F',
-    'f1',
-    23.4,
-    0.6,
-    52,
-    '반입 장비를 검수하는 작업 설비.'
-  ),
-  asset(
-    'STAGE-02',
-    '장비 초기 설정',
-    'MAINTENANCE BENCH',
-    '1F',
-    'f1',
-    23.4,
-    0.6,
-    52,
-    '장비 초기 설정과 정비를 지원하는 설비.'
-  ),
-  ...['SPARE-01', 'SPARE-02', 'SPARE-03'].map(id =>
-    asset(
-      id,
-      `장비 예비품 랙 ${id}`,
-      'SPARE PARTS',
-      '1F',
-      'f1',
-      22.9,
-      0.1,
-      58,
-      '교체 모듈과 장비 부품을 보관하는 예비품 랙.'
-    )
-  ),
-  ...['MDF-01', 'CORE-01', 'FW-01', 'PATCH-01', 'WAN-01', 'SEC-SW-01', 'NTP-01'].map(id =>
-    asset(
-      id,
-      `네트워크 장비 ${id}`,
-      'NETWORK EQUIPMENT',
-      '1F',
-      'network',
-      22.1,
-      1.5,
-      47,
-      '코어 네트워크 및 내부 서비스 구간을 담당하는 장비.'
-    )
-  ),
-  asset(
-    'SUPPORT-01',
-    '유지보수 작업대',
-    'ASSET STAGING',
-    '1F',
-    'f1',
-    23.4,
-    0.6,
-    52,
-    '설비 유지보수 작업을 지원하는 설비.'
-  ),
-  asset(
-    'EDGE-PDU-01',
-    '수배전반 EDGE-PDU-01',
-    'SWITCHGEAR',
-    '1F',
-    'power',
-    25.1,
-    0.5,
-    74,
-    '1F 지원 설비에 전원을 분배하는 장치.'
-  ),
-  cctv('CCTV-1F-01', '1F', 'f1', '본관 1F CCTV'),
-  ...serverRacks,
-  ...['CRAC-01', 'CRAC-02'].map(id =>
-    asset(
-      id,
-      `정밀 공조기 ${id}`,
-      'PRECISION AIR COOLING',
-      '2F',
-      'cooling',
-      20.4,
-      3.1,
-      72,
-      '서버실에 냉기를 공급하는 정밀 공조 장치.'
-    )
-  ),
-  ...['STO-01', 'STO-02', 'BAK-01', 'BAK-02'].map(id =>
-    asset(
-      id,
-      `스토리지 랙 ${id}`,
-      'STORAGE RACK',
-      '2F',
-      'general',
-      22.2,
-      2.6,
-      58,
-      '서비스 및 백업 데이터를 보관하는 스토리지 랙.'
-    )
-  ),
-  cctv('CCTV-2F-01', '2F', 'general', '본관 2F CCTV'),
-  ...gpuRacks,
-  asset(
-    'CRAC-03',
-    '정밀 공조기 CRAC-03',
-    'PRECISION AIR COOLING',
-    '3F',
-    'cooling',
-    20.4,
-    3.1,
-    72,
-    'GPU 전산실에 냉기를 공급하는 정밀 공조 장치.'
-  ),
-  ...['CDU-01', 'CDU-02'].map(id =>
-    asset(
-      id,
-      `냉각 분배 장치 ${id}`,
-      'COOLANT DISTRIBUTION UNIT',
-      '3F',
-      'gpu',
-      21.7,
-      2.1,
-      77,
-      'GPU 랙에 냉각수를 공급하는 냉각 분배 장치.'
-    )
-  ),
-  cctv('CCTV-3F-01', '3F', 'gpu', '본관 3F CCTV'),
-  asset(
-    'F4-ACCESS-01',
-    '출입 검색 게이트 F4-ACCESS-01',
-    'SECURITY ACCESS',
-    '4F',
-    'noc',
-    23.2,
-    0.25,
-    97,
-    '통합 관제층 출입을 통제하는 설비.'
-  ),
-  asset(
-    'NOC-NET-01',
-    '네트워크 장비 NOC-NET-01',
+    'CORE-01',
+    '코어 스위치',
     'NETWORK EQUIPMENT',
-    '4F',
-    'noc',
+    '1F',
+    'network',
+    'MDF 네트워크실',
     22.1,
     1.5,
     47,
-    '통합 관제 시스템의 네트워크 장비.'
+    '내부 서버망과 외부 연결 구간 사이의 트래픽을 집선하는 코어 스위치.'
   ),
   asset(
+    'FW-01',
+    '방화벽',
+    'NETWORK EQUIPMENT',
+    '1F',
+    'network',
+    'MDF 네트워크실',
+    22.1,
+    1.5,
+    47,
+    '네트워크 경계에서 접근 정책과 트래픽 통제를 다루는 교육용 대표 장비.'
+  ),
+  asset(
+    'WAN-01',
+    '외부 네트워크 장비',
+    'NETWORK EQUIPMENT',
+    '1F',
+    'network',
+    'MDF 네트워크실',
+    22.1,
+    1.5,
+    47,
+    '외부 회선과 데이터센터의 통신 인입을 담당하는 장비.'
+  ),
+  asset(
+    'SEC-SW-01',
+    '보안망 스위치',
+    'NETWORK EQUIPMENT',
+    '1F',
+    'network',
+    'MDF 네트워크실',
+    22.1,
+    1.5,
+    47,
+    '보안망의 장비와 관제 트래픽을 연결하는 스위치.'
+  ),
+
+  // 본관 2층
+  asset(
+    'SRV-01',
+    '공통 서비스 서버 랙',
+    'SERVER RACK',
+    '2F',
+    'general',
+    '서버 홀 A',
+    22.4,
+    3.6,
+    62,
+    '공통 서비스와 보안 이벤트 수집 교육용 논리 장비가 배정된 랙.'
+  ),
+  asset(
+    'SRV-04',
+    '웹 서버 실습 랙',
+    'SERVER RACK',
+    '2F',
+    'general',
+    '서버 홀 B',
+    22.4,
+    3.6,
+    62,
+    '웹 및 데이터베이스 실습용 논리 장비가 배정된 랙.'
+  ),
+  asset(
+    'STO-01',
+    '스토리지',
+    'STORAGE RACK',
+    '2F',
+    'general',
+    '서버 홀 A',
+    22.2,
+    2.6,
+    58,
+    '서비스에 필요한 운영 데이터를 보관하는 스토리지.'
+  ),
+  asset(
+    'BAK-01',
+    '백업 스토리지',
+    'STORAGE RACK',
+    '2F',
+    'general',
+    '서버 홀 B',
+    22.2,
+    2.6,
+    58,
+    '백업본 보관과 복구 실습에 사용하는 스토리지.'
+  ),
+  asset(
+    'CRAC-01',
+    '정밀 공조기',
+    'PRECISION AIR COOLING',
+    '2F',
+    'cooling',
+    '서버 홀 A',
+    20.4,
+    3.1,
+    72,
+    '일반 서버실에 냉기를 공급하는 정밀 공조 장치.'
+  ),
+
+  // 본관 3층
+  asset(
+    'GPU-01',
+    'AI 추론 서버 랙',
+    'GPU SERVER RACK',
+    '3F',
+    'gpu',
+    '공랭 GPU 존',
+    26.2,
+    8.2,
+    86,
+    'AI 모델 추론 워크로드를 대표하는 공랭 GPU 랙.'
+  ),
+  asset(
+    'GPU-03',
+    'AI 학습 서버 랙',
+    'GPU SERVER RACK',
+    '3F',
+    'gpu',
+    '공랭 GPU 존',
+    26.2,
+    8.2,
+    86,
+    'AI 모델 학습 워크로드를 대표하는 공랭 GPU 랙.'
+  ),
+  asset(
+    'LIQ-GPU-01',
+    '액체냉각 GPU 서버 랙',
+    'GPU SERVER RACK',
+    '3F',
+    'gpu',
+    '액체냉각 GPU 존',
+    26.2,
+    8.2,
+    86,
+    'CDU에서 공급하는 냉각수로 열을 제거하는 GPU 랙.'
+  ),
+  asset(
+    'CDU-01',
+    '냉각 분배 장치',
+    'COOLANT DISTRIBUTION UNIT',
+    '3F',
+    'gpu',
+    'CDU 설비 구역',
+    21.7,
+    2.1,
+    77,
+    '1차 냉수 회로와 액체냉각 GPU 랙의 2차 냉각수 회로를 연결하는 장치.'
+  ),
+  asset(
+    'CRAC-03',
+    '정밀 공조기',
+    'PRECISION AIR COOLING',
+    '3F',
+    'cooling',
+    '공랭 GPU 존',
+    20.4,
+    3.1,
+    72,
+    '공랭 GPU 전산실에 냉기를 공급하는 정밀 공조 장치.'
+  ),
+
+  // 본관 4층
+  asset(
     'NOC-WALL-01',
-    'NOC FACILITY WALL',
+    '인프라 관제 상황판',
     'NOC VIDEO WALL',
     '4F',
     'noc',
+    '인프라 관제실',
     23.7,
     1.9,
     88,
-    '시설 운영 지표를 표시하는 NOC 상황판.'
+    '서버, 전력, 냉각 등 인프라 운영 상태를 보여 주는 상황판.'
   ),
   asset(
     'SOC-WALL-01',
-    'SOC SECURITY WALL',
+    '보안 관제 상황판',
     'SOC VIDEO WALL',
     '4F',
     'noc',
+    '보안 관제실',
     23.7,
     1.9,
     88,
-    '보안 운영 지표를 표시하는 SOC 상황판.'
-  ),
-  ...['NOC-OPS-01', 'NOC-OPS-02', 'NOC-OPS-03', 'NOC-OPS-04'].map(id =>
-    asset(
-      id,
-      `NOC 운영 콘솔 ${id}`,
-      'NOC OPERATOR CONSOLE',
-      '4F',
-      'noc',
-      23.1,
-      0.75,
-      75,
-      '시설 운영자가 사용하는 NOC 워크스테이션.'
-    )
-  ),
-  ...['SOC-OPS-01', 'SOC-OPS-02', 'SOC-OPS-03'].map(id =>
-    asset(
-      id,
-      `SOC 운영 콘솔 ${id}`,
-      'SOC OPERATOR CONSOLE',
-      '4F',
-      'noc',
-      23.1,
-      0.75,
-      75,
-      '보안 운영자가 사용하는 SOC 워크스테이션.'
-    )
+    '보안 경보와 이벤트 정보를 보여 주는 상황판.'
   ),
   asset(
-    'INCIDENT-01',
-    '상황 대응·협업실',
-    'INCIDENT RESPONSE',
+    'NOC-OPS-01',
+    '인프라 운영 콘솔',
+    'NOC OPERATOR CONSOLE',
     '4F',
     'noc',
-    23.2,
-    0.55,
-    95,
-    '장애 조치와 협업을 지원하는 상황 대응 설비.'
-  ),
-  asset(
-    'SHIFT-01',
-    '교대 인계·운영 지원 데스크',
-    'OPERATIONS SUPPORT',
-    '4F',
-    'noc',
+    '인프라 관제실',
     23.1,
-    0.65,
-    80,
-    '교대 인계와 작업 지시를 지원하는 설비.'
-  ),
-  cctv('CCTV-4F-01', '4F', 'noc', '본관 4F CCTV'),
-  ...[
-    ['UPS-01', '무정전 전원 장치 UPS-01', 'UPS'],
-    ['BAT-01', '배터리 저장 장치 BAT-01', 'BATTERY'],
-    ['SWGR-01', '수배전반 SWGR-01', 'SWITCHGEAR'],
-    ['ATS-01', '수배전반 ATS-01', 'SWITCHGEAR'],
-    ['UPS-02', '무정전 전원 장치 UPS-02', 'UPS'],
-  ].map(([id, name, type]) =>
-    asset(
-      id,
-      name,
-      type,
-      null,
-      'power',
-      25.1,
-      type === 'UPS' ? 1.4 : 0.5,
-      74,
-      '전력 공급 안정성과 이중화를 관리하는 설비.'
-    )
+    0.75,
+    75,
+    '인프라 운영자가 설비 상태와 장애를 확인하는 콘솔.'
   ),
   asset(
-    'TR-01',
-    '변압기 TR-01',
-    'TRANSFORMER',
+    'SOC-OPS-01',
+    '보안 운영 콘솔',
+    'SOC OPERATOR CONSOLE',
+    '4F',
+    'noc',
+    '보안 관제실',
+    23.1,
+    0.75,
+    75,
+    '보안 운영자가 경보와 이벤트 기록을 확인하는 콘솔.'
+  ),
+
+  // 전력 설비동
+  asset(
+    'UPS-01',
+    'A계통 UPS',
+    'UPS',
     null,
     'power',
-    35.2,
-    0.8,
-    66,
-    '데이터센터 전원 분배 설비에 전력을 공급하는 변압기.'
+    null,
+    25.1,
+    1.4,
+    74,
+    'A계통 부하에 무정전 전원을 공급하는 장치.'
+  ),
+  asset(
+    'UPS-02',
+    'B계통 UPS',
+    'UPS',
+    null,
+    'power',
+    null,
+    25.1,
+    1.4,
+    74,
+    'B계통 부하에 무정전 전원을 공급하는 장치.'
+  ),
+  asset(
+    'BAT-01',
+    '배터리',
+    'BATTERY',
+    null,
+    'power',
+    null,
+    25.1,
+    0.5,
+    74,
+    '상용전원 중단 시 UPS의 백업 전력을 제공하는 배터리.'
+  ),
+  asset(
+    'SWGR-01',
+    '수배전반',
+    'SWITCHGEAR',
+    null,
+    'power',
+    null,
+    25.1,
+    0.5,
+    74,
+    '인입 전력을 보호하고 각 전력 계통으로 분배하는 설비.'
+  ),
+  asset(
+    'ATS-01',
+    '자동 절체 장치',
+    'TRANSFER SWITCH',
+    null,
+    'power',
+    null,
+    25.1,
+    0.5,
+    74,
+    '상용전원과 비상 발전기 사이의 전원 절체를 담당하는 장치.'
   ),
   asset(
     'GEN-01',
-    '비상 발전기 GEN-01',
+    '비상 발전기',
     'BACKUP GENERATOR',
     null,
     'power',
+    '외부 발전 구역',
     31,
     0,
     100,
-    '상용전원 장애 시 사용하는 비상 발전기.'
+    '상용전원이 중단될 때 사용하는 비상 전원. 평상시에는 대기한다.'
   ),
-  cctv('CCTV-PWR-01', null, 'power', '전력 설비동 CCTV'),
-  ...['CH-01', 'CH-02'].map(id =>
-    asset(
-      id,
-      `냉동기 ${id}`,
-      'CHILLER',
-      null,
-      'cooling',
-      18.8,
-      3.2,
-      68,
-      '데이터센터 냉각 계통에 필요한 냉수를 생산하는 설비.'
-    )
+
+  // 냉각 설비동
+  asset(
+    'CH-01',
+    '주 냉동기',
+    'CHILLER',
+    null,
+    'cooling',
+    null,
+    18.8,
+    3.2,
+    68,
+    '정상 운전 시 냉각 계통의 냉수를 생산하는 주 냉동기.'
   ),
-  ...['PUMP-01', 'PUMP-02'].map(id =>
-    asset(
-      id,
-      `순환 펌프 ${id}`,
-      'COOLING PUMP',
-      null,
-      'cooling',
-      20.2,
-      0.8,
-      65,
-      '냉각수 순환과 유량을 조절하는 펌프.'
-    )
+  asset(
+    'CH-02',
+    '예비 냉동기',
+    'CHILLER',
+    null,
+    'cooling',
+    null,
+    18.8,
+    3.2,
+    68,
+    '주 냉동기 점검이나 장애 시 냉수 공급을 지원하는 예비 냉동기.'
+  ),
+  asset(
+    'PUMP-01',
+    '순환 펌프',
+    'COOLING PUMP',
+    null,
+    'cooling',
+    null,
+    20.2,
+    0.8,
+    65,
+    '냉각 계통의 냉각수를 순환시키는 펌프.'
   ),
   asset(
     'HEX-01',
-    '열교환기 HEX-01',
+    '열교환기',
     'HEAT EXCHANGER',
     null,
     'cooling',
+    null,
     20.1,
     0.4,
     72,
-    '냉각 회로 사이에서 열을 전달하는 열교환기.'
+    '냉각 회로를 분리하고 두 회로 사이에 열을 전달하는 열교환기.'
   ),
-  cctv('CCTV-CLG-01', null, 'cooling', '냉각 설비동 CCTV'),
 ];

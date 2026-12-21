@@ -63,9 +63,9 @@ export function createIncidentSelectors({
       if (issue.primary) {
         tempDelta += scenario.temp || 0;
         powerDelta += scenario.power || 0;
-      } else if (scenario.id === 'cdu' && asset.id.startsWith('LIQ-GPU')) tempDelta += 5.7;
+      } else if (scenario.id === 'cdu' && asset.id === 'LIQ-GPU-01') tempDelta += 5.7;
       else if (scenario.id === 'chiller' && asset.id === 'CDU-01') tempDelta += 3.8;
-      else if (scenario.id === 'gpu' && asset.id === 'GPU-02') tempDelta += 2.5;
+      else if (scenario.id === 'gpu' && asset.id === 'GPU-01') tempDelta += 2.5;
     }
 
     return {

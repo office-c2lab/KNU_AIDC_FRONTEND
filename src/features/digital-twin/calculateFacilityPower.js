@@ -25,7 +25,14 @@ const groups = [
     id: 'power',
     label: '전력 설비',
     tone: 'amber',
-    types: new Set(['UPS', 'BATTERY', 'SWITCHGEAR', 'TRANSFORMER', 'BACKUP GENERATOR']),
+    types: new Set([
+      'UPS',
+      'BATTERY',
+      'SWITCHGEAR',
+      'TRANSFER SWITCH',
+      'TRANSFORMER',
+      'BACKUP GENERATOR',
+    ]),
   },
   { id: 'other', label: '기타·지원', tone: '', types: new Set() },
 ];
@@ -38,13 +45,18 @@ export function calculateFacilityPower(assets, incidents, simulationTime = 0) {
     ),
     scenarioById,
   });
+  return aggregateFacilityPower(
+    assets.map(asset => ({ type: asset.type, power: getSensor(asset).power }))
+  );
+}
+
+export function aggregateFacilityPower(readings) {
   const totals = Object.fromEntries(groups.map(group => [group.id, 0]));
-  for (const asset of assets) {
+  for (const { type, power } of readings) {
     // Asset power is simulated own consumption in kW, not upstream throughput.
     // Count every device once; do not add a UPS/PDU's downstream load again.
-    const group = groups.find(item => item.types.has(asset.type)) ?? groups.at(-1);
-    const reading = getSensor(asset).power;
-    if (Number.isFinite(reading)) totals[group.id] += Math.max(0, reading);
+    const group = groups.find(item => item.types.has(type)) ?? groups.at(-1);
+    if (Number.isFinite(power)) totals[group.id] += Math.max(0, power);
   }
   const totalKw = Object.values(totals).reduce((sum, value) => sum + value, 0);
   return {

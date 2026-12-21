@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { initDigitalTwin } from '../digital-twin/scene/runtime/createDigitalTwinRuntime.js';
 import { DEFAULT_ASSET_CATALOG } from '../digital-twin/scene/config/assetCatalog.js';
+import { LOGICAL_DEVICES_BY_RACK } from '../digital-twin/scene/config/logicalDevices.js';
 import { digitalTwinStore } from '../../stores/digitalTwinStore.js';
 import { createEquipmentLocationModel } from './createEquipmentLocationPreview.js';
 import { createCampusModel } from './createCampusPreview.js';
@@ -41,7 +42,27 @@ test('preview builds every real equipment model without changing application sta
   let library;
   try {
     library = initDigitalTwin(element(), { modelsOnly: true });
-    assert.equal(library.models.size, DEFAULT_ASSET_CATALOG.length);
+    assert.equal(DEFAULT_ASSET_CATALOG.length, 28);
+    assert.deepEqual(
+      [...library.models.keys()].sort(),
+      DEFAULT_ASSET_CATALOG.map(asset => asset.id).sort()
+    );
+    const expected = {
+      '1F': ['CORE-01', 'FW-01', 'WAN-01', 'SEC-SW-01'],
+      '2F': ['SRV-01', 'SRV-04', 'STO-01', 'BAK-01', 'CRAC-01'],
+      '3F': ['GPU-01', 'GPU-03', 'LIQ-GPU-01', 'CDU-01', 'CRAC-03'],
+      '4F': ['NOC-WALL-01', 'SOC-WALL-01', 'NOC-OPS-01', 'SOC-OPS-01'],
+      power: ['UPS-01', 'UPS-02', 'BAT-01', 'SWGR-01', 'ATS-01', 'GEN-01'],
+      cooling: ['CH-01', 'CH-02', 'PUMP-01', 'HEX-01'],
+    };
+    for (const [location, ids] of Object.entries(expected)) {
+      const placements = library.layout.filter(asset => (asset.floor ?? asset.zone) === location);
+      assert.deepEqual(placements.map(asset => asset.id).sort(), ids.sort(), location);
+    }
+    for (const [rack, devices] of Object.entries(LOGICAL_DEVICES_BY_RACK)) {
+      assert.ok(library.models.has(rack), rack);
+      for (const device of devices) assert.ok(!library.models.has(device.id), device.id);
+    }
     assert.equal(digitalTwinStore.getState(), before);
     assert.equal(library.layout.length, DEFAULT_ASSET_CATALOG.length);
     for (const placement of library.layout) {
@@ -50,10 +71,10 @@ test('preview builds every real equipment model without changing application sta
     }
     const gpu1 = library.layout.find(item => item.id === 'GPU-01');
     const gpu3 = library.layout.find(item => item.id === 'GPU-03');
-    const gpu4 = library.layout.find(item => item.id === 'GPU-04');
+    const liquid = library.layout.find(item => item.id === 'LIQ-GPU-01');
     assert.equal(gpu3.floor, '3F');
-    assert.ok(Math.abs(gpu3.x - gpu1.x - 5) < 1e-6, 'GPU row spacing matches the scene');
-    assert.ok(Math.abs(gpu4.z - gpu1.z - 8.3) < 1e-6, 'GPU aisle spacing matches the scene');
+    assert.ok(gpu3.x - gpu1.x > gpu1.width, 'air-cooled racks have inspection clearance');
+    assert.ok(liquid.x > 0.77, 'liquid-cooled rack is in the separate liquid zone');
     assert.equal(library.locations.size, 6);
     const campus = createCampusModel(library);
     assert.equal(campus.zones.size, 6);
@@ -88,7 +109,7 @@ test('preview builds every real equipment model without changing application sta
       before,
       'campus preview does not update shared state'
     );
-    for (const id of ['GATE-01', 'SRV-04', 'GPU-03', 'NOC-NET-01', 'UPS-01', 'CH-01']) {
+    for (const { id } of DEFAULT_ASSET_CATALOG) {
       const miniature = createEquipmentLocationModel(library, id);
       miniature.root.updateMatrixWorld(true);
       const bounds = new THREE.Box3().setFromObject(miniature.selected, true);

@@ -27,7 +27,7 @@ export const facilityGroups = [
   {
     id: '1F',
     zone: 'f1',
-    name: '보안·통신·장비 반입',
+    name: '네트워크·보안층',
     matches: asset => asset.floor === '1F',
   },
   {
@@ -45,7 +45,6 @@ export const facilityGroups = [
 ];
 
 export function useFacilityEquipment(assets, incidents, statusFilter) {
-  const runningIds = useMemo(() => new Set(incidents.map(incident => incident.id)), [incidents]);
   const assetStatuses = useMemo(() => {
     const selectors = createIncidentSelectors({
       clock: {
@@ -54,9 +53,7 @@ export function useFacilityEquipment(assets, incidents, statusFilter) {
       activeIncidents: new Map(incidents.map(incident => [incident.id, incident])),
       scenarioById,
     });
-    return new Map(
-      assets.map(asset => [asset.id, equipmentStatusKey(selectors.getAssetStatus(asset))])
-    );
+    return new Map(assets.map(asset => [asset.id, selectors.getAssetStatus(asset)]));
   }, [assets, incidents]);
   const liveSummary = useMemo(() => {
     const summary = {
@@ -65,15 +62,16 @@ export function useFacilityEquipment(assets, incidents, statusFilter) {
       warning: 0,
       fault: 0,
     };
-    assetStatuses.forEach(status => summary[status]++);
+    assetStatuses.forEach(status => summary[equipmentStatusKey(status)]++);
     return summary;
   }, [assets.length, assetStatuses]);
   const statusFilteredAssets = useMemo(
     () =>
       assets.filter(
-        asset => statusFilter === 'all' || assetStatuses.get(asset.id) === statusFilter
+        asset =>
+          statusFilter === 'all' || equipmentStatusKey(assetStatuses.get(asset.id)) === statusFilter
       ),
     [assets, assetStatuses, statusFilter]
   );
-  return { runningIds, liveSummary, statusFilteredAssets };
+  return { assetStatuses, liveSummary, statusFilteredAssets };
 }

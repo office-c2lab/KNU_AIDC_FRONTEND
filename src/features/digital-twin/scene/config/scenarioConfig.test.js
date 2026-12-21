@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_ASSET_CATALOG } from './assetCatalog.js';
-import { SCENARIOS } from './scenarioConfig.js';
+import { SCENARIOS, buildScenarios } from './scenarioConfig.js';
 import { createIncidentSelectors } from '../systems/createIncidentSelectors.js';
 
 test('every registered equipment has one complete scenario with valid references', () => {
@@ -23,10 +23,10 @@ test('every registered equipment has one complete scenario with valid references
   }
 });
 
-test('existing scenario IDs and initial selection remain compatible', () => {
+test('retained scenario IDs and the replacement security exercise keep the initial selection', () => {
   assert.deepEqual(
     SCENARIOS.slice(0, 8).map(s => s.id),
-    ['gpu', 'server', 'network', 'ups', 'cdu', 'chiller', 'access', 'noc']
+    ['gpu', 'server', 'network', 'ups', 'cdu', 'chiller', 'firewall', 'noc']
   );
 });
 
@@ -57,24 +57,25 @@ test('each scenario changes its target state and readings, then restores on term
 });
 
 test('same-type equipment incidents run and terminate independently', () => {
-  const first = SCENARIOS.find(s => s.asset === 'PUMP-01');
-  const second = SCENARIOS.find(s => s.asset === 'PUMP-02');
+  const first = SCENARIOS.find(s => s.asset === 'STO-01');
+  const second = SCENARIOS.find(s => s.asset === 'BAK-01');
   const activeIncidents = new Map([first, second].map(s => [s.id, { id: s.id, stage: 0 }]));
   const selectors = createIncidentSelectors({
     clock: { elapsedTime: 0 },
     activeIncidents,
     scenarioById: new Map(SCENARIOS.map(s => [s.id, s])),
   });
-  const pumps = DEFAULT_ASSET_CATALOG.filter(a => a.type === 'COOLING PUMP');
-  assert.ok(pumps.every(a => selectors.getAssetStatus(a) === '장애'));
+  const storage = DEFAULT_ASSET_CATALOG.filter(a => a.type === 'STORAGE RACK');
+  assert.ok(storage.every(a => selectors.getAssetStatus(a) === '장애'));
   activeIncidents.delete(first.id);
-  assert.equal(selectors.getAssetStatus(pumps.find(a => a.id === first.asset)), '정상');
-  assert.equal(selectors.getAssetStatus(pumps.find(a => a.id === second.asset)), '장애');
+  assert.equal(selectors.getAssetStatus(storage.find(a => a.id === first.asset)), '정상');
+  assert.equal(selectors.getAssetStatus(storage.find(a => a.id === second.asset)), '장애');
 });
 
-test('passive spare parts use inventory incidents', () => {
-  const spare = SCENARIOS.find(s => s.asset === 'SPARE-01');
-  assert.match(spare.title, /재고/);
-  assert.equal(spare.temp, 0);
-  assert.equal(spare.power, 0);
+test('a partial catalogue omits scenarios and related IDs without an installed model', () => {
+  const fw = DEFAULT_ASSET_CATALOG.find(asset => asset.id === 'FW-01');
+  const [security] = buildScenarios([fw]);
+  assert.equal(security.asset, fw.id);
+  assert.equal(security.status, '보안 경보');
+  assert.deepEqual(security.related, []);
 });

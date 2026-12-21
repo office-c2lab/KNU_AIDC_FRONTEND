@@ -20,7 +20,7 @@ const REPRESENTATIVE_SCENARIOS = [
       '부하 조정 후 온도 안정화 검증',
     ],
     related: [
-      { id: 'GPU-02', state: '주의', why: '인접 GPU 온도 상승 가능' },
+      { id: 'GPU-01', state: '주의', why: '공유 공조 구간의 흡기 온도 상승 가능' },
       { id: 'CRAC-03', state: '주의', why: '냉기 공급 상태 확인 필요' },
     ],
     temp: 13.7,
@@ -37,7 +37,7 @@ const REPRESENTATIVE_SCENARIOS = [
     mode: 'normal',
     condition: '서버 노드 전원 공급이 불안정해 응답이 중단되었습니다.',
     cause: '해당 서버의 이중 전원·PDU 접속·전원 모듈을 점검합니다.',
-    impact: '2F 서버 홀 A의 일부 가상화 서비스 영향 가능',
+    impact: '2F 서버 홀 B의 웹·데이터베이스 실습 서비스 영향 가능',
     checks: [
       'SRV-04 전원 모듈과 LED 확인',
       '호스트 이중화 및 서비스 상태 확인',
@@ -109,13 +109,10 @@ const REPRESENTATIVE_SCENARIOS = [
     impact: '3F 액체냉각 GPU 존의 열 배출 저하 가능',
     checks: [
       'CDU-01 유량·압력·누수 센서 확인',
-      'LIQ-GPU-01/02 냉각 상태 확인',
+      'LIQ-GPU-01 냉각 상태 확인',
       '냉각 계통 정상 유량 및 GPU 온도 검증',
     ],
-    related: [
-      { id: 'LIQ-GPU-01', state: '주의', why: '냉각 공급 영향 가능' },
-      { id: 'LIQ-GPU-02', state: '주의', why: '냉각 공급 영향 가능' },
-    ],
+    related: [{ id: 'LIQ-GPU-01', state: '주의', why: '냉각 공급 영향 가능' }],
     temp: 6.5,
     power: 0.4,
   },
@@ -144,23 +141,26 @@ const REPRESENTATIVE_SCENARIOS = [
     power: 1.2,
   },
   {
-    id: 'access',
-    title: '비인가 출입 시도',
-    category: '물리 보안',
-    asset: 'GATE-01',
+    id: 'firewall',
+    title: '방화벽 정책 경보',
+    category: '네트워크 보안',
+    asset: 'FW-01',
     status: '보안 경보',
     level: '높음',
-    zone: 'f1',
+    zone: 'network',
     mode: 'normal',
-    condition: '등록되지 않은 인증 정보로 보호 구역 진입이 시도되었습니다.',
-    cause: '출입 기록과 CCTV 확인이 필요합니다. 설비 고장은 아닙니다.',
-    impact: '1F 출입구 출입 차단·보안 담당 확인 필요',
+    condition: '가상 방화벽에서 접근 정책 위반 경보가 표시되었습니다.',
+    cause: '등록된 정책, 가상 이벤트 기록 및 관련 장비 상태를 확인합니다.',
+    impact: 'SOC 경보 확인 및 보안망 연결 상태 점검 필요',
     checks: [
-      'GATE-01 출입 이벤트·영상 확인',
-      '보안 담당자 현장 확인',
-      '경보 처리 및 출입 통제 상태 확인',
+      'FW-01 가상 정책 경보 확인',
+      'SEC-SW-01 보안망 상태 및 SOC-OPS-01 이벤트 확인',
+      '경보 처리 결과 및 정상 통신 상태 검증',
     ],
-    related: [{ id: 'SEC-DESK-01', state: '주의', why: '보안 담당자 확인 대기' }],
+    related: [
+      { id: 'SEC-SW-01', state: '주의', why: '보안망 연결 상태 확인 필요' },
+      { id: 'SOC-OPS-01', state: '주의', why: '보안 관제 확인 대기' },
+    ],
     temp: 0,
     power: 0,
   },
@@ -211,7 +211,11 @@ export function buildScenarios(assets) {
         related: [],
       };
     });
-  return [...REPRESENTATIVE_SCENARIOS.filter(item => assetIds.has(item.asset)), ...generated];
+  const included = REPRESENTATIVE_SCENARIOS.filter(item => assetIds.has(item.asset)).map(item => ({
+    ...item,
+    related: item.related.filter(asset => assetIds.has(asset.id)),
+  }));
+  return [...included, ...generated];
 }
 
 export const SCENARIOS = buildScenarios(DEFAULT_ASSET_CATALOG);

@@ -1,7 +1,6 @@
 import { uiClass } from '../../styles/interfaceStyles.js';
 import { ChevronDown, Search, X } from 'lucide-react';
-import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
-import { equipmentStatusLabels } from './equipmentStatus.js';
+import { equipmentStatusKey, equipmentStatusLabels } from './equipmentStatus.js';
 import {
   floorButton,
   floorNumber,
@@ -16,7 +15,7 @@ export default function ScenarioFacilitySidebar({
   assetCatalog,
   summary,
   selectedAssetId,
-  runningIds,
+  assetStatuses,
   onSelectAsset,
   selectedFacilityId,
   onSelectFacility,
@@ -181,21 +180,24 @@ export default function ScenarioFacilitySidebar({
                 <div className={uiClass('scenario-facility-assets')}>
                   {assets.length ? (
                     assets.map(asset => {
-                      const scenario = SCENARIOS.find(item => item.asset === asset.id);
-                      const running = scenario && runningIds.has(scenario.id);
+                      const status = assetStatuses.get(asset.id);
+                      const tone = equipmentStatusKey(status);
                       return (
                         <button
                           type="button"
                           key={asset.id}
                           className={uiClass(
-                            `${selectedAssetId === asset.id ? 'selected' : ''}${running ? ' running' : ''}`
+                            `${selectedAssetId === asset.id ? 'selected' : ''}${tone === 'fault' ? ' running' : ''}`
                           )}
                           aria-pressed={selectedAssetId === asset.id}
                           onClick={() => {
                             onSelectAsset(group.id, asset);
                           }}
                         >
-                          <i aria-label={running ? '시나리오 발생' : '정상'} />
+                          <i
+                            aria-label={status}
+                            className={tone === 'warning' ? 'text-[#eac476]' : undefined}
+                          />
                           <span>
                             <strong>{asset.id}</strong>
                             <small>{asset.name || asset.type}</small>

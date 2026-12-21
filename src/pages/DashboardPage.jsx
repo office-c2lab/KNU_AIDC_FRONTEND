@@ -49,7 +49,7 @@ export default function DashboardPage() {
   const selectedIncident = selected
     ? incidents.find(incident => incident.id === selected.id)
     : null;
-  const { runningIds, liveSummary, statusFilteredAssets } = useFacilityEquipment(
+  const { assetStatuses, liveSummary, statusFilteredAssets } = useFacilityEquipment(
     assetCatalog,
     incidents,
     statusFilter
@@ -168,7 +168,7 @@ export default function DashboardPage() {
           }}
           selectedAssetId={showCatalog ? null : selectedAsset?.id}
           selectedFacilityId={selectedFacilityId}
-          runningIds={runningIds}
+          assetStatuses={assetStatuses}
           expandedFacilityId={expandedFacilityId}
           onExpandedFacilityChange={setExpandedFacilityId}
           search={facilitySearch}

@@ -41,10 +41,15 @@ export function createOperatingTelemetry(
     values.readMiBps = Math.max(0, wave(1200 + (seed % 800), 180)) * availability;
     values.writeMiBps = Math.max(0, wave(700 + (seed % 500), 110, 0.17)) * availability;
   } else if (profile.category === 'network') {
+    const linkSeverity = status === '보안 경보' ? 0 : severity;
+    if (status === '보안 경보') values.operatingState = '보안 확인';
     values.portsTotal = seed % 2 ? 24 : 48;
-    values.portsUp = Math.max(0, values.portsTotal - (severity === 2 ? 4 : severity ? 1 : 0));
-    values.linkState = severity === 2 || stopped ? '단절' : severity ? '불안정' : '연결';
-    const availability = values.linkState === '단절' ? 0 : severity ? 0.6 : 1;
+    values.portsUp = Math.max(
+      0,
+      values.portsTotal - (linkSeverity === 2 ? 4 : linkSeverity ? 1 : 0)
+    );
+    values.linkState = linkSeverity === 2 || stopped ? '단절' : linkSeverity ? '불안정' : '연결';
+    const availability = values.linkState === '단절' ? 0 : linkSeverity ? 0.6 : 1;
     values.receiveMbps = clamp(wave(1800 + (seed % 2000), 350), 0, 10000) * availability;
     values.transmitMbps = clamp(wave(1100 + (seed % 1400), 240, 0.19), 0, 10000) * availability;
     if (stopped) values.portsUp = 0;

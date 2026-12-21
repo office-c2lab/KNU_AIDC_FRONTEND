@@ -98,7 +98,12 @@ export const useDigitalTwinStore = create(set => ({
       return { viewMode, utilities };
     }),
   setScenarioState: scenario => set(scenario),
-  setIncidents: incidents => set({ incidents: incidents.map(incident => ({ ...incident })) }),
+  setIncidents: incidents =>
+    set({
+      incidents: incidents
+        .filter(incident => scenarioById.has(incident.id))
+        .map(incident => ({ ...incident })),
+    }),
   setAssetSummary: assetSummary => set({ assetSummary: { ...assetSummary } }),
   setAssetCatalog: assetCatalog => set({ assetCatalog: assetCatalog.map(asset => ({ ...asset })) }),
   addAuditEvent: event =>
@@ -116,7 +121,8 @@ export const useDigitalTwinStore = create(set => ({
     })),
   runIncident: (id, actor = 'USER') =>
     set(state => {
-      if (state.incidents.some(incident => incident.id === id)) return state;
+      const scenario = scenarioById.get(id);
+      if (!scenario || state.incidents.some(incident => incident.id === id)) return state;
       const timestamp = new Date().toISOString();
       return {
         chosenScenarioId: id,
@@ -128,7 +134,7 @@ export const useDigitalTwinStore = create(set => ({
             timestamp,
             actor,
             kind: 'danger',
-            action: '장애 발생',
+            action: scenario.status === '보안 경보' ? '보안 경보 발생' : '장애 발생',
             scenarioId: id,
           },
           ...state.auditEvents,

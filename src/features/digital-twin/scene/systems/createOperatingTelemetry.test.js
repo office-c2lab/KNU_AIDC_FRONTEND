@@ -88,8 +88,8 @@ test('server power, storage IO, network links, UPS load and cooling faults affec
 });
 
 test('related-device warnings degrade virtual AI services without marking unrelated hosts failed', () => {
-  assert.equal(snapshot('GPU-02', 10, ['gpu']).values.serviceState, '지연');
-  assert.equal(snapshot('GPU-01', 10, ['gpu']).values.serviceState, '정상');
+  assert.equal(snapshot('GPU-01', 10, ['gpu']).values.serviceState, '지연');
+  assert.equal(snapshot('LIQ-GPU-01', 10, ['gpu']).values.serviceState, '정상');
 });
 
 test('every scenario has valid operational data and termination restores metrics', () => {
@@ -146,4 +146,11 @@ test('facility power uses the same evolving kW readings as equipment details', (
   );
   const total = calculateFacilityPower(DEFAULT_ASSET_CATALOG, [{ id: 'gpu' }], time);
   assert.ok(Math.abs(total.totalKw - expected) < 1e-8);
+});
+
+test('the simulated firewall policy alarm preserves the network link', () => {
+  const result = snapshot('FW-01', 10, ['firewall']);
+  assert.equal(result.values.operatingState, '보안 확인');
+  assert.equal(result.values.linkState, '연결');
+  assert.ok(result.values.receiveMbps > 0);
 });

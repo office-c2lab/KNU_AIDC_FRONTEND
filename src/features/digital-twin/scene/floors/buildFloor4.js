@@ -9,8 +9,6 @@ export function buildFloor4(context) {
     portal,
     box,
     M,
-    securityGate,
-    networkCabinet,
     floorDecal,
     shortText,
     mat,
@@ -67,8 +65,6 @@ export function buildFloor4(context) {
   portal(f4, 11.25, 4.78, 'v', 'MAIN ACCESS');
   for (const x of [-6.8, 1.3, 8.0])
     box(f4, 3.25, 0.09, 0.11, x, 3.25, 4.4, M.brushed, { cast: false });
-  securityGate(f4, 8.7, 7.45, 'F4-ACCESS-01');
-  networkCabinet(f4, 10.2, 7.8, 'NOC-NET-01');
   floorDecal(f4, 'FACILITY NOC', -6.5, 0.9, 3.2, '#20414b');
   floorDecal(f4, 'SECURITY SOC', 6.2, 0.9, 3.2, '#20384e');
   shortText(f4, 'NOC 시설 관제', -6.5, 2.85, 3.6, '#275c62');
@@ -131,17 +127,7 @@ export function buildFloor4(context) {
       }
     box(root, x1 - x0 + 0.22, 0.16, 0.22, (x1 + x0) / 2, 2.88, z - 0.06, M.brushed);
     textPlate(root, title, (x0 + x1) / 2, 3.15, z + 0.12, 3.35, 0.26, '#e4f6ff', '#1d4756');
-    register(root, id, {
-      zone: 'noc',
-      type: title.startsWith('NOC') ? 'NOC VIDEO WALL' : 'SOC VIDEO WALL',
-      name: title,
-      location: '본관 · 4F 통합 관제실',
-      temp: 23.7,
-      power: 1.9,
-      capacity: 88,
-      summary: '전산실·전력·냉각·보안 운영 지표를 표시하는 상황판.',
-      markerLocal: [(x0 + x1) / 2, 0, z],
-    });
+    register(root, id, { markerLocal: [(x0 + x1) / 2, 0, z] });
     const faultTiles = [];
     for (const [tx, ty] of [
       [x0 + w * 0.5, 2.17],
@@ -191,19 +177,7 @@ export function buildFloor4(context) {
     for (const arm of [-0.35, 0.35]) box(root, 0.09, 0.075, 0.44, arm, 0.8, 1.09, M.edge);
     box(root, 0.12, 0.032, 0.85, 0, 0.12, 1.05, M.brushed);
     textPlate(root, id, 0, 0.63, 0.65, 1.5, 0.22, '#d6f5fc', '#21465c');
-    register(root, id, {
-      zone: 'noc',
-      type: team + ' OPERATOR CONSOLE',
-      name: team + ' 운영 콘솔 ' + id,
-      location: '본관 · 4F ' + (team === 'NOC' ? '시설 관제실' : '보안 관제실'),
-      temp: 23.1,
-      power: 0.75,
-      capacity: 75,
-      summary:
-        team === 'NOC'
-          ? '시설·전력·냉각·서버 장애에 대한 NOC 운영자 워크스테이션.'
-          : '보안 경보와 침해 이벤트를 확인하는 SOC 운영자 워크스테이션.',
-    });
+    register(root, id);
     const statusStrip = fxPlane(root, 1.8, 0.1, 0, 1.03, -0.34, 0xf1b66d, 0.0);
     statusStrip.visible = false;
     const deskBeacon = fxSphere(root, 0.08, 0, 1.72, -0.3, 0xf0b36e, 0.0);
@@ -216,10 +190,6 @@ export function buildFloor4(context) {
     g.add(root);
     box(root, 4.0, 0.17, 1.55, 0, 0.83, 0, mat(0x5b7884, 0.4, 0.43), { rounded: true });
     for (const sx of [-1, 1]) box(root, 0.12, 0.78, 1.21, sx * 1.72, 0.44, 0, M.steel);
-    for (const x of [-1.15, 0, 1.15]) {
-      box(root, 0.78, 0.49, 0.06, x, 1.43, -0.45, M.black);
-      box(root, 0.69, 0.39, 0.014, x, 1.43, -0.407, M.screen, { cast: false });
-    }
     for (const x of [-1.25, 0, 1.25])
       for (const z of [-0.96, 0.96]) {
         cylinder(root, 0.26, 0.08, x, 0.26, z, M.black);
@@ -227,16 +197,6 @@ export function buildFloor4(context) {
           rounded: true,
         });
       }
-    register(root, 'INCIDENT-01', {
-      zone: 'noc',
-      type: 'INCIDENT RESPONSE',
-      name: '상황 대응·협업실',
-      location: '본관 · 4F 상황 대응실',
-      temp: 23.2,
-      power: 0.55,
-      capacity: 95,
-      summary: '장애 인지, 담당자 지정, 조치 승인 및 교대 회의를 지원하는 별도 구획의 상황 대응실.',
-    });
   }
   function handoverDesk(g) {
     const root = new THREE.Group();
@@ -244,37 +204,11 @@ export function buildFloor4(context) {
     g.add(root);
     box(root, 3.35, 0.14, 1.36, 0, 0.84, 0, M.brushed, { rounded: true });
     for (const sx of [-1, 1]) box(root, 0.13, 0.78, 1.05, sx * 1.49, 0.45, 0, M.steel);
-    for (const x of [-1.0, 0, 1.0]) {
-      box(root, 0.79, 0.54, 0.08, x, 1.35, -0.4, M.black);
-      box(root, 0.69, 0.45, 0.012, x, 1.35, -0.352, M.screen, { cast: false });
-      box(root, 0.55, 0.05, 0.22, x, 0.98, 0.15, M.edge, { cast: false });
-    }
-    register(root, 'SHIFT-01', {
-      zone: 'noc',
-      type: 'OPERATIONS SUPPORT',
-      name: '교대 인계·운영 지원 데스크',
-      location: '본관 · 4F 운영 지원실',
-      temp: 23.1,
-      power: 0.65,
-      capacity: 80,
-      summary: '교대 인계, 작업 지시, 장애 티켓 기록 등을 수행하는 운영 지원 공간.',
-    });
   }
   monitorWall(f4, 'NOC-WALL-01', -10.7, -1.17, -8.7, 'NOC FACILITY WALL', 0x74d4ed);
   monitorWall(f4, 'SOC-WALL-01', 1.2, 10.69, -8.7, 'SOC SECURITY WALL', 0x85b8fc);
-  for (const [id, x, z] of [
-    ['NOC-OPS-01', -8.25, -4.75],
-    ['NOC-OPS-02', -4.7, -4.75],
-    ['NOC-OPS-03', -8.25, -0.9],
-    ['NOC-OPS-04', -4.7, -0.9],
-  ])
-    operatorConsole(f4, id, x, z, 'NOC');
-  for (const [id, x, z] of [
-    ['SOC-OPS-01', 4.1, -4.75],
-    ['SOC-OPS-02', 8.1, -4.75],
-    ['SOC-OPS-03', 6.1, -0.9],
-  ])
-    operatorConsole(f4, id, x, z, 'SOC');
+  operatorConsole(f4, 'NOC-OPS-01', -5.95, -4.35, 'NOC');
+  operatorConsole(f4, 'SOC-OPS-01', 5.95, -4.35, 'SOC');
   incidentTable(f4);
   handoverDesk(f4);
   // Overhead services along the central aisle with floor-level emergency markings.

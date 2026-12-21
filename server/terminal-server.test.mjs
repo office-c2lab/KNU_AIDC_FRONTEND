@@ -93,9 +93,10 @@ test(
     assert.equal((await request(target, token, 'https://untrusted.invalid')).status, 403);
     assert.equal((await request({ ...target, device: 'gpu' })).status, 409);
     assert.equal((await request({ ...target, rackId: 'SRV-99' })).status, 409);
-    assert.equal((await request({ ...target, rackId: 'SEC-DESK-01' })).status, 409);
+    assert.equal((await request({ ...target, rackId: 'FW-01' })).status, 409);
+    assert.equal((await request({ ...target, rackId: 'WEB-01' })).status, 409);
     assert.equal((await request({ ...target, device: 'unknown' })).status, 409);
-    for (const rackId of ['SRV-16', 'GPU-06', 'LIQ-GPU-04']) {
+    for (const rackId of ['SRV-01', 'SRV-04', 'GPU-01', 'GPU-03', 'LIQ-GPU-01']) {
       assert.equal((await request({ rackId, device: 'server' })).status, 201);
       if (!rackId.startsWith('SRV-'))
         assert.equal((await request({ rackId, device: 'gpu' })).status, 201);

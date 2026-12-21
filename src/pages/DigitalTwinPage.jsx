@@ -21,7 +21,7 @@ export default function DigitalTwinPage({ admin = false }) {
   const [expandedFacilityId, setExpandedFacilityId] = useState(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-  const { runningIds, liveSummary, statusFilteredAssets } = useFacilityEquipment(
+  const { assetStatuses, liveSummary, statusFilteredAssets } = useFacilityEquipment(
     assets,
     incidents,
     statusFilter
@@ -49,7 +49,7 @@ export default function DigitalTwinPage({ admin = false }) {
         }}
         selectedAssetId={selectedAssetId}
         selectedFacilityId={selectedFacilityId}
-        runningIds={runningIds}
+        assetStatuses={assetStatuses}
         expandedFacilityId={expandedFacilityId}
         onExpandedFacilityChange={setExpandedFacilityId}
         search={search}

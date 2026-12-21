@@ -16,7 +16,7 @@ test('power categories are disjoint, use kW, and sum to total power', () => {
       asset('NET', 'NETWORK EQUIPMENT', 2),
       asset('CH', 'CHILLER', 3),
       asset('UPS', 'UPS', 1),
-      asset('CAM', 'CCTV CAMERA', 0.5),
+      asset('NOC', 'NOC OPERATOR CONSOLE', 0.5),
     ],
     []
   );
@@ -39,7 +39,7 @@ test('power categories are disjoint, use kW, and sum to total power', () => {
 
 test('baseline uses catalog consumption without scaling kW into invented MW', () => {
   const result = calculateFacilityPower(DEFAULT_ASSET_CATALOG, []);
-  close(result.totalKw, 203.68);
+  close(result.totalKw, 68.5);
   assert.ok(result.pueEstimate >= 1);
   close(result.pueEstimate, result.totalKw / result.itKw);
 });

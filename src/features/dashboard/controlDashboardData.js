@@ -1,7 +1,7 @@
 import { coolingTypes } from '../digital-twin/scene/config/operatingProfiles.js';
 import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
-import { calculateFacilityPower } from '../digital-twin/calculateFacilityPower.js';
+import { collectOperatingSnapshot } from '../digital-twin/operatingSnapshot.js';
 
 export const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
 export const controlPanelClass =
@@ -17,13 +17,7 @@ export const panelNames = {
 };
 
 const serverTypes = new Set(['SERVER RACK', 'GPU SERVER RACK', 'STORAGE RACK']);
-const securityTypes = new Set([
-  'SECURITY ACCESS',
-  'SECURITY WORKSTATION',
-  'CCTV CAMERA',
-  'SOC VIDEO WALL',
-  'SOC OPERATOR CONSOLE',
-]);
+const securityTypes = new Set(['SOC VIDEO WALL', 'SOC OPERATOR CONSOLE']);
 
 export function dashboardPanelFor(asset) {
   if (!asset) return 'server';
@@ -60,7 +54,6 @@ const timeFormatter = new Intl.DateTimeFormat('ko-KR', {
 export const formatDashboardTime = value => timeFormatter.format(value);
 
 export function createDashboardSnapshot(assets, incidents, simulationTime, now) {
-  const catalogById = new Map(assets.map(asset => [asset.id, asset]));
   const incidentAtTime = timestamp =>
     new Map(
       incidents
@@ -73,11 +66,10 @@ export function createDashboardSnapshot(assets, incidents, simulationTime, now) 
     activeIncidents: currentIncidents,
     scenarioById,
   });
-  const readings = assets.map(asset => ({
+  const { byAsset, summary } = collectOperatingSnapshot(assets, incidents, simulationTime);
+  const readings = Object.values(byAsset).map(asset => ({
     ...asset,
-    ...selectors.getSensor(asset),
-    status: selectors.getAssetStatus(asset),
-    values: selectors.getOperatingData(asset).values,
+    values: asset.operatingData.values,
   }));
   const byId = new Map(readings.map(asset => [asset.id, asset]));
   const groups = {
@@ -115,10 +107,6 @@ export function createDashboardSnapshot(assets, incidents, simulationTime, now) 
         asset.values.memoryUsedGiB ?? asset.values.vramUsedGiB,
         asset.values.memoryTotalGiB ?? asset.values.vramTotalGiB
       ),
-      disk: percentOf(asset.values.diskUsedTiB, asset.values.diskTotalTiB),
-      history: historySelectors.map(history =>
-        serverUsage({ values: history.getOperatingData(catalogById.get(asset.id)).values })
-      ),
     }));
   const services = [
     {
@@ -132,9 +120,8 @@ export function createDashboardSnapshot(assets, incidents, simulationTime, now) 
       metric: asset => `${formatReading(asset.values.readMiBps)} MiB/s`,
     },
     {
-      name: 'AI 추론',
+      name: 'GPU 워크로드',
       type: 'GPU SERVER RACK',
-      metric: asset => `${formatReading(asset.values.requestsPerMinute)}건/분`,
     },
   ].flatMap(service => {
     const candidates = groups.service.filter(asset => asset.type === service.type);
@@ -147,7 +134,7 @@ export function createDashboardSnapshot(assets, incidents, simulationTime, now) 
       {
         name: service.name,
         asset,
-        metric: service.metric(asset),
+        metric: service.metric?.(asset),
         history: historySelectors.map(history => statusTone(history.getAssetStatus(asset))),
       },
     ];
@@ -179,7 +166,8 @@ export function createDashboardSnapshot(assets, incidents, simulationTime, now) 
     alarms,
     serverRows,
     services,
-    power: calculateFacilityPower(assets, incidents, simulationTime),
+    power: summary.power,
+    summary,
     now,
   };
 }

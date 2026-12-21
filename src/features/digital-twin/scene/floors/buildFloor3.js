@@ -9,7 +9,6 @@ export function buildFloor3(context) {
     rack,
     crac,
     cdu,
-    pipe,
     coolingCircuit,
     flange,
     box,
@@ -48,104 +47,37 @@ export function buildFloor3(context) {
     raisedAisle(f3, x, -2.33, w, 1.3, 0x8d90f5);
     raisedAisle(f3, x, 6.13, w, 1.38, 0x63d4e7);
   }
-  for (let i = 0; i < 3; i++) {
-    const x = -9.25 + i * 2.5;
-    rack(f3, `GPU-0${i + 1}`, x, -4.15, true);
-    rack(f3, `GPU-0${i + 4}`, x, 4.15, true);
-  }
-  for (let i = 0; i < 2; i++) {
-    const x = 3.65 + i * 2.35;
-    rack(f3, `LIQ-GPU-0${i + 1}`, x, -4.15, true);
-    rack(f3, `LIQ-GPU-0${i + 3}`, x, 4.15, true);
-  }
+  const liquidRackX = 4.52;
+  const cduX = 9.6;
+  const liquidRowZ = -4.1;
+  rack(f3, 'GPU-01', -8.25, -4.15, true);
+  rack(f3, 'GPU-03', -4.35, -4.15, true);
+  rack(f3, 'LIQ-GPU-01', liquidRackX, liquidRowZ, true);
   crac(f3, -10.47, 0.22, 'CRAC-03');
-  cdu(f3, 9.6, -4.1, 'CDU-01');
-  cdu(f3, 9.6, 4.18, 'CDU-02');
-  // 3F overhead manifolds are visualized only with the cooling network enabled.
+  cdu(f3, cduX, liquidRowZ, 'CDU-01');
+
   const f3CoolingOverlay = new THREE.Group();
   f3CoolingOverlay.name = '3F 냉각 계통';
   f3.add(f3CoolingOverlay);
-  // Upper liquid return/supply manifolds, tied visually to the CDU corridor.
-  for (const [dx, col] of [
-    [0, 0x78dfff],
-    [0.28, 0x369ecb],
+  // The secondary supply and return connect the CDU to the single liquid-cooled rack.
+  for (const [offset, color] of [
+    [-0.2, 0x78dfff],
+    [0.2, 0x369ecb],
   ]) {
-    pipe(
-      f3CoolingOverlay,
-      [
-        [9.68 + dx, 2.66, -6.3],
-        [9.68 + dx, 3.4, -5.75],
-        [9.68 + dx, 3.4, 5.6],
-      ],
-      0.075,
-      col,
-      42
-    );
-    for (const z of [-4.1, 4.18])
-      pipe(
-        f3CoolingOverlay,
-        [
-          [9.68 + dx, 3.4, z],
-          [8.0, 3.4, z],
-          [6.04, 3.1, z],
-        ],
-        0.055,
-        col,
-        21
-      );
-  }
-  // Liquid loop distribution: overhead dual-pipe supply/return, isolation valves and rack-side drops.
-  for (const [z, sourceId] of [
-    [-4.1, 'cdu'],
-    [4.18, 'cdu'],
-  ]) {
-    for (const [off, col] of [
-      [-0.2, 0x78dfff],
-      [0.2, 0x369ecb],
-    ]) {
-      coolingCircuit(
-        f3CoolingOverlay,
-        [
-          [9.08, 3.02, z + off],
-          [7.62, 3.13, z + off],
-          [5.23, 3.13, z + off],
-          [3.65, 3.01, z + off],
-        ],
-        col,
-        sourceId,
-        0.12
-      );
-      for (const x of [3.65, 6.0]) {
-        pipe(
-          f3CoolingOverlay,
-          [
-            [x, 3.12, z + off],
-            [x, 2.73, z + off],
-            [x, 2.53, z - 0.32],
-          ],
-          0.034,
-          col,
-          14
-        );
-        flange(f3CoolingOverlay, x, 2.56, z - 0.32, 0.078, 'y');
-      }
-      // Real bracket clamps on long trunk lines.
-      for (const x of [4.4, 6.2, 8.5]) {
-        box(f3CoolingOverlay, 0.09, 0.4, 0.08, x, 3.3, z + off, engineeringMats.titanium, {
-          cast: false,
-        });
-        tubeCylinder(
-          f3CoolingOverlay,
-          0.072,
-          0.065,
-          x,
-          3.12,
-          z + off,
-          engineeringMats.silver,
-          'x',
-          12
-        );
-      }
+    const lineZ = liquidRowZ + offset;
+    const points = [
+      [cduX - 0.52, 2.88, lineZ],
+      [cduX - 0.9, 3.13, lineZ],
+      [liquidRackX, 3.13, lineZ],
+      [liquidRackX, 2.53, liquidRowZ - 0.46 + offset],
+    ];
+    coolingCircuit(f3CoolingOverlay, offset > 0 ? points.reverse() : points, color, 'CDU-01', 0.12);
+    flange(f3CoolingOverlay, liquidRackX, 2.56, liquidRowZ - 0.46 + offset, 0.078, 'y');
+    for (const x of [5.65, 7.35, 8.45]) {
+      box(f3CoolingOverlay, 0.09, 0.4, 0.08, x, 3.3, lineZ, engineeringMats.titanium, {
+        cast: false,
+      });
+      tubeCylinder(f3CoolingOverlay, 0.072, 0.065, x, 3.13, lineZ, engineeringMats.silver, 'x', 12);
     }
   }
   for (const x of [-6.5, 5.5]) cableTray(f3, x, 0, 0.6, 15);

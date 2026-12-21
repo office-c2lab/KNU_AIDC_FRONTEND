@@ -6,12 +6,12 @@ import { digitalTwinStore } from '../../stores/digitalTwinStore.js';
 import { createAssetTrendData } from './createAssetTrendData.js';
 import { recordOperatingHistory, HISTORY_MAX_SAMPLES } from './operatingHistory.js';
 
-test('83 devices share one status, CPU/GPU average and kW aggregation', () => {
+test('28 devices share one status, CPU/GPU average and kW aggregation', () => {
   const snapshot = collectOperatingSnapshot(DEFAULT_ASSET_CATALOG, [], 2);
   const readings = Object.values(snapshot.byAsset);
   const summary = snapshot.summary;
-  assert.equal(summary.total, 83);
-  assert.equal(summary.normal, 83);
+  assert.equal(summary.total, 28);
+  assert.equal(summary.normal, 28);
   assert.equal(summary.warning + summary.fault + summary.alarmCount, 0);
   for (const [type, field, average, count] of [
     ['SERVER RACK', 'cpuPercent', 'averageCpuPercent', 'cpuDeviceCount'],
@@ -29,7 +29,7 @@ test('83 devices share one status, CPU/GPU average and kW aggregation', () => {
     Math.abs(summary.totalPowerKw - readings.reduce((sum, item) => sum + item.power, 0)) < 1e-9
   );
   assert.equal(summary.power.totalKw, summary.totalPowerKw);
-  assert.equal(aggregateOperatingStatus([...readings, ...readings]).total, 83);
+  assert.equal(aggregateOperatingStatus([...readings, ...readings]).total, 28);
   assert.equal(aggregateOperatingStatus([]).averageCpuPercent, null);
 });
 
@@ -49,41 +49,51 @@ test('overlapping faults count devices once and alarms by unique known active sc
   assert.equal(aggregateOperatingStatus([], incidents).alarmCount, 0);
 });
 
-test('ticks record actual samples; scenario changes preserve past points and shared chart values', () => {
+test('samples preserve previous readings and match the current store and trend endpoint', () => {
   const store = () => digitalTwinStore.getState();
   store().resetTwinState();
-  const first = store().operatingHistory.byAsset['GPU-03'][0];
-  assert.equal(store().operatingHistory.summary.length, 1);
+  const capture = history => {
+    const { assetCatalog, incidents, simulationTime, energyKwhByAsset } = store();
+    const snapshot = collectOperatingSnapshot(
+      assetCatalog,
+      incidents,
+      simulationTime,
+      energyKwhByAsset
+    );
+    return {
+      snapshot,
+      history: recordOperatingHistory(history, snapshot, simulationTime),
+    };
+  };
+
+  const first = capture({ byAsset: {}, summary: [] });
   store().advanceSimulation();
+  const beforeIncident = capture(first.history);
   store().runIncident('gpu');
-  assert.equal(store().operatingSummary.alarmCount, 1);
-  assert.equal(store().operatingHistory.byAsset['GPU-03'].length, 2);
+  const duringIncident = capture(beforeIncident.history);
+  assert.equal(duringIncident.snapshot.summary.alarmCount, 1);
+  assert.equal(duringIncident.history.byAsset['GPU-03'], beforeIncident.history.byAsset['GPU-03']);
+
   store().advanceSimulation();
-  const captured = store().operatingHistory.byAsset['GPU-03'];
+  const captured = capture(duringIncident.history);
+  const points = captured.history.byAsset['GPU-03'];
   assert.deepEqual(
-    captured.map(point => point.simulationTime),
+    points.map(point => point.simulationTime),
     [0, 2, 4]
   );
-  assert.equal(captured[0], first);
-  assert.equal(captured.at(-1).temp, store().telemetryByAsset['GPU-03'].temp);
-  assert.ok(captured.at(-1).temp > captured[1].temp);
-  assert.equal(captured.at(-1).gpuPercent, store().telemetryByAsset['GPU-03'].gpuPercent);
+  assert.equal(points[0], first.history.byAsset['GPU-03'][0]);
+  const reading = captured.snapshot.byAsset['GPU-03'];
+  assert.equal(points.at(-1).temp, reading.temp);
+  assert.ok(points.at(-1).temp > points[1].temp);
+  assert.equal(points.at(-1).gpuPercent, reading.gpuPercent);
+  assert.equal(createAssetTrendData('GPU-03', reading).at(-1).temp, reading.temp);
+
   store().resetIncidents();
-  assert.equal(store().operatingHistory.byAsset['GPU-03'], captured);
-  assert.equal(store().operatingSummary.alarmCount, 0);
-  store().setNavigation({ selectedId: 'UPS-01' });
-  store().setAssetCatalog(DEFAULT_ASSET_CATALOG);
-  assert.equal(store().operatingHistory.byAsset['GPU-03'], captured);
-  assert.deepEqual(
-    createAssetTrendData(captured, 4).map(point => point.temp),
-    captured.map(point => point.temp)
-  );
-  assert.equal(createAssetTrendData(captured, 4)[0].minute, -4 / 60);
   store().advanceSimulation();
-  assert.ok(store().operatingHistory.byAsset['GPU-03'].at(-1).temp < captured.at(-1).temp);
+  const recovered = capture(captured.history);
+  assert.equal(recovered.snapshot.summary.alarmCount, 0);
+  assert.ok(recovered.history.byAsset['GPU-03'].at(-1).temp < points.at(-1).temp);
   store().resetTwinState();
-  assert.equal(store().operatingHistory.byAsset['GPU-03'].length, 1);
-  assert.equal(store().simulationTime, 0);
 });
 
 test('one-hour history is bounded, immutable and never backfilled after a time jump', () => {

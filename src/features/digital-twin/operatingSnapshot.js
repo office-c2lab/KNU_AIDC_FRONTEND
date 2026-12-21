@@ -60,9 +60,7 @@ export function collectOperatingSnapshot(
     const sensor = selectors.getSensor(asset);
     const operatingData = selectors.getOperatingData(asset);
     byAsset[asset.id] = {
-      id: asset.id,
-      name: asset.name,
-      type: asset.type,
+      ...asset,
       simulationTime,
       status: selectors.getAssetStatus(asset),
       ...sensor,

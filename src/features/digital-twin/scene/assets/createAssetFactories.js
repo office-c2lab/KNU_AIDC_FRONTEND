@@ -27,7 +27,6 @@ export function createAssetFactories(context) {
     finishRack,
     engineeringRack,
     doors,
-    heatDisks,
     registerFx,
     fxPlane,
     fxLed,
@@ -71,11 +70,7 @@ export function createAssetFactories(context) {
     box(rackRoot, 1.12, 2.06, 0.1, 0, 1.33, -0.63, mat(0x19293a, 0.3, 0.5));
     // Populate unused bays while leaving clearance around the moving trays.
     // GPU racks reserve the upper bay for their additional compute drawer.
-    const fixedServerHeights = [
-      0.36, 0.523, 0.686,
-      1.17, 1.333, 1.496,
-      ...(!gpu ? [1.659] : []),
-    ];
+    const fixedServerHeights = [0.36, 0.523, 0.686, 1.17, 1.333, 1.496, ...(!gpu ? [1.659] : [])];
     const frontSlits = [];
     const driveLights = [];
     for (const y of fixedServerHeights) {
@@ -86,7 +81,14 @@ export function createAssetFactories(context) {
       for (const x of [-0.535, 0.535])
         box(rackRoot, 0.043, 0.07, 0.045, x, y, 0.58, M.brushed, { cast: false });
       const led = glowStrip(
-        rackRoot, 0.037, 0.037, 0.017, -0.48, y, 0.579, gpu ? 0x9ca7ff : 0x67e8c3
+        rackRoot,
+        0.037,
+        0.037,
+        0.017,
+        -0.48,
+        y,
+        0.579,
+        gpu ? 0x9ca7ff : 0x67e8c3
       );
       leds.push({ mesh: led, id, type: 'rack' });
     }
@@ -141,22 +143,7 @@ export function createAssetFactories(context) {
     doors.push(rackDoor);
     finishRack(rackRoot, id, gpu);
     engineeringRack(rackRoot, id, gpu, rackDoor);
-    const info = {
-      name: `${gpu ? 'GPU' : '표준'} 서버 랙 ${id}`,
-      zone: gpu ? 'gpu' : 'general',
-      type: gpu ? 'GPU SERVER RACK' : 'SERVER RACK',
-      temp: gpu
-        ? 25.6 + (id.charCodeAt(id.length - 1) % 4) * 0.6
-        : 21.9 + (id.charCodeAt(id.length - 1) % 5) * 0.45,
-      power: gpu ? 8.2 : 3.6,
-      capacity: gpu ? 86 : 62,
-      location: `본관 · ${gpu ? 'AI 전산실' : '일반 서버실'}`,
-      summary: gpu
-        ? 'GPU 학습·추론 워크로드가 실행되는 고밀도 랙. 후면 냉각 계통과 CDU 연계.'
-        : '가상화·스토리지·업무 시스템을 위한 표준 서버 랙.',
-      work: ['정기 상태 점검 완료', '전원 및 온도 모니터링 중'],
-    };
-    register(rackRoot, id, info);
+    register(rackRoot, id);
     const statusLeds = [];
     for (let i = 0; i < 4; i++)
       statusLeds.push(
@@ -188,20 +175,6 @@ export function createAssetFactories(context) {
       heatBeacon,
       slotOverlays,
     });
-    const disk = new THREE.Mesh(
-      new THREE.CircleGeometry(1.12, 40),
-      new THREE.MeshBasicMaterial({
-        color: gpu ? 0xe1a86d : 0x5dd0c5,
-        transparent: true,
-        opacity: 0,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    disk.rotation.x = -Math.PI / 2;
-    disk.position.set(x, 0.415, z);
-    g.add(disk);
-    heatDisks.push({ mesh: disk, entityId: id });
     return rackRoot;
   }
   function crac(g, x, z, id) {
@@ -215,16 +188,7 @@ export function createAssetFactories(context) {
     box(root, 0.43, 0.26, 0.04, 0, 2.02, 0.464, M.screen);
     box(root, 0.22, 0.035, 0.01, -0.06, 2.02, 0.488, M.accent, { cast: false });
     textPlate(root, id, 0, 2.14, 0.466, 0.61, 0.12, '#c5faff', '#2a4c5c');
-    register(root, id, {
-      zone: 'cooling',
-      type: 'PRECISION AIR COOLING',
-      name: `정밀 공조기 ${id}`,
-      location: '본관 · 전산실 후면',
-      temp: 20.4,
-      power: 3.1,
-      capacity: 72,
-      summary: '차가운 공기를 전산실 바닥 및 콜드아일로 공급하는 정밀 공조 장치.',
-    });
+    register(root, id);
   }
   function cdu(g, x, z, id) {
     const root = new THREE.Group();
@@ -260,16 +224,7 @@ export function createAssetFactories(context) {
       );
     finishCdu(root);
     engineeringCdu(root, id);
-    register(root, id, {
-      zone: 'gpu',
-      type: 'COOLANT DISTRIBUTION UNIT',
-      name: `냉각 분배 장치 ${id}`,
-      location: '본관 · AI 전산실',
-      temp: 21.7,
-      power: 2.1,
-      capacity: 77,
-      summary: '액체냉각 계통의 유량·온도·압력을 관리하는 CDU. GPU 랙에 냉각수를 공급합니다.',
-    });
+    register(root, id);
     const panelGlow = fxPlane(root, 0.5, 0.3, 0, 1.73, 0.585, 0x62d7ec, 0.35);
     panelGlow.visible = false;
     const flowLeds = [];
@@ -308,16 +263,7 @@ export function createAssetFactories(context) {
         );
     }
     textPlate(root, id, 0, 1.91, 0.44, 0.9, 0.18);
-    register(root, id, {
-      zone: 'network',
-      type: 'NETWORK EQUIPMENT',
-      name: `네트워크 장비 ${id}`,
-      location: '본관 · MDF 네트워크 구역',
-      temp: 22.1,
-      power: 1.5,
-      capacity: 47,
-      summary: '코어 네트워크 및 데이터센터 내부 서비스 구간을 담당하는 장비.',
-    });
+    register(root, id);
     const uplinkGlow = fxPlane(root, 0.44, 0.12, 0, 1.82, 0.474, 0xff6f79, 0.0);
     uplinkGlow.visible = false;
     const portFault = [];
@@ -343,17 +289,7 @@ export function createAssetFactories(context) {
     textPlate(root, id, 0, 2.16, 0.597, 0.9, 0.18, '#d7f7ff', '#49636f');
     finishUps(root, kind);
     engineeringUps(root, id, kind);
-    const info = {
-      zone: 'power',
-      type: kind,
-      name: `${kind === 'BATTERY' ? '배터리 저장 장치' : kind === 'SWITCHGEAR' ? '수배전반' : '무정전 전원 장치'} ${id}`,
-      location: '전력 설비동',
-      temp: kind === 'BATTERY' ? 24.4 : 25.1,
-      power: kind === 'UPS' ? 1.4 : 0.5,
-      capacity: kind === 'BATTERY' ? 89 : 74,
-      summary: '전력 공급 안정성과 이중화 상황을 관리하는 전기 지원 설비.',
-    };
-    register(root, id, info);
+    register(root, id);
     const statusBars = [];
     for (let i = 0; i < 4; i++)
       statusBars.push(
@@ -433,16 +369,7 @@ export function createAssetFactories(context) {
     );
     finishChiller(root);
     engineeringChiller(root, id);
-    register(root, id, {
-      zone: 'cooling',
-      type: 'CHILLER',
-      name: `냉동기 ${id}`,
-      location: '냉각 설비동',
-      temp: 18.8,
-      power: 3.2,
-      capacity: 68,
-      summary: '전산실과 GPU 액체냉각 계통에 필요한 냉수를 생산하는 냉동 설비.',
-    });
+    register(root, id);
     const panelGlow = fxPlane(root, 0.4, 0.28, 1.2, 1.14, 0.875, 0xff6d77, 0.0);
     panelGlow.visible = false;
     const fanAlerts = [
@@ -474,16 +401,7 @@ export function createAssetFactories(context) {
       15
     );
     textPlate(root, id, 0, 1.48, 0.05, 0.82, 0.19, '#d3fdff', '#2b5868');
-    register(root, id, {
-      zone: 'cooling',
-      type: 'COOLING PUMP',
-      name: `순환 펌프 ${id}`,
-      location: '냉각 설비동',
-      temp: 20.2,
-      power: 0.8,
-      capacity: 65,
-      summary: '냉각수 순환을 유지하고 설비 간 유량을 조절하는 펌프.',
-    });
+    register(root, id);
   }
 
   return { rack, crac, cdu, networkCabinet, upsCabinet, hvacFan, chiller, pump };
