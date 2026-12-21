@@ -189,9 +189,8 @@ const REPRESENTATIVE_SCENARIOS = [
 
 export function buildScenarios(assets) {
   const representatives = new Map(REPRESENTATIVE_SCENARIOS.map(item => [item.asset, item]));
-  const equipment = assets.filter(asset => asset.type !== 'AI AGENT');
-  const assetIds = new Set(equipment.map(asset => asset.id));
-  const generated = equipment
+  const assetIds = new Set(assets.map(asset => asset.id));
+  const generated = assets
     .filter(asset => !representatives.has(asset.id))
     .map(asset => {
       const template = SCENARIO_TEMPLATES[asset.type];

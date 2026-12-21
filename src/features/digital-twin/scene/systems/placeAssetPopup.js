@@ -1,7 +1,12 @@
 // Place the card entirely outside the selected equipment's projected rectangle.
 export function placeAssetPopup(bounds, card, viewport) {
   const gap = 28;
-  const margin = { left: 16, right: viewport.width - 16, top: 104, bottom: viewport.height - 100 };
+  const margin = {
+    left: viewport.leftInset ?? 16,
+    right: viewport.width - 16,
+    top: 104,
+    bottom: viewport.height - 100,
+  };
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const centerX = (bounds.left + bounds.right) / 2;
   const centerY = (bounds.top + bounds.bottom) / 2;

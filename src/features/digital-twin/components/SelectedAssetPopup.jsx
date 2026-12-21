@@ -1,7 +1,6 @@
 import {
   Battery,
   BatteryCharging,
-  Bot,
   Box,
   Camera,
   ChevronRight,
@@ -62,7 +61,6 @@ const equipmentIcons = {
   'MAINTENANCE BENCH': Wrench,
   'ASSET STAGING': Box,
   'SPARE PARTS': Package,
-  'AI AGENT': Bot,
 };
 
 export default function SelectedAssetPopup() {

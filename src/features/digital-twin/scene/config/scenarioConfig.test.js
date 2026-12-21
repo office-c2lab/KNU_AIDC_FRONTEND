@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_ASSET_CATALOG } from './assetCatalog.js';
-import { SCENARIOS, buildScenarios } from './scenarioConfig.js';
+import { SCENARIOS } from './scenarioConfig.js';
 import { createIncidentSelectors } from '../systems/createIncidentSelectors.js';
 
 test('every registered equipment has one complete scenario with valid references', () => {
@@ -72,10 +72,9 @@ test('same-type equipment incidents run and terminate independently', () => {
   assert.equal(selectors.getAssetStatus(pumps.find(a => a.id === second.asset)), '장애');
 });
 
-test('passive spare parts use inventory incidents and agents are excluded', () => {
+test('passive spare parts use inventory incidents', () => {
   const spare = SCENARIOS.find(s => s.asset === 'SPARE-01');
   assert.match(spare.title, /재고/);
   assert.equal(spare.temp, 0);
   assert.equal(spare.power, 0);
-  assert.deepEqual(buildScenarios([{ id: 'AGENT-01', type: 'AI AGENT' }]), []);
 });

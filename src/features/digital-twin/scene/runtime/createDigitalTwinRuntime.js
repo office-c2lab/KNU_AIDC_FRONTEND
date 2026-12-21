@@ -4,29 +4,24 @@ import { iconMarkup } from '../../components/iconMarkup.js';
 import { createAssetTrendData } from '../../createAssetTrendData.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import { buildFloor1 } from '../floors/buildFloor1.js';
 import { buildFloor2 } from '../floors/buildFloor2.js';
 import { buildFloor3 } from '../floors/buildFloor3.js';
 import { buildFloor4 } from '../floors/buildFloor4.js';
 import { buildUtilityZones } from '../zones/buildUtilityZones.js';
 import { createGeometryToolkit } from '../core/createGeometryToolkit.js';
-import { bakeFloorOcclusion } from '../core/bakeFloorOcclusion.js';
-import { createCampusLandscape } from '../core/createCampusLandscape.js';
-import { createCurtainWall } from '../core/createCurtainWall.js';
+import { createBlueprintGround } from '../core/createBlueprintGround.js';
 import { createRenderingCore } from '../core/createRenderingCore.js';
 import { createIncidentSelectors } from '../systems/createIncidentSelectors.js';
 import { placeAssetPopup } from '../systems/placeAssetPopup.js';
-import { createSceneryCutaway } from '../core/createSceneryCutaway.js';
 import { createFacilityAlertOutline, getFacilityLocalBounds } from '../systems/createFacilityAlertOutline.js';
 import { createFloorIncidentLabels } from '../systems/createFloorIncidentLabels.js';
 import { animateRackMechanism, syncRackPreview } from '../systems/rackMechanism.js';
 import { createAssetFactories } from '../assets/createAssetFactories.js';
-import { createHumanModelLoader } from '../assets/createHumanModelLoader.js';
 import { digitalTwinStore } from '../../../../stores/digitalTwinStore.js';
 import { FLOOR_INFO, FLOOR_Y, zones } from '../config/facilityConfig.js';
 import { SCENARIOS } from '../config/scenarioConfig.js';
+import { assetTypeLabel } from '../config/assetTypeLabel.js';
 
 export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   /*
@@ -50,6 +45,11 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const regionGroups = {};
   const modeButtons = [...root.querySelectorAll('[data-mode]')];
   const zoneButtons = [...root.querySelectorAll('[data-zone]')];
+  const equipmentExplorer = root.querySelector('#equipment-explorer');
+  const getExplorerInset = () =>
+    equipmentExplorer?.offsetWidth
+      ? equipmentExplorer.offsetLeft + equipmentExplorer.offsetWidth + 12
+      : 16;
   const clamp = THREE.MathUtils.clamp;
   const palette = {
     structure: 0x5f7b8c,
@@ -81,8 +81,8 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const FLOOR_SPACING = [0, 2.5, 6.5];
   const OVERVIEW_CAMERAS = [
     zones.overview,
-    { position: [64, 84, 99], target: [0, 12, 0], fov: 33 },
-    { position: [63, 85, 96], target: [0, 11.5, 0], fov: 31.5 },
+    { position: [43, 40, 50], target: [0, 11, 0] },
+    { position: [56, 61, 74], target: [0, 19, 0] },
   ];
   let splitLevel = initialTwinState.splitLevel;
   let floorTargets = { ...FLOOR_Y };
@@ -109,7 +109,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const deviceFx = new Map();
   const worldAlertsHost = $('#world-alerts');
   let hoveredId = null;
-  let autoRotate = initialTwinState.autoRotate;
   let focusTween = null;
   let lastPointer = { x: 0, y: 0 };
 
@@ -119,7 +118,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     twinActions.setScenarioState({ chosenScenarioId, selectedIncidentId });
     twinActions.setIncidents([...activeIncidents.values()]);
   };
-  const { renderer, scene, camera, controls, applyRenderQuality, captureExterior, disposeEnvironment } = modelsOnly ? {
+  const { renderer, scene, camera, controls, applyRenderQuality } = modelsOnly ? {
     renderer: { capabilities: { getMaxAnisotropy: () => 1 } },
     scene: new THREE.Scene(),
     camera: new THREE.PerspectiveCamera(),
@@ -180,10 +179,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   function floorFinish(floor) {
     if (finishMaterials[floor]) return finishMaterials[floor];
     const p = {
-      '1F': { base: '#aea99b', edge: '#7e98a7', cell: 1.12, rough: 0.69 },
-      '2F': { base: '#a6acad', edge: '#a1b7c5', cell: 0.88, rough: 0.53 },
-      '3F': { base: '#a0a7a8', edge: '#819bad', cell: 0.88, rough: 0.56 },
-      '4F': { base: '#b5b7b4', edge: '#7f9aae', cell: 1.32, rough: 0.82 },
+      '1F': { base: '#384d5b', edge: '#7e98a7', inner: '#4d6672', cell: 1.12, rough: 0.69 },
+      '2F': { base: '#40586a', edge: '#a1b7c5', inner: '#577082', cell: 0.88, rough: 0.53 },
+      '3F': { base: '#354a5d', edge: '#819bad', inner: '#4b6380', cell: 0.88, rough: 0.56 },
+      '4F': { base: '#304457', edge: '#7f9aae', inner: '#3b5266', cell: 1.32, rough: 0.82 },
     }[floor];
     const canvas = document.createElement('canvas');
     canvas.width = 384;
@@ -200,13 +199,15 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, sz, sz);
     // Distinct panel joint width, flush anti-static tile fasteners, and subtle metallic variation.
-    ctx.lineWidth = floor === '4F' ? 2 : 3;
-    ctx.strokeStyle = '#3a403f85';
+    ctx.lineWidth = floor === '4F' ? 6 : 8;
+    ctx.strokeStyle = '#0b1c2aa9';
     ctx.strokeRect(2, 2, sz - 4, sz - 4);
     ctx.lineWidth = 2.4;
     ctx.strokeStyle = p.edge;
-    ctx.strokeRect(5, 5, sz - 10, sz - 10);
-
+    ctx.strokeRect(10, 10, sz - 20, sz - 20);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = p.inner;
+    ctx.strokeRect(18, 18, sz - 36, sz - 36);
     if (floor === '2F' || floor === '3F') {
       for (const [x, y] of [
         [26, 26],
@@ -327,12 +328,12 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     const { back, left, front } = detailShells[key];
     const wallMat =
       key === '1F'
-        ? mat(0xb1aea3, 0.34, 0.64)
+        ? mat(0x7a939e, 0.34, 0.64)
         : key === '2F'
-          ? mat(0x9ea6aa, 0.43, 0.52)
+          ? mat(0x617b91, 0.43, 0.52)
           : key === '3F'
-            ? mat(0x9a9fa7, 0.43, 0.52)
-            : mat(0xacb0af, 0.35, 0.62);
+            ? mat(0x6d789d, 0.43, 0.52)
+            : mat(0x5b7892, 0.35, 0.62);
     const accent =
       key === '1F' ? 0xe8bd73 : key === '2F' ? 0x68c9ec : key === '3F' ? 0x9e9df9 : 0x77e1cf;
     // Segmented powder-coated architectural cassette wall behind equipment.
@@ -351,9 +352,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       box(back, 0.49, 0.4, 0.095, x, 2.75, -9.13, trimMaterials.black, { cast: false });
       glowStrip(back, 0.25, 0.03, 0.013, x, 2.78, -9.06, accent);
     }
-    const wallLight = mat(0xe4eff6, 0.05, 0.4, key === '1F' ? 0xffcca0 : 0xc9e6ff, 2);
-    for (const x of [-7.6, 0.4, 7.9])
-      box(back, 3.9, 0.07, 0.09, x, 3.21, -9.13, wallLight, { cast: false });
     // Architectural joinery on existing partial side walls only.
     for (const z of [-8.2, -6.8, -5.4, -4.0]) {
       box(left, 0.045, 2.46, 1.23, -11.73, 1.86, z, wallMat, { cast: false });
@@ -366,47 +364,16 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     }
   }
   function finishServices(parent, key) {
-    const surface = floorGroups[key].getObjectByName(key + ' / SURFACE');
-    const { width, height: depth } = surface.geometry.parameters;
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = Math.round(canvas.width * depth / width);
-    const irradiance = canvas.getContext('2d');
-    const scale = canvas.width / width;
-    irradiance.fillStyle = '#202428';
-    irradiance.fillRect(0, 0, canvas.width, canvas.height);
-    irradiance.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
-    irradiance.globalCompositeOperation = 'lighter';
+    const accent =
+      key === '1F' ? 0xe5c37e : key === '2F' ? 0x70cdec : key === '3F' ? 0x9e9cfa : 0x79d9c9;
     // Industrial modular LED fixtures suspended inside the open-roof cutaway.
     for (const x of [-8.4, -2.7, 2.7, 8.4]) {
       for (const z of [-5.9, 0.4, 6.5]) {
-        const warm = key === '1F' && z > 0 && x < 0;
-        const pool = irradiance.createRadialGradient(x, z, 0, x, z, 5.6);
-        pool.addColorStop(0, warm ? '#ffdbab' : '#e1f1ff');
-        pool.addColorStop(0.46, warm ? '#f6c48b99' : '#c9e1f199');
-        pool.addColorStop(1, '#00000000');
-        irradiance.fillStyle = pool;
-        irradiance.fillRect(x - 5.6, z - 5.6, 11.2, 11.2);
         box(parent, 1.2, 0.088, 0.36, x, 3.83, z, trimMaterials.powder, { cast: false });
         glowStrip(parent, 1.06, 0.014, 0.27, x, 3.78, z, 0xc3e8ff);
         for (const dx of [-0.49, 0.49])
           box(parent, 0.035, 0.4, 0.04, x + dx, 4.01, z, trimMaterials.satin, { cast: false });
       }
-    }
-    const lightMap = new THREE.CanvasTexture(canvas);
-    lightMap.colorSpace = THREE.SRGBColorSpace;
-    surface.material.lightMap = lightMap;
-    surface.material.lightMapIntensity = 4.6;
-    // Insulated power runs follow the overhead ladder, with visible retaining clips.
-    const cableLength = 17.6;
-    const sheath = mat(0xd1a02e, 0.13, 0.45);
-    for (const x of [-6.05, 5.85]) {
-      box(parent, 0.46, 0.075, cableLength, x, 4.04, 0, M.brushed);
-      for (const offset of [-0.14, 0, 0.14])
-        box(parent, 0.084, 0.085, cableLength, x + offset, 4.12, 0, offset === 0 ? M.black : sheath);
-      const clips = [];
-      for (let z = -8; z < 9; z += 1.6) clips.push([x, 4.17, z]);
-      instanceBoxes(parent, 0.46, 0.044, 0.07, clips, M.steel);
     }
     // Sprinkler mains and drops along a real service corridor.
     box(parent, 0.078, 0.08, 16.6, 0, 3.9, 0, trimMaterials.powder, { cast: false });
@@ -1326,34 +1293,13 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
 
   const foundation = new THREE.Group();
   scene.add(foundation);
-  const curtainGlass = [];
-  let exteriorCaptured = false;
-  const sceneryCutaway = modelsOnly ? null : createSceneryCutaway({ THREE });
-  const faceTreesToCamera = modelsOnly
+  const blueprintGrid = modelsOnly
     ? null
-    : createCampusLandscape({
-        THREE,
-        foundation,
-        box,
-        mat,
-        random: seeded(1179),
-        anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()),
-        cutaway: sceneryCutaway,
-        onFoliageLoaded() {
-          if (disposed) return;
-          faceTreesToCamera(camera);
-          const reflection = captureExterior(foundation);
-          exteriorCaptured = true;
-          for (const glass of curtainGlass) {
-            glass.envMap = reflection;
-            glass.needsUpdate = true;
-          }
-        },
-      });
+    : createBlueprintGround({ THREE, foundation, box, mat, addEdges });
 
-  function platform(g, cx, cz, w, d) {
+  function platform(g, cx, cz, w, d, accent = 0x64caed) {
     const base = registerOccluder(box(g, w, 0.38, d, cx, 0.13, cz, M.floor, { rounded: true }));
-    addEdges(g, base, 0xa5adae, 0.4);
+    addEdges(g, base, accent, 0.75);
     box(g, w - 0.24, 0.045, d - 0.24, cx, 0.345, cz, M.tile);
     // High contrast perimeter line + raised tile seams.
     for (let x = -w / 2 + 0.5; x < w / 2 - 0.2; x += 1.5)
@@ -1376,7 +1322,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
           0.12
         )
       );
-    const border = M.brushed;
+    const border = mat(accent, 0.2, 0.45, accent, 0.12);
     box(g, w, 0.055, 0.07, cx, 0.39, cz + d / 2 - 0.1, border, { cast: false });
     box(g, w, 0.055, 0.07, cx, 0.39, cz - d / 2 + 0.1, border, { cast: false });
     box(g, 0.07, 0.055, d, cx + w / 2 - 0.1, 0.39, cz, border, { cast: false });
@@ -1461,15 +1407,15 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const detailShells = {};
   const detailPartitionParts = [];
   const storyHeight = 4.55;
-  const faceBlue = mat(0x8c979a, 0.54, 0.35);
-  const partition = mat(0xa4adaa, 0.32, 0.58);
+  const faceBlue = mat(0x7ca2b2, 0.54, 0.35);
+  const partition = mat(0x86a8b5, 0.32, 0.58);
   const zoning = [mat(0x1f485e, 0.18, 0.76), mat(0x2c5262, 0.18, 0.68), mat(0x334a5f, 0.18, 0.7)];
   const glazing = new THREE.MeshPhysicalMaterial({
     color: 0xa4dded,
     roughness: 0.12,
     metalness: 0.08,
     transparent: true,
-    opacity: 0.075,
+    opacity: 0.2,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -1491,7 +1437,14 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       shell[face] = section;
     }
     detailShells[key] = shell;
-    platform(g, 0, 0, 24, 19);
+    platform(
+      g,
+      0,
+      0,
+      24,
+      19,
+      key === '4F' ? 0x82d6c1 : key === '3F' ? 0x958df0 : key === '2F' ? 0x5ec2e4 : 0x72c2ce
+    );
     finishFloor(g, key);
     // Separate roof-height fixtures and architectural wall faces for camera-aware section view.
     box(shell.back, 23.85, 0.15, 0.2, 0, 0.28, -9.33, M.brushed);
@@ -1499,6 +1452,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     finishWall(g, key);
     finishServices(shell.ceiling, key);
     wall(shell.left, -11.83, -5.75, 7.15, 3.1, 'vertical', false);
+    wall(shell.right, 11.83, -6.55, 5.55, 3.1, 'vertical', true);
     for (const x of [-11.6, -5.8, 0, 5.8, 11.6]) {
       column(shell.back, x, -9.25, 3.6);
       box(shell.front, 0.15, 3.24, 0.15, x, 2.15, 9.18, faceBlue);
@@ -1510,22 +1464,25 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
         x,
         3.67,
         -0.15,
-        index === 0 ? 0xffdfad : 0xd6e7f2
+        index === 3 ? 0x75edcb : index === 2 ? 0x9c9dff : 0x62cde5
       );
     }
     box(shell.ceiling, 23.3, 0.15, 0.12, 0, 4.1, 9.15, faceBlue);
     box(shell.ceiling, 23.3, 0.14, 0.14, 0, 4.1, -9.2, faceBlue);
     for (const x of [-11.65, 11.65]) box(shell.ceiling, 0.12, 0.14, 18.5, x, 4.08, 0, faceBlue);
-    curtainGlass.push(
-      createCurtainWall({ THREE, shell, box, instanceBoxes, groundFloor: key === '1F' })
-    );
-    if (!modelsOnly) {
-      // Fixture light travels with its floor when the building is exploded.
-      const lobby = key === '1F';
-      const light = new THREE.PointLight(lobby ? 0xffcf92 : 0xd5edff, lobby ? 155 : 97, 10);
-      light.position.set(lobby ? -7.25 : 2.9, 3.55, lobby ? 8.5 : 4.9);
-      g.add(light);
+    // 1F alone has a real main entrance opening aligned with the security-access bay.
+    // In the other floors the low façade remains unchanged.
+    if (key === '1F') {
+      box(shell.front, 3.5, 0.67, 0.1, -10.25, 0.8, 9.39, glazing, { cast: false });
+      box(shell.front, 3.6, 0.67, 0.1, -4.2, 0.8, 9.39, glazing, { cast: false });
+      // Glazed wings flank the entrance in exterior view, and disappear with the front cutaway.
+      box(shell.front, 3.35, 2.58, 0.065, -10.28, 1.82, 9.23, glazing, { cast: false });
+      box(shell.front, 3.45, 2.58, 0.065, -4.2, 1.82, 9.23, glazing, { cast: false });
+    } else {
+      box(shell.front, 9.6, 0.67, 0.1, -7.2, 0.8, 9.39, glazing, { cast: false });
     }
+    box(shell.front, 9.6, 0.67, 0.1, 7.2, 0.8, 9.39, glazing, { cast: false });
+    // Floor-specific circulation is added after walls and equipment are placed.
     // Floor number on near edge, physically attached to story.
     const plate = textPlate(g, key, -10.38, 0.67, 9.47, 1.4, 0.29, '#ddf9ff', '#1e465e');
     plate.rotation.x = -Math.PI / 4;
@@ -1544,7 +1501,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     const zoneTint = new THREE.MeshBasicMaterial({
       color,
       transparent: true,
-      opacity: 0.055,
+      opacity: 0.15,
       depthWrite: false,
     });
     box(group, w, 0.009, d, x, 0.427, z, zoneTint, { cast: false });
@@ -1808,10 +1765,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     // Lobby door header, entry canopy and LED-lit wayfinding sign.
     box(entry, 3.04, 0.2, 1.36, 0, 3.3, 0.58, M.steel, { cast: false });
     box(entry, 3.26, 0.07, 1.42, 0, 3.44, 0.58, M.brushed, { cast: false });
-    const entranceLight = mat(0xffecd0, 0.12, 0.35, 0xffd49a, 2.6);
-    box(entry, 2.94, 0.055, 0.08, 0, 3.26, 1.25, entranceLight, { cast: false });
-    for (const side of [-1, 1])
-      box(entry, 0.032, 2.66, 0.045, side * 1.26, 1.53, 0.135, entranceLight, { cast: false });
+    glowStrip(entry, 2.62, 0.035, 0.06, 0, 3.24, 1.2, 0x87d7ed);
     textPlate(entry, 'KNU AIDC  /  MAIN ENTRANCE', 0, 3.04, 0.2, 2.52, 0.23, '#d9f5ff', '#1a3a50');
     // Card reader and status light, separated from the door clear width.
     box(entry, 0.17, 0.44, 0.17, 1.43, 1.33, 0.25, M.cabinet, { cast: false });
@@ -2409,10 +2363,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     detailShells,
   });
 
-  for (const floor of Object.values(floorGroups)) {
-    bakeFloorOcclusion(THREE, floor, registry.values());
-  }
-
   // Service routes, industrial site markings and simple water/generator mockups.
   for (const [x, z, w, d] of [
     [-12.6, 0, 1.3, 2.5],
@@ -2486,398 +2436,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     scene.clear();
     labelsHost.replaceChildren();
     return { models, locations, layout, dispose: () => { for (const resource of retained) resource.dispose(); } };
-  }
-
-  const AI_AGENT_CONFIG = [
-    {
-      id: 'AI-SEC-01',
-      name: '보안 에이전트',
-      role: '출입·물리 보안',
-      area: '1F 보안 출입 구역',
-      zone: 'f1',
-      parent: f1,
-      x: -5.7,
-      z: 7.1,
-      y: 0.4,
-      angle: -0.25,
-      patrol: [
-        [-5.7, 7.1],
-        [-7.5, 7.1],
-      ],
-      tint: 0x58d6bf,
-      intro: '출입 인증과 CCTV 상태를 감시합니다.',
-      monitor: ['GATE-01', 'GATE-02', 'CCTV-1F-01'],
-      scenarios: ['access'],
-    },
-    {
-      id: 'AI-NET-01',
-      name: '서버·네트워크 에이전트',
-      role: '서버·통신 운영',
-      area: '2F 서버홀 전면 통로',
-      zone: 'f2',
-      parent: f2,
-      x: -2.25,
-      z: 8.43,
-      y: 0.4,
-      angle: -0.28,
-      patrol: [
-        [-2.25, 8.43],
-        [-8.5, 8.43],
-      ],
-      tint: 0x72b9ef,
-      intro: '서버·네트워크 동작과 서비스 상태를 분석합니다.',
-      monitor: ['SRV-04', 'CORE-01', 'CRAC-01'],
-      scenarios: ['server', 'network'],
-    },
-    {
-      id: 'AI-GPU-01',
-      name: 'GPU 에이전트',
-      role: 'AI 컴퓨팅·액체냉각',
-      area: '3F GPU 전면 점검 통로',
-      zone: 'f3',
-      parent: f3,
-      x: 1.88,
-      z: 8.45,
-      y: 0.4,
-      angle: 0.35,
-      patrol: [
-        [1.88, 8.45],
-        [-6.1, 8.45],
-      ],
-      tint: 0xa99cf7,
-      intro: 'GPU 부하, 온도 및 CDU 유량 상태를 점검합니다.',
-      monitor: ['GPU-03', 'LIQ-GPU-01', 'CDU-01'],
-      scenarios: ['gpu', 'cdu'],
-    },
-    {
-      id: 'AI-NOC-01',
-      name: 'NOC 에이전트',
-      role: '시설 통합 관제',
-      area: '4F NOC 관제실',
-      zone: 'noc',
-      parent: f4,
-      x: -10.1,
-      z: 2.25,
-      y: 0.4,
-      angle: 1.1,
-      patrol: [
-        [-10.1, 2.25],
-        [-3.0, 2.25],
-      ],
-      tint: 0x74cfe0,
-      intro: '시설 상태와 주요 운영 이벤트를 통합 모니터링합니다.',
-      monitor: ['NOC-WALL-01', 'NOC-OPS-01', 'UPS-01'],
-      scenarios: ['gpu', 'server', 'ups', 'cdu', 'chiller', 'noc'],
-    },
-    {
-      id: 'AI-SOC-01',
-      name: 'SOC 에이전트',
-      role: '보안 이벤트 분석',
-      area: '4F SOC 관제실',
-      zone: 'noc',
-      parent: f4,
-      x: 9.85,
-      z: 2.32,
-      y: 0.4,
-      angle: -1.0,
-      patrol: [
-        [9.85, 2.32],
-        [2.5, 2.32],
-      ],
-      tint: 0xf0b77a,
-      intro: '출입·보안 관련 이벤트를 분석합니다.',
-      monitor: ['SOC-WALL-01', 'SOC-OPS-01', 'GATE-01'],
-      scenarios: ['access', 'network'],
-    },
-    {
-      id: 'AI-PWR-01',
-      name: '전력 에이전트',
-      role: '전력·UPS 운영',
-      area: '전력 설비동 점검 통로',
-      zone: 'power',
-      parent: powerZone,
-      x: -21.05,
-      z: 3.55,
-      y: 0.4,
-      angle: -0.25,
-      patrol: [
-        [-21.05, 3.55],
-        [-15.5, 3.55],
-      ],
-      tint: 0xf2c36d,
-      intro: 'UPS 이중화·축전지·배전 전원 상태를 감시합니다.',
-      monitor: ['UPS-01', 'UPS-02', 'BAT-01', 'SWGR-01'],
-      scenarios: ['ups'],
-    },
-    {
-      id: 'AI-CLG-01',
-      name: '냉각 에이전트',
-      role: '냉각·열관리 운영',
-      area: '냉각 설비동 점검 통로',
-      zone: 'cooling',
-      parent: coolingZone,
-      x: 13.48,
-      z: 1.05,
-      y: 0.4,
-      angle: -0.55,
-      patrol: [
-        [13.48, 1.05],
-        [18.4, 2.2],
-      ],
-      tint: 0x75dcf4,
-      intro: '냉동기·순환펌프·냉각수 상태를 감시합니다.',
-      monitor: ['CH-01', 'PUMP-01', 'HEX-01', 'CDU-01'],
-      scenarios: ['chiller', 'cdu'],
-    },
-  ];
-  const aiAgents = new Map();
-  let agentsVisible = initialTwinState.agentsVisible;
-  function makeOperatorAnchor(config) {
-    const root = new THREE.Group();
-    root.name = config.id + ' / AI OPERATOR';
-    root.position.set(config.x, config.y, config.z);
-    config.parent.add(root);
-
-    const direction = new THREE.Group();
-    direction.name = 'agent-direction';
-    direction.rotation.y = config.angle;
-    root.add(direction);
-
-    // Location/status marker only. No procedural or fallback character is
-    // created while the approved GLB is waiting or unavailable.
-    const marker = new THREE.Mesh(
-      new THREE.RingGeometry(0.24, 0.3, 32),
-      new THREE.MeshBasicMaterial({
-        color: config.tint,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.2,
-        depthTest: true,
-        depthWrite: false,
-      })
-    );
-    marker.name = 'agent-ground-ring';
-    marker.rotation.x = -Math.PI / 2;
-    marker.position.y = 0.026;
-    direction.add(marker);
-
-    const beacon = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 10, 8),
-      new THREE.MeshBasicMaterial({
-        color: 0xffb86b,
-        transparent: true,
-        opacity: 0,
-        depthTest: true,
-        depthWrite: false,
-      })
-    );
-    beacon.name = 'agent-alert-beacon';
-    beacon.position.set(0.4, 0.12, 0.02);
-    beacon.visible = false;
-    direction.add(beacon);
-
-    register(root, config.id, {
-      zone: config.zone,
-      type: 'AI AGENT',
-      name: config.name,
-      location: config.area,
-      summary: config.intro,
-      markerLocal: [0, 0.08, 0],
-      capacity: 100,
-      temp: 0,
-      power: 0,
-      agentRole: config.role,
-    });
-    aiAgents.set(config.id, {
-      ...config,
-      root,
-      direction,
-      marker,
-      beacon,
-      patrolTarget: 1,
-      patrolPause: 1.5,
-    });
-  }
-  AI_AGENT_CONFIG.forEach(makeOperatorAnchor);
-
-  const { loadRealHumanLibrary } = createHumanModelLoader({
-    THREE,
-    GLTFLoader,
-    cloneSkinnedModel,
-    query: $,
-    aiAgents,
-    AI_AGENT_CONFIG,
-    prepareEquipmentPickBounds,
-    isDisposed: () => disposed,
-    getAssetModalId: () => assetModalId,
-    mountAssetPreview,
-    registry,
-    updateAssetModal,
-  });
-
-  function agentRelatedIncidents(config) {
-    return [...activeIncidents.values()].filter(v => config.scenarios.includes(v.id));
-  }
-  function agentIsBusy(config) {
-    return agentRelatedIncidents(config).length > 0;
-  }
-  function agentWorkTitle(config) {
-    const incidents = agentRelatedIncidents(config);
-    return incidents.length
-      ? `${SCENARIO_BY_ID.get(incidents[0].id)?.title || '이벤트'} · ${incidentSteps[incidents[0].stage]}`
-      : '정상 감시 · 정기 점검';
-  }
-  function moveOperator(agent, dt, busy) {
-    agent.walking = false;
-    if (busy) return;
-    if (agent.patrolPause > 0) {
-      agent.patrolPause = Math.max(0, agent.patrolPause - dt);
-      return;
-    }
-
-    const [targetX, targetZ] = agent.patrol[agent.patrolTarget];
-    const dx = targetX - agent.root.position.x;
-    const dz = targetZ - agent.root.position.z;
-    const distance = Math.hypot(dx, dz);
-    const step = Math.min(distance, 0.55 * dt);
-    if (distance > 0) {
-      agent.walking = step > 0;
-      agent.root.position.x += (dx / distance) * step;
-      agent.root.position.z += (dz / distance) * step;
-      const heading = Math.atan2(dx, dz);
-      const turn = Math.atan2(
-        Math.sin(heading - agent.direction.rotation.y),
-        Math.cos(heading - agent.direction.rotation.y)
-      );
-      agent.direction.rotation.y += turn * Math.min(1, dt * 5);
-      agent.root.updateWorldMatrix(true, false);
-    }
-    if (distance <= step) {
-      agent.patrolTarget = 1 - agent.patrolTarget;
-      agent.patrolPause = 2;
-    }
-  }
-  function animateOperatorRig(root, config, t, busy, dt = 0) {
-    if (config?.realLoaded && root === config.root) {
-      config.walkStrength = THREE.MathUtils.damp(
-        config.walkStrength || 0,
-        config.walking ? 1 : 0,
-        8,
-        dt
-      );
-      if (config.walking) config.walkPhase = (config.walkPhase || 0) + dt * 4.32;
-      const phase = config.walkPhase || 0;
-      for (const uniform of config.walkUniforms || []) {
-        uniform.phase.value = phase;
-        uniform.strength.value = config.walkStrength;
-      }
-      if (config.realPivot) {
-        config.realPivot.position.y =
-          config.walkStrength * (0.006 + 0.006 * Math.cos(phase * 2));
-      }
-      if (config.revealMaterials) {
-        const progress = clamp((performance.now() - config.revealStartedAt) / 220, 0, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        for (const entry of config.revealMaterials) {
-          entry.material.opacity = entry.opacity * eased;
-        }
-        if (progress >= 1) {
-          for (const entry of config.revealMaterials) {
-            entry.material.opacity = entry.opacity;
-            entry.material.transparent = entry.transparent;
-            entry.material.depthWrite = entry.depthWrite;
-          }
-          config.revealMaterials = null;
-        }
-      }
-      if (config.mixer) {
-        const delta = config.mixerLastTime
-          ? Math.max(0, Math.min(0.08, t - config.mixerLastTime))
-          : 0;
-        config.mixerLastTime = t;
-        config.mixerAccumulator = (config.mixerAccumulator || 0) + delta;
-        // Idle poses do not need 60/120 Hz bone updates. Rendering stays at
-        // full frame rate while skeleton animation runs at 30 Hz (15 Hz low).
-        const mixerStep = 1 / (highQuality ? 30 : 15);
-        if (config.mixerAccumulator >= mixerStep) {
-          config.mixer.update(Math.min(config.mixerAccumulator, 0.08));
-          config.mixerAccumulator = 0;
-        }
-      }
-      // A subtle warning when a simulated event is active; no exaggerated bobbing.
-      if (config.beacon) {
-        config.beacon.visible = busy;
-        config.beacon.material.opacity = busy ? 0.58 + 0.24 * Math.sin(t * 4) : 0;
-      }
-      return;
-    }
-    const ring = root.getObjectByName('agent-ground-ring');
-    const beacon = root.getObjectByName('agent-alert-beacon');
-    const seed = AI_AGENT_CONFIG.findIndex(a => a.id === config.id) * 0.9;
-    if (ring) {
-      ring.material.opacity = busy
-        ? 0.5 + (0.23 * (1 + Math.sin(t * 3.1))) / 2
-        : 0.28 + 0.1 * Math.sin(t * 1.3 + seed);
-      ring.material.color.setHex(busy ? 0xffc075 : config.tint);
-    }
-    if (beacon) {
-      beacon.visible = busy;
-      beacon.material.opacity = busy ? 0.48 + (0.42 * (1 + Math.sin(t * 4.2))) / 2 : 0;
-    }
-  }
-  function updateAgentShortcuts() {
-    const el = $('#agent-shortcuts');
-    if (!el) return;
-    const busyCount = AI_AGENT_CONFIG.filter(agentIsBusy).length;
-    $('#agent-quick-count').textContent = busyCount ? `${busyCount}명 점검 중` : '대기 중';
-    el.innerHTML = AI_AGENT_CONFIG.map(a => {
-      const busy = agentIsBusy(a);
-      return `<button type="button" class="agent-shortcut ${selectedId === a.id ? 'active' : ''}" data-agent-id="${a.id}"><span><strong>${esc(a.name)}</strong><small>${esc(a.area)}</small></span><i class="agent-dot ${busy ? 'busy' : ''}"></i></button>`;
-    }).join('');
-  }
-  function updateAgentModal(asset) {
-    const config = aiAgents.get(asset.id);
-    if (!config) return;
-    const incidents = agentRelatedIncidents(config),
-      busy = incidents.length > 0;
-    $('#agent-modal-role').textContent = config.role;
-    $('#agent-modal-description').textContent = config.intro;
-    const status = $('#agent-modal-status');
-    status.textContent = agentWorkTitle(config);
-    status.classList.toggle('busy', busy);
-    $('#agent-modal-area').textContent = config.area;
-    $('#agent-modal-alert-count').textContent = incidents.length + '건';
-    $('#agent-modal-devices').innerHTML = config.monitor
-      .map(id => `<span>${esc(id)}</span>`)
-      .join('');
-    $('#agent-modal-events').innerHTML = incidents.length
-      ? incidents
-          .map(incident => {
-            const data = SCENARIO_BY_ID.get(incident.id);
-            return `<div class="agent-modal-event"><div><strong>${esc(data?.title || incident.id)}</strong><small>관련 설비: ${esc(data?.asset || '-')}</small></div><b>${esc(incidentSteps[incident.stage] || '확인')}</b></div>`;
-          })
-          .join('')
-      : `<div class="agent-modal-empty">담당 구역에 진행 중인 장애가 없습니다.<br>현재는 점검 대기 및 설비 상태 모니터링 동작을 수행하고 있습니다.</div>`;
-    $('#asset-modal-title').textContent = `${config.name} · ${asset.id}`;
-    $('#asset-modal-device-id').textContent = asset.id + ' · AI 운영 요원';
-    $('#asset-modal-name').textContent = config.name;
-    $('#asset-modal-summary').textContent = config.intro;
-    $('#asset-modal-location').textContent = config.area;
-    $('#asset-modal-type').textContent = config.role;
-    $('#asset-modal-status').textContent = busy ? '점검 중' : '대기';
-    $('#asset-modal-status').classList.toggle('warning', busy);
-    $('#asset-modal-door').hidden = true;
-    $('#asset-modal-view-note').textContent = config.realLoaded
-      ? '드래그로 회전 · 휠로 확대 · 대기·점검 동작'
-      : 'AI 운영요원 3D 모델을 불러오는 중…';
-  }
-  function setAgentVisibility(show) {
-    twinActions.setAgentsVisible(Boolean(show));
-  }
-  function applyAgentVisibility(show) {
-    agentsVisible = Boolean(show);
-    for (const agent of aiAgents.values()) agent.root.visible = agentsVisible;
-    if (!agentsVisible && selectedId && aiAgents.has(selectedId)) setZone(activeZone, null, false);
   }
 
   // V29. Floor-accurate utility network. These are physical cable/pipe models,
@@ -3589,7 +3147,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const initialRegistryCount = registry.size;
   twinActions.setAssetCatalog(
     [...registry.values()]
-      .filter(asset => asset.type !== 'AI AGENT')
       .map(asset => ({
         id: asset.id,
         name: asset.name,
@@ -3741,45 +3298,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   function infoRow(a, b) {
     return `<div class="info-row"><span>${a}</span><strong>${b}</strong></div>`;
   }
-  function assetTypeLabel(type) {
-    return (
-      {
-        'AI AGENT': 'AI 운영 요원',
-        CHILLER: '냉동기',
-        'COOLANT DISTRIBUTION UNIT': '냉각 분배 장치',
-        'COOLING PUMP': '냉각 펌프',
-        'NETWORK EQUIPMENT': '네트워크 장비',
-        'PRECISION AIR COOLING': '정밀 공조기',
-        'INCIDENT RESPONSE': '상황 대응 설비',
-        'OPERATIONS SUPPORT': '운영 지원 설비',
-        'BACKUP GENERATOR': '비상 발전기',
-        'CCTV CAMERA': '감시 카메라',
-        'SECURITY ACCESS': '보안 출입 설비',
-        'SPARE PARTS': '예비 부품',
-        'STORAGE RACK': '저장장치 랙',
-        'HEAT EXCHANGER': '열교환기',
-        TRANSFORMER: '변압기',
-        'GPU SERVER RACK': 'GPU 서버 랙',
-        'SERVER RACK': '서버 랙',
-        'SECURITY WORKSTATION': '보안 검색 장비',
-        'ASSET STAGING': '장비 검수 설비',
-        'MAINTENANCE BENCH': '정비 작업대',
-        'BATTERY BANK': '축전지',
-        SWITCHGEAR: '배전반',
-      }[type] || type
-    );
-  }
   function roomList(floor) {
     return FLOOR_INFO[floor]?.spaces || [];
   }
   function assetInspector(asset) {
-    if (asset.type === 'AI AGENT') {
-      const agent = aiAgents.get(asset.id),
-        busy = agentIsBusy(agent);
-      return `<div class="section-overline">AI 운영 요원 / ${esc(asset.id)}</div><h3 class="detail-title">${esc(asset.name)}</h3><p class="detail-summary">${esc(agent.intro)}</p>
-  ${infoRow('담당 구역', esc(agent.area))}${infoRow('업무 상태', esc(agentWorkTitle(agent)))}${infoRow('관련 경보', agentRelatedIncidents(agent).length + '건')}
-  <div class="section-label">에이전트 운영</div><button class="inspect-back" data-open-agent-modal="${asset.id}">AI 에이전트 상세 보기 ${iconMarkup('ArrowRight')}</button>`;
-    }
     const state = getAssetStatus(asset),
       sensor = getSensor(asset),
       metric = clamp(asset.capacity ?? 68, 0, 100);
@@ -3846,7 +3368,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   }
   function zoneInspector(zone) {
     const data = zones[zone];
-    const all = [...registry.values()].filter(a => a.type !== 'AI AGENT');
+    const all = [...registry.values()];
     const ids = data.floor
       ? zone === 'f' + data.floor[0]
         ? all.filter(v => v.floor === data.floor)
@@ -3914,7 +3436,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     modalPreviewMount = null;
   let modalPreviewDoor = null,
     modalPreviewDrawers = [];
-  let modalPreviewHumanMixer = null;
   // Locate the counterpart of a source component inside a deep-cloned equipment tree.
   function mirrorPreviewNode(sourceNode, sourceRoot, clonedRoot) {
     const path = [];
@@ -3966,47 +3487,11 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     modalPreviewMount.clear();
     modalPreviewDoor = null;
     modalPreviewDrawers = [];
-    modalPreviewHumanMixer = null;
-    // Clone only this asset's model — NOT the floor, partitions or all other racks.
-    const agent = asset.type === 'AI AGENT' ? aiAgents.get(asset.id) : null;
-    const isRealHuman = Boolean(agent?.previewTemplate && agent?.previewLayout);
-    // Keep the preview empty for roles without an approved model. In particular,
-    // do not manufacture a procedural placeholder in the detail modal.
-    if (asset.type === 'AI AGENT' && !isRealHuman) {
-      resizeAssetPreview();
-      return;
-    }
-    let device;
-    if (isRealHuman) {
-      const human = cloneSkinnedModel(agent.previewTemplate);
-      const { height, center, minY } = agent.previewLayout;
-      const scale = 1.73 / height;
-      human.scale.setScalar(scale);
-      human.position.set(-center.x * scale, -minY * scale, -center.z * scale);
-      device = new THREE.Group();
-      device.name = 'agent-human-model';
-      device.add(human);
-    } else {
-      device = asset.root.clone(true);
-    }
+    const device = asset.root.clone(true);
     // Engineering details are distance-culled in the main scene. The close-up modal
     // must show them even when the source is far from the main camera.
     device.traverse(part => {
       if (part.name?.startsWith('internal-machinery:')) part.visible = true;
-      if (isRealHuman) {
-        part.visible = true;
-        // Skinned meshes inherit main-scene culling bounds that are unreliable after
-        // cloning and recentering into the isolated preview scene.
-        if (part.isSkinnedMesh) part.frustumCulled = false;
-        if (part.isMesh && part.material) {
-          const sourceMaterials = Array.isArray(part.material) ? part.material : [part.material];
-          const previewMaterials = sourceMaterials.map(material => {
-            const previewMaterial = material.clone();
-            return previewMaterial;
-          });
-          part.material = Array.isArray(part.material) ? previewMaterials : previewMaterials[0];
-        }
-      }
     });
     modalPreviewMount.add(device);
     const bounds = new THREE.Box3().setFromObject(device, true);
@@ -4014,27 +3499,13 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     const center = bounds.getCenter(new THREE.Vector3());
     // Recenter the equipment in its own inspection frame.
     device.position.sub(center);
-    if (isRealHuman) {
-      const previewHuman = device.getObjectByName('agent-human-model');
-      const model = previewHuman?.children[0];
-      const idle =
-        agent.previewClips?.find(c => /idle|stand|rest/i.test(c.name)) || agent.previewClips?.[0];
-      if (model && idle) {
-        modalPreviewHumanMixer = new THREE.AnimationMixer(model);
-        modalPreviewHumanMixer.clipAction(idle).play();
-      }
-    }
     resizeAssetPreview();
     const radius = Math.max(size.length() * 0.5, 0.35);
     const verticalFov = THREE.MathUtils.degToRad(modalPreviewCamera.fov);
     const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * modalPreviewCamera.aspect);
     const fitFov = Math.max(0.25, Math.min(verticalFov, horizontalFov));
-    const camDistance = (radius / Math.sin(fitFov / 2)) * (isRealHuman ? 1.22 : 1.16);
-    const viewDirection = new THREE.Vector3(
-      isRealHuman ? 0 : 0.42,
-      isRealHuman ? 0.04 : 0.32,
-      1
-    ).normalize();
+    const camDistance = (radius / Math.sin(fitFov / 2)) * 1.16;
+    const viewDirection = new THREE.Vector3(0.42, 0.32, 1).normalize();
     modalPreviewCamera.position.copy(viewDirection.multiplyScalar(camDistance));
     modalPreviewCamera.near = Math.max(0.01, camDistance / 100);
     modalPreviewCamera.far = Math.max(50, camDistance * 20);
@@ -4075,17 +3546,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     if (!assetModalId) return;
     const asset = registry.get(assetModalId);
     if (!asset) return;
-    const isAgent = asset.type === 'AI AGENT';
-    $('#agent-modal-report').hidden = !isAgent;
-    $('#equipment-modal-report').hidden = isAgent;
-    $('.asset-modal-sub').textContent = isAgent
-      ? 'KNU AIDC / AI 운영 요원'
-      : 'KNU AIDC / 설비 점검';
-    if (isAgent) {
-      twinActions.setAssetDetail(null);
-      updateAgentModal(asset);
-      return;
-    }
     const sensor = getSensor(asset),
       status = getAssetStatus(asset);
     const issues = getAssetIssues(asset.id),
@@ -4149,15 +3609,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
         '장비 서랍 클릭: 개폐 · 드래그: 회전 · 더블클릭: 도어·KVM 콘솔 ' + (door.open ? '닫기' : '열기');
     } else {
       doorButton.removeAttribute('aria-pressed');
-      const modalAgent = asset.type === 'AI AGENT' ? aiAgents.get(asset.id) : null;
-      $('#asset-modal-view-note').textContent =
-        asset.type === 'AI AGENT'
-          ? modalAgent?.realLoaded
-            ? '실사형 3D 인체 · 드래그 회전 · 휠 확대'
-            : modalAgent?.realExpected
-              ? 'AI 운영요원 모델 로딩 중 · 완료 전에는 인체 미표시'
-              : '현장 AI 역할 · 3D 인체 모델 미사용'
-          : '드래그로 회전 · 휠로 확대';
+      $('#asset-modal-view-note').textContent = '드래그로 회전 · 휠로 확대';
     }
   }
   function openAssetModal(id) {
@@ -4181,22 +3633,14 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     twinActions.setAssetDetail(null);
     $('#asset-modal').hidden = true;
     if (modalPreviewMount) modalPreviewMount.clear();
-    modalPreviewHumanMixer = null;
     modalPreviewDoor = null;
     modalPreviewDrawers = [];
     $('#open-asset-modal')?.focus({ preventScroll: true });
   }
-  function renderAssetPreview(dt) {
+  function renderAssetPreview() {
     if (!assetModalId || !modalPreviewRenderer) return;
     const a = registry.get(assetModalId);
     const d = a ? doors.find(x => x.id === a.id) : null;
-    if (a?.type === 'AI AGENT' && modalPreviewMount?.children.length) {
-      const agent = aiAgents.get(a.id),
-        clone = modalPreviewMount.children[0];
-      if (modalPreviewHumanMixer) modalPreviewHumanMixer.update(Math.min(0.06, dt || 0));
-      else if (agent && clone)
-        animateOperatorRig(clone, agent, clock.elapsedTime, agentIsBusy(agent));
-    }
     syncRackPreview(d, modalPreviewDoor, modalPreviewDrawers);
     modalPreviewControls.update();
     modalPreviewRenderer.render(modalPreviewScene, modalPreviewCamera);
@@ -4280,7 +3724,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     updateAIDCPanel();
   }
   function updateSummary() {
-    const values = [...registry.values()].filter(a => a.type !== 'AI AGENT');
+    const values = [...registry.values()];
     const statuses = values.map(getAssetStatus);
     const warning = statuses.filter(status => status === '주의').length;
     const fault = statuses.filter(status => status === '장애' || status === '보안 경보').length;
@@ -4297,10 +3741,8 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     $('#scenario-count').textContent = String(activeIncidents.size);
     updateAIDCPanel();
   }
-  function animateCamera(position, target, duration = 900, fov = 42) {
+  function animateCamera(position, target, duration = 900) {
     focusTween = {
-      fromFov: camera.fov,
-      toFov: fov,
       fromPos: camera.position.clone(),
       fromTarget: controls.target.clone(),
       toPos: new THREE.Vector3(...position),
@@ -4365,7 +3807,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   }
   function moveTo(zone) {
     const z = zone === 'overview' ? OVERVIEW_CAMERAS[splitLevel] : zones[zone];
-    animateCamera(z.position, z.target, zone === 'overview' && splitLevel === 2 ? 1100 : 900, z.fov);
+    animateCamera(z.position, z.target, zone === 'overview' && splitLevel === 2 ? 1100 : 900);
   }
   function setSplitLevel(nextLevel) {
     if (activeFloor) return;
@@ -4389,11 +3831,9 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       b.setAttribute('aria-pressed', String(isActive));
     });
     twinActions.setNavigation({ activeZone, activeFloor, selectedId });
-    twinActions.setAutoRotate(false);
     updateFloorLayout();
     if (move) moveTo(zone);
     updateInspector();
-    updateAgentShortcuts();
   }
   function syncModeControls() {
     const power = utilityEnabled.power,
@@ -4448,12 +3888,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
       utilityEnabled.coolant = state.utilities.coolant;
       syncModeControls();
     }
-    if (state.agentsVisible !== previous.agentsVisible) applyAgentVisibility(state.agentsVisible);
-    if (state.autoRotate !== previous.autoRotate) {
-      autoRotate = state.autoRotate;
-      controls.autoRotate = autoRotate;
-      $('#btn-auto').classList.toggle('is-on', autoRotate);
-    }
   });
   function toggleDoor(id) {
     const door = doors.find(d => d.id === id);
@@ -4465,22 +3899,20 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   }
   // Full floor/annex outlines respect occlusion and follow their parent.
   const floorAlertOutlines = new Map();
-  const cutawayTargets = [];
   const reduceAlertMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const key of [...floorList, 'power', 'cooling']) {
     const group = floorGroups[key] ?? regionGroups[key];
     const bounds = getFacilityLocalBounds(group);
-    cutawayTargets.push({ key, group, bounds });
     floorAlertOutlines.set(key, createFacilityAlertOutline(group, key, bounds));
   }
   const floorIncidentLabels = createFloorIncidentLabels({
     host,
+    getLeftInset: getExplorerInset,
     container: $('#floor-incident-labels'),
     groups: { ...floorGroups, power: regionGroups.power, cooling: regionGroups.cooling },
     outlines: floorAlertOutlines,
     getScenario: id => SCENARIO_BY_ID.get(id),
     getAsset: id => registry.get(id),
-    leftPanel: root.querySelector('.left-panel'),
     onSelect: scenario => {
       chosenScenarioId = scenario.id;
       selectedIncidentId = scenario.id;
@@ -4719,7 +4151,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     }
   }
   function refreshIncidents() {
-    updateAgentShortcuts();
     updateIssueVisuals();
     updateSummary();
     updateZoneIncidentCounts();
@@ -4801,7 +4232,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   function updateAIDCPanel() {
     if (!registry.size) return;
     updateInfrastructurePanel();
-    const all = [...registry.values()].filter(a => a.type !== 'AI AGENT');
+    const all = [...registry.values()];
     const activeAsset = selectedId ? registry.get(selectedId) : null;
     const group = activeAsset
       ? [activeAsset]
@@ -4888,25 +4319,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     modalTrigger.firstElementChild.textContent = activeAsset
       ? '선택 설비 상세 보기'
       : '설비를 선택하면 상세 보기';
-    for (const floor of floorList) {
-      const problems = incidentCountForFloor(floor);
-      const el = $('#health-' + floor);
-      if (!el) continue;
-      el.textContent = problems ? `장애 ${problems}` : '정상';
-      el.classList.remove('warn');
-      el.classList.toggle('error', Boolean(problems));
-    }
-    for (const key of ['power', 'cooling']) {
-      const count = [...activeIncidents.values()].filter(
-        c => SCENARIO_BY_ID.get(c.id)?.zone === key
-      ).length;
-      const el = $('#health-' + key);
-      if (el) {
-        el.textContent = count ? '장애 ' + count : '정상';
-        el.classList.toggle('error', Boolean(count));
-        el.classList.remove('warn');
-      }
-    }
     const alarmIds = [...activeIncidents.values()].map(i => ({
       scenario: SCENARIO_BY_ID.get(i.id),
       incident: i,
@@ -4923,28 +4335,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
           )
           .join('')
       : '<li class="alarm-item" data-level="resolved"><span class="alarm-level"></span><div class="alarm-copy"><b>전체 설비 모니터링 정상</b></div><div class="alarm-meta"><span class="alarm-severity">정상</span></div></li>';
-    if (activeAsset?.type === 'AI AGENT') {
-      const agent = aiAgents.get(activeAsset.id),
-        busy = agentIsBusy(agent);
-      $('#device-kicker').textContent = 'AI 운영 요원';
-      $('#device-title').textContent = agent.name;
-      $('#device-location').textContent = agent.area;
-      $('#device-id-short').textContent = agent.id;
-      $('#device-state').innerHTML = iconMarkup('Circle') + (busy ? '점검 중' : '대기');
-      $('#device-state').classList.toggle('warning', busy);
-      $('#device-state').classList.remove('alert-state');
-      $('#device-grid').innerHTML = [
-        ['담당 업무', agent.role, ''],
-        ['연관 경보', String(agentRelatedIncidents(agent).length), '건'],
-      ]
-        .map(
-          ([k, v, u]) =>
-            `<div class="metric"><span>${esc(k)}</span><strong style="font-size:12px;white-space:normal">${esc(v)}<em>${esc(u)}</em></strong></div>`
-        )
-        .join('');
-      $('#open-asset-modal').firstElementChild.textContent = 'AI 에이전트 상세 보기';
-    }
-    updateAgentShortcuts();
   }
 
   // V26: the picking system checks visibility, honours solid walls, and gives equipment
@@ -5139,6 +4529,14 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     $('#hover-tooltip').style.display = 'none';
   });
   zoneButtons.forEach(btn => btn.addEventListener('click', () => setZone(btn.dataset.zone)));
+  const explorerEvents = new AbortController();
+  equipmentExplorer?.addEventListener('click', event => {
+    const item = event.target.closest('[data-focus-id]');
+    if (item) focusAsset(item.dataset.focusId);
+  }, { signal: explorerEvents.signal });
+  equipmentExplorer?.addEventListener('change', event => {
+    if (event.target.matches('[data-explorer-facility]')) setZone(event.target.value);
+  }, { signal: explorerEvents.signal });
   modeButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
   document
     .querySelectorAll('[data-floor]')
@@ -5154,11 +4552,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     })
   );
   $('#detail-view').addEventListener('click', e => {
-    const agentButton = e.target.closest('[data-open-agent-modal]');
-    if (agentButton) {
-      openAssetModal(agentButton.dataset.openAgentModal);
-      return;
-    }
     const assetButton = e.target.closest('[data-focus-id]');
     const zoneButton = e.target.closest('[data-focus-zone]');
     const scenarioButton = e.target.closest('[data-open-scenario]');
@@ -5171,7 +4564,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     }
   });
   $('#btn-camera-reset').addEventListener('click', () => {
-    twinActions.setAutoRotate(false);
     moveTo(activeFloor ? 'f' + activeFloor[0] : activeZone);
   });
   $('#selected-asset-details').addEventListener('click', () => {
@@ -5179,13 +4571,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   });
   $('#selected-asset-close').addEventListener('click', () => {
     setZone(activeZone, null, false);
-  });
-  $('#btn-auto').addEventListener('click', () => {
-    twinActions.toggleAutoRotate();
-  });
-  $('#topChip').addEventListener('click', () => {
-    const target = activeFloor ? [0, FLOOR_Y[activeFloor] + 1, 0] : [0, 8, 0];
-    animateCamera([0, activeFloor ? FLOOR_Y[activeFloor] + 41 : 85, 0.2], target, 900);
   });
   root.querySelector('.right-panel').addEventListener('click', e => {
     const zoneButton = e.target.closest('[data-infra-focus]');
@@ -5258,6 +4643,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     if (visible === fineTileLinesVisible) return;
     fineTileLinesVisible = visible;
     for (const seam of fineTileLines) seam.visible = visible;
+    blueprintGrid.visible = visible;
   }
   const selectedPopup = $('#selected-asset-popup');
   const selectedConnector = $('#selected-asset-connector');
@@ -5299,7 +4685,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
             bounds.bottom = Math.max(bounds.bottom, sy);
           }
     }
-    const placement = placeAssetPopup(bounds, { width, height }, { width: w, height: h });
+    const placement = placeAssetPopup(bounds, { width, height }, { width: w, height: h, leftInset: getExplorerInset() });
     if (!placement) {
       selectedPopup.style.visibility = 'hidden';
       selectedConnector.style.visibility = 'hidden';
@@ -5602,8 +4988,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     if (focusTween) {
       const pct = clamp((performance.now() - focusTween.started) / focusTween.duration, 0, 1);
       const eased = pct < 0.5 ? 4 * pct * pct * pct : 1 - Math.pow(-2 * pct + 2, 3) / 2;
-      camera.fov = THREE.MathUtils.lerp(focusTween.fromFov, focusTween.toFov, eased);
-      camera.updateProjectionMatrix();
       camera.position.lerpVectors(focusTween.fromPos, focusTween.toPos, eased);
       controls.target.lerpVectors(focusTween.fromTarget, focusTween.toTarget, eased);
       if (pct >= 1) focusTween = null;
@@ -5612,11 +4996,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     for (const d of doors) {
       const drawers = engineeringDrawers.filter(entry => entry.door === d);
       animateRackMechanism(d.hinge, drawers, d.open, dt);
-    }
-    for (const agent of aiAgents.values()) {
-      const busy = agentIsBusy(agent);
-      moveOperator(agent, dt, busy);
-      if (agent.root.visible) animateOperatorRig(agent.root, agent, t, busy, dt);
     }
     for (const l of leds) {
       const status = getAssetStatus(registry.get(l.id));
@@ -5650,21 +5029,13 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     updateAlertLabels();
     syncDeviceFx(t);
     updateEngineeringFx(t);
-    const cutawayFocus =
-      activeFloor || (activeZone === 'power' || activeZone === 'cooling' ? activeZone : null);
-    if (exteriorCaptured) sceneryCutaway.update(cutawayTargets, cutawayFocus, camera, dt);
-    faceTreesToCamera(camera);
     renderer.render(scene, camera);
-    renderAssetPreview(dt);
+    renderAssetPreview();
   }
   updateFloorLayout();
   updateInspector();
   updateSummary();
-  updateAgentShortcuts();
   syncModeControls();
-  applyAgentVisibility(agentsVisible);
-  controls.autoRotate = autoRotate;
-  $('#btn-auto').classList.toggle('is-on', autoRotate);
   renderScenarioPanel();
   updateIssueVisuals();
   updateZoneIncidentCounts();
@@ -5672,10 +5043,8 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   const initialView = activeZone === 'overview' ? OVERVIEW_CAMERAS[splitLevel] : zones[activeZone];
   camera.position.set(...initialView.position);
   controls.target.set(...initialView.target);
-  camera.fov = initialView.fov ?? 42;
   controls.update();
   resize();
-  loadRealHumanLibrary();
   const loading = $('#loading');
   loading.remove();
   draw();
@@ -5693,6 +5062,7 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     window.removeEventListener('resize', resize);
     window.removeEventListener('resize', resizeAssetPreview);
     resizeObserver.disconnect();
+    explorerEvents.abort();
     unsubscribeTwinStore();
     floorIncidentLabels.dispose();
     clearIssueMeshes();
@@ -5703,7 +5073,6 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
     }
     controls.dispose();
     for (const resource of resources(scene)) resource.dispose();
-    disposeEnvironment();
     renderer.dispose();
     modalPreviewControls?.dispose();
     modalPreviewRenderer?.dispose();

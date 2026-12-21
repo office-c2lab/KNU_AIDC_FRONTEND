@@ -119,13 +119,11 @@ function readAssets(assets, incidents, time) {
     activeIncidents: new Map(incidents.map(item => [item.id, item])),
     scenarioById,
   });
-  return assets
-    .filter(asset => asset.type !== 'AI AGENT')
-    .map(asset => ({
-      ...asset,
-      status: selectors.getAssetStatus(asset),
-      values: selectors.getOperatingData(asset).values,
-    }));
+  return assets.map(asset => ({
+    ...asset,
+    status: selectors.getAssetStatus(asset),
+    values: selectors.getOperatingData(asset).values,
+  }));
 }
 function summarize(readings, time) {
   const cpu = readings.filter(item => item.type === 'SERVER RACK');

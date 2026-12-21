@@ -63,10 +63,7 @@
   display: none;
 }
 
-#asset-modal .asset-modal-meta,
-#asset-modal .agent-modal-header,
-#asset-modal .agent-modal-tile,
-#asset-modal .agent-modal-section {
+#asset-modal .asset-modal-meta {
   background: #0b172d;
   border-color: #214a68;
 }
@@ -75,8 +72,7 @@
 #asset-modal .asset-signal-title,
 #asset-modal .asset-modal-meta h3,
 #asset-modal .asset-chart-title strong,
-#asset-modal .asset-modal-note h3,
-#asset-modal .agent-modal-section h4 {
+#asset-modal .asset-modal-note h3 {
   font-size: 14px;
 }
 

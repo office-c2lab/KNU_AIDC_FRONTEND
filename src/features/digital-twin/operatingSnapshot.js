@@ -8,11 +8,7 @@ const mean = values =>
 const isPercent = value => Number.isFinite(value) && value >= 0 && value <= 100;
 
 export function aggregateOperatingStatus(readings, incidents = []) {
-  const equipment = [
-    ...new Map(
-      readings.filter(item => item.type !== 'AI AGENT').map(item => [item.id, item])
-    ).values(),
-  ];
+  const equipment = [...new Map(readings.map(item => [item.id, item])).values()];
   const ids = new Set(equipment.map(item => item.id));
   let normal = 0,
     warning = 0,
@@ -61,7 +57,6 @@ export function collectOperatingSnapshot(
   });
   const byAsset = {};
   for (const asset of assets) {
-    if (asset.type === 'AI AGENT') continue;
     const sensor = selectors.getSensor(asset);
     const operatingData = selectors.getOperatingData(asset);
     byAsset[asset.id] = {

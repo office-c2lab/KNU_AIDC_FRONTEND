@@ -5,7 +5,6 @@ export function createOperatingTelemetry(
   asset,
   { time = 0, sensor, status, issues = [], energyKwh = 0 }
 ) {
-  if (asset.type === 'AI AGENT') return null;
   const profile = getOperatingProfile(asset);
   const seed = [...asset.id].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 17);
   const wave = (base, amplitude, speed = 0.13) =>

@@ -109,41 +109,7 @@ export default function AssetModal() {
                 )}
               </div>
             </section>
-            <div
-              className={uiClass('agent-modal-report')}
-              id="agent-modal-report"
-              hidden
-              aria-label="AI 에이전트 운영 정보"
-            >
-              <div className={uiClass('asset-modal-card agent-modal-header')}>
-                <div className={uiClass('agent-modal-kicker')}>디지털 트윈 / AI 운영</div>
-                <h3 id="agent-modal-role">운영 에이전트</h3>
-                <p id="agent-modal-description"></p>
-                <div className={uiClass('agent-status-line')}>
-                  <span>현재 업무 상태</span>
-                  <b id="agent-modal-status">정상 감시</b>
-                </div>
-              </div>
-              <div className={uiClass('agent-modal-grid')}>
-                <div className={uiClass('asset-modal-card agent-modal-tile')}>
-                  <small>담당 구역</small>
-                  <strong id="agent-modal-area">-</strong>
-                </div>
-                <div className={uiClass('asset-modal-card agent-modal-tile')}>
-                  <small>연관 경보</small>
-                  <strong id="agent-modal-alert-count">0건</strong>
-                </div>
-              </div>
-              <div className={uiClass('asset-modal-card agent-modal-section')}>
-                <h4>담당 감시 설비</h4>
-                <div id="agent-modal-devices" className={uiClass('agent-modal-device-list')}></div>
-              </div>
-              <div className={uiClass('asset-modal-card agent-modal-section')}>
-                <h4>현재 점검 및 이벤트</h4>
-                <div id="agent-modal-events"></div>
-              </div>
-            </div>
-            <div className={uiClass('asset-modal-report')} id="equipment-modal-report">
+            <div className={uiClass('asset-modal-report')}>
               <div className={uiClass('asset-modal-metrics')}>
                 <div className={uiClass('asset-modal-card asset-signal-card')}>
                   <span className={uiClass('asset-signal-title')}>운영 상태</span>

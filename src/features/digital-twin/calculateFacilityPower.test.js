@@ -17,7 +17,6 @@ test('power categories are disjoint, use kW, and sum to total power', () => {
       asset('CH', 'CHILLER', 3),
       asset('UPS', 'UPS', 1),
       asset('CAM', 'CCTV CAMERA', 0.5),
-      asset('AGENT', 'AI AGENT', 100),
     ],
     []
   );

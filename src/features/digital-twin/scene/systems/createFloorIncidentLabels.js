@@ -2,13 +2,13 @@ import * as THREE from 'three';
 
 export function createFloorIncidentLabels({
   host,
+  getLeftInset = () => 16,
   container,
   groups,
   outlines,
   getScenario,
   getAsset,
   onSelect,
-  leftPanel,
 }) {
   const entries = new Map();
   const point = new THREE.Vector3();
@@ -86,11 +86,7 @@ export function createFloorIncidentLabels({
     if (!entries.size) return;
     const width = host.clientWidth;
     const height = host.clientHeight;
-    const hostRect = host.getBoundingClientRect();
-    const panelRect = leftPanel?.getBoundingClientRect();
-    const safeLeft = panelRect?.width
-      ? ((panelRect.right - hostRect.left) * width) / hostRect.width + 12
-      : 16;
+    const safeLeft = getLeftInset();
     const placed = [];
     for (const [key, entry] of entries) {
       const group = groups[key];

@@ -2,7 +2,6 @@ import { createElement } from 'react';
 import {
   Battery,
   BatteryCharging,
-  Bot,
   Box,
   Camera,
   CircuitBoard,
@@ -57,7 +56,6 @@ const icons = {
   'MAINTENANCE BENCH': Wrench,
   'ASSET STAGING': Box,
   'SPARE PARTS': Package,
-  'AI AGENT': Bot,
 };
 export function EquipmentIcon({ type, ...props }) {
   return createElement(icons[type] ?? Monitor, props);

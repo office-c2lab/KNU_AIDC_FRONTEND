@@ -1,5 +1,5 @@
 import { uiClass } from '../../../styles/interfaceStyles.js';
-import { Bot, House, Orbit, Snowflake, Thermometer, View, Zap } from 'lucide-react';
+import { House, Snowflake, Thermometer, Zap } from 'lucide-react';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import { panelSurface, panelTab } from './uiStyles.js';
 const dockSurface = `${panelSurface} pointer-events-auto flex items-center h-[56px] px-[12px] rounded-[7px]`;
@@ -32,17 +32,14 @@ function FloorLayoutIcon({ level }) {
 export default function SceneControls() {
   const viewMode = useDigitalTwinStore(state => state.viewMode);
   const utilities = useDigitalTwinStore(state => state.utilities);
-  const agentsVisible = useDigitalTwinStore(state => state.agentsVisible);
-  const autoRotate = useDigitalTwinStore(state => state.autoRotate);
   const splitLevel = useDigitalTwinStore(state => state.splitLevel);
   const activeFloor = useDigitalTwinStore(state => state.activeFloor);
   const selectVisualization = useDigitalTwinStore(state => state.selectVisualization);
-  const toggleAgentsVisible = useDigitalTwinStore(state => state.toggleAgentsVisible);
   return (
     <>
       <div
         className={uiClass(
-          'fixed bottom-[20px] left-[20px] right-[20px] z-[18] flex flex-wrap justify-center gap-[12px] pointer-events-none'
+          'fixed bottom-[20px] left-[20px] right-[20px] z-[18] flex flex-wrap justify-center gap-[12px] pointer-events-none min-[761px]:[#equipment-explorer:not([hidden])_~_&]:left-[calc(var(--equipment-explorer-width)_+_20px)]'
         )}
       >
         <div className={uiClass(dockSurface)} role="toolbar" aria-label="시점 도구">
@@ -55,25 +52,6 @@ export default function SceneControls() {
               aria-label="현재 시설 시점 초기화"
             >
               <House aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={uiClass(dockButton)}
-              id="topChip"
-              title="위에서 보기"
-              aria-label="위에서 보기"
-            >
-              <View aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={uiClass(`${dockButton}${autoRotate ? ' active' : ''}`)}
-              id="btn-auto"
-              title="자동 회전"
-              aria-label="자동 회전"
-              aria-pressed={autoRotate}
-            >
-              <Orbit aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -119,12 +97,6 @@ export default function SceneControls() {
               label="냉각 계통"
               icon={Snowflake}
               onClick={() => selectVisualization('coolant')}
-            />
-            <LayerButton
-              active={agentsVisible}
-              label="AI 운영 요원"
-              icon={Bot}
-              onClick={toggleAgentsVisible}
             />
           </div>
         </div>

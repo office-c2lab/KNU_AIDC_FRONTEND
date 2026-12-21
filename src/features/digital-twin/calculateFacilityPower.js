@@ -40,7 +40,6 @@ export function calculateFacilityPower(assets, incidents, simulationTime = 0) {
   });
   const totals = Object.fromEntries(groups.map(group => [group.id, 0]));
   for (const asset of assets) {
-    if (asset.type === 'AI AGENT') continue;
     // Asset power is simulated own consumption in kW, not upstream throughput.
     // Count every device once; do not add a UPS/PDU's downstream load again.
     const group = groups.find(item => item.types.has(asset.type)) ?? groups.at(-1);

@@ -33,8 +33,6 @@ const initialState = {
   splitLevel: 0,
   viewMode: 'normal',
   utilities: { power: false, coolant: false },
-  agentsVisible: false,
-  autoRotate: false,
   chosenScenarioId: 'gpu',
   selectedIncidentId: null,
   incidents: [],
@@ -67,7 +65,6 @@ export const useDigitalTwinStore = create(set => ({
       });
       const energyKwhByAsset = { ...state.energyKwhByAsset };
       for (const asset of state.assetCatalog) {
-        if (asset.type === 'AI AGENT') continue;
         const powerKw = getSensor(asset).power;
         if (Number.isFinite(powerKw))
           energyKwhByAsset[asset.id] =
@@ -100,10 +97,6 @@ export const useDigitalTwinStore = create(set => ({
 
       return { viewMode, utilities };
     }),
-  setAgentsVisible: agentsVisible => set({ agentsVisible }),
-  toggleAgentsVisible: () => set(state => ({ agentsVisible: !state.agentsVisible })),
-  setAutoRotate: autoRotate => set({ autoRotate }),
-  toggleAutoRotate: () => set(state => ({ autoRotate: !state.autoRotate })),
   setScenarioState: scenario => set(scenario),
   setIncidents: incidents => set({ incidents: incidents.map(incident => ({ ...incident })) }),
   setAssetSummary: assetSummary => set({ assetSummary: { ...assetSummary } }),
