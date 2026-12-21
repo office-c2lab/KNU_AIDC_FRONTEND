@@ -10,6 +10,8 @@ import {
   subTitle,
 } from '../digital-twin/components/uiStyles.js';
 export default function ScenarioFacilitySidebar({
+  id,
+  layoutClassName = 'relative! top-auto! bottom-auto! z-auto!',
   facilityGroups,
   assetCatalog,
   summary,
@@ -47,10 +49,9 @@ export default function ScenarioFacilitySidebar({
   const resultCount = groups.reduce((count, group) => count + group.assets.length, 0);
   return (
     <aside
+      id={id}
       ref={navigationRef}
-      className={uiClass(
-        `${panelBase} relative! top-auto! bottom-auto! z-auto! flex min-h-0 flex-col`
-      )}
+      className={uiClass(`${panelBase} flex min-h-0 flex-col ${layoutClassName}`)}
       aria-label="시설 및 설비 탐색"
     >
       <div

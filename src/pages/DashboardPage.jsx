@@ -7,42 +7,9 @@ import EquipmentCatalog from '../features/dashboard/EquipmentCatalog.jsx';
 import { useMemo, useRef, useState } from 'react';
 import { SCENARIOS } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
-import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
-import { equipmentStatusKey } from '../features/dashboard/equipmentStatus.js';
+import { facilityGroups, useFacilityEquipment } from '../features/dashboard/facilityEquipment.js';
 const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
 const steps = ['감지', '확인', '원인 분석', '복구 조치', '정상 확인'];
-const facilityGroups = [
-  {
-    id: '4F',
-    name: '통합 관제층',
-    matches: asset => asset.floor === '4F',
-  },
-  {
-    id: '3F',
-    name: 'AI / GPU 전산층',
-    matches: asset => asset.floor === '3F',
-  },
-  {
-    id: '2F',
-    name: '일반 서버 전산층',
-    matches: asset => asset.floor === '2F',
-  },
-  {
-    id: '1F',
-    name: '보안·통신·장비 반입',
-    matches: asset => asset.floor === '1F',
-  },
-  {
-    id: 'P',
-    name: '전력 설비동',
-    matches: asset => !asset.floor && asset.zone === 'power',
-  },
-  {
-    id: 'C',
-    name: '냉각 설비동',
-    matches: asset => !asset.floor && asset.zone === 'cooling',
-  },
-];
 export default function DashboardPage() {
   const incidents = useDigitalTwinStore(state => state.incidents);
   const chosenScenarioId = useDigitalTwinStore(state => state.chosenScenarioId);
@@ -82,35 +49,10 @@ export default function DashboardPage() {
   const selectedIncident = selected
     ? incidents.find(incident => incident.id === selected.id)
     : null;
-  const runningIds = useMemo(() => new Set(incidents.map(incident => incident.id)), [incidents]);
-  const assetStatuses = useMemo(() => {
-    const selectors = createIncidentSelectors({
-      clock: {
-        elapsedTime: 0,
-      },
-      activeIncidents: new Map(incidents.map(incident => [incident.id, incident])),
-      scenarioById,
-    });
-    return new Map(
-      assetCatalog.map(asset => [asset.id, equipmentStatusKey(selectors.getAssetStatus(asset))])
-    );
-  }, [assetCatalog, incidents]);
-  const liveSummary = useMemo(() => {
-    const summary = {
-      total: assetCatalog.length,
-      normal: 0,
-      warning: 0,
-      fault: 0,
-    };
-    assetStatuses.forEach(status => summary[status]++);
-    return summary;
-  }, [assetCatalog.length, assetStatuses]);
-  const statusFilteredAssets = useMemo(
-    () =>
-      assetCatalog.filter(
-        asset => statusFilter === 'all' || assetStatuses.get(asset.id) === statusFilter
-      ),
-    [assetCatalog, assetStatuses, statusFilter]
+  const { runningIds, liveSummary, statusFilteredAssets } = useFacilityEquipment(
+    assetCatalog,
+    incidents,
+    statusFilter
   );
   const startSelectedScenario = () => {
     if (!selected) return;

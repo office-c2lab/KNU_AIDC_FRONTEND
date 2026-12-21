@@ -4530,12 +4530,10 @@ export function initDigitalTwin(root, { modelsOnly = false } = {}) {
   });
   zoneButtons.forEach(btn => btn.addEventListener('click', () => setZone(btn.dataset.zone)));
   const explorerEvents = new AbortController();
-  equipmentExplorer?.addEventListener('click', event => {
-    const item = event.target.closest('[data-focus-id]');
-    if (item) focusAsset(item.dataset.focusId);
-  }, { signal: explorerEvents.signal });
-  equipmentExplorer?.addEventListener('change', event => {
-    if (event.target.matches('[data-explorer-facility]')) setZone(event.target.value);
+  root.addEventListener('scene-navigation', event => {
+    const { assetId, zone } = event.detail;
+    if (assetId) focusAsset(assetId);
+    else if (zone) setZone(zone);
   }, { signal: explorerEvents.signal });
   modeButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
   document
