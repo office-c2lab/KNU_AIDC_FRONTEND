@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
 import { useDemoSessionStore } from '../stores/demoSessionStore.js';
 
-const studentPageKeys = ['twin', 'equipment', 'dashboard', 'history', 'profile'];
+const studentPageKeys = ['twin', 'equipment', 'history', 'profile'];
 
 export default function DemoSessionGate({ admin = false, children }) {
   const hasEntered = useDemoSessionStore(state => state.hasEntered);

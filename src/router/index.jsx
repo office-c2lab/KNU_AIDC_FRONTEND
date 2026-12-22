@@ -59,10 +59,11 @@ const router = createBrowserRouter([
         ],
       },
       {
-        path: studentPaths.dashboard,
-        lazy: async () => ({
-          Component: (await import('../pages/OperationsDashboardPage.jsx')).default,
-        }),
+        path: `${studentPaths.scenario}/:scenarioId?`,
+        lazy: async () => {
+          const { default: ScenarioPage } = await import('../pages/ScenarioPage.jsx');
+          return { element: <ScenarioPage learner /> };
+        },
       },
       ...sharedRoutes(studentPaths),
     ],

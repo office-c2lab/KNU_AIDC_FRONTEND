@@ -1,5 +1,7 @@
-const serverLabels = { 'SRV-04': 'SRV-04' };
-const upsLabels = { 'UPS-01': 'UPS-01', 'UPS-02': 'UPS-02' };
+const serverLabels = { 'SRV-04': 'WEB-01' };
+const upsLabels = { 'UPS-01': 'UPS-A01', 'UPS-02': 'UPS-B01', 'PDU-A': 'PDU-A', 'PDU-B': 'PDU-B' };
+
+export const trainingAssetLabel = id => serverLabels[id] ?? upsLabels[id] ?? id;
 
 export const builtInScenarios = [
   {
@@ -26,9 +28,8 @@ export const builtInScenarios = [
       '선택한 서버에서 특정 프로세스가 CPU를 과도하게 사용해 웹 서비스 응답이 느려집니다.',
       '교육생은 SSH로 서버에 접속해 원인 프로세스를 찾아 조치합니다.\n이후 CPU 사용률과 웹 서비스 응답이 정상으로 돌아왔는지 확인합니다.',
     ],
-    equipmentTypes: ['SERVER RACK'],
     equipmentLabels: serverLabels,
-    alert: { level: 'warning', message: 'SRV-04 CPU 사용률 이상', assetId: 'SRV-04' },
+    alert: { level: 'danger', message: 'WEB-01 CPU 사용률 이상', assetId: 'SRV-04' },
     // How the run shows on its device in the 3D view and the equipment list.
     twin: { status: '장애', level: '높음', mode: 'thermal', temp: 9.5, power: 1.4 },
     mock: {
@@ -63,10 +64,9 @@ export const builtInScenarios = [
       '선택한 서버에서 로그인 실패가 반복됩니다.\n자동 차단을 담당하는 Fail2ban의 설정에 문제가 있습니다.',
       '교육생은 인증 로그를 확인하고 차단 설정을 바로잡습니다.\n반복 실패 시 정상적으로 차단되는지, 정상 사용자는 계속 접속할 수 있는지 확인합니다.',
     ],
-    equipmentTypes: ['SERVER RACK'],
     equipmentLabels: serverLabels,
-    alert: { level: 'warning', message: 'SRV-04 로그인 실패 반복 발생', assetId: 'SRV-04' },
-    twin: { status: '보안 경보', level: '높음', mode: 'normal', temp: 0, power: 0 },
+    alert: { level: 'danger', message: 'WEB-01 로그인 실패 반복 발생', assetId: 'SRV-04' },
+    twin: { status: '장애', level: '높음', mode: 'normal', temp: 0, power: 0 },
     mock: {
       field: '정보보안',
       target: 'SRV-04, 격리된 보안 실습 환경',
@@ -96,10 +96,16 @@ export const builtInScenarios = [
       'UPS 한 대의 출력이 끊겨 남은 UPS가 서비스에 필요한 전력을 모두 공급합니다.\n이때 서비스는 단일 전력 계통에만 의존합니다.',
       '교육생은 A·B 전력 계통의 상태를 점검하고 가상 복구를 진행합니다.\n복구 후 두 계통이 모두 정상인지 확인합니다.',
     ],
-    equipmentTypes: ['UPS'],
     equipmentLabels: upsLabels,
-    alert: { level: 'danger', message: 'UPS-01 출력 이상', assetId: 'UPS-01' },
+    alert: { level: 'danger', message: 'UPS-A01 출력 이상', assetId: 'UPS-01' },
+    additionalAlert: { level: 'danger', message: '전력 이중화 상실', assetId: 'UPS-01' },
     twin: { status: '장애', level: '긴급', mode: 'power', temp: 8.8, power: 0.65 },
+    equipmentEffects: {
+      'UPS-01': { temp: 0, power: -1.5 },
+      'UPS-02': { status: '정상', temp: 0, power: 0 },
+      'PDU-A': { temp: 0, power: -0.05 },
+      'PDU-B': { status: '정상', temp: 0, power: 0 },
+    },
     mock: {
       field: '전력',
       target: 'UPS-01, UPS-02',
@@ -114,10 +120,15 @@ export const builtInScenarios = [
 // Keeps only well-formed runs of known scenarios, e.g. from browser storage.
 export function sanitizeRuns(saved) {
   const runs = {};
-  for (const { id } of builtInScenarios) {
+  for (const { id, equipmentLabels } of builtInScenarios) {
     const run = saved?.[id];
     if (!Array.isArray(run?.targetIds) || !run.targetIds.length) continue;
-    if (run.targetIds.every(targetId => typeof targetId === 'string')) runs[id] = run;
+    const targetIds = run.targetIds.filter(targetId => Object.hasOwn(equipmentLabels, targetId));
+    if (id === 'mvp-ups-output' && targetIds.every(targetId => targetId.startsWith('UPS-'))) {
+      if (targetIds.includes('UPS-01')) targetIds.push('PDU-A');
+      if (targetIds.includes('UPS-02')) targetIds.push('PDU-B');
+    }
+    if (targetIds.length) runs[id] = { ...run, targetIds };
   }
   return runs;
 }
@@ -126,12 +137,18 @@ export function sanitizeRuns(saved) {
 export function getScenarioAlerts(runs) {
   return builtInScenarios
     .filter(scenario => runs[scenario.id]?.active && runs[scenario.id].startedAt)
-    .map(scenario => ({
-      id: `${scenario.id}@${runs[scenario.id].startedAt}`,
-      scenario,
-      issuedAt: runs[scenario.id].startedAt,
-      ...scenario.alert,
-    }))
+    .flatMap(scenario => {
+      const issuedAt = runs[scenario.id].startedAt;
+      const alerts = scenario.additionalAlert
+        ? [scenario.alert, scenario.additionalAlert]
+        : [scenario.alert];
+      return alerts.map((alert, index) => ({
+        id: `${scenario.id}@${issuedAt}:${index}`,
+        scenario,
+        issuedAt,
+        ...alert,
+      }));
+    })
     .sort((a, b) => Date.parse(b.issuedAt) - Date.parse(a.issuedAt));
 }
 

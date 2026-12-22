@@ -62,7 +62,12 @@ function HeaderLink({ to, end, activeAlso, children }) {
     </NavLink>
   );
 }
-export default function AppHeader({ paths, alertCount = 0, hidesTrainingIncidents = false }) {
+export default function AppHeader({
+  admin = false,
+  paths,
+  alertCount = 0,
+  hidesTrainingIncidents = false,
+}) {
   const notificationsOpen = useDigitalTwinStore(state => state.notificationsOpen);
   const setNotificationsOpen = useDigitalTwinStore(state => state.setNotificationsOpen);
   const incidentCount =
@@ -90,7 +95,6 @@ export default function AppHeader({ paths, alertCount = 0, hidesTrainingIncident
         <HeaderLink to={paths.twin} end activeAlso={paths.equipment}>
           데이터센터
         </HeaderLink>
-        {paths.dashboard && <HeaderLink to={paths.dashboard}>대시보드</HeaderLink>}
         {paths.scenario && <HeaderLink to={paths.scenario}>시나리오</HeaderLink>}
         <HeaderLink to={paths.history}>실습 이력</HeaderLink>
       </nav>
@@ -110,7 +114,7 @@ export default function AppHeader({ paths, alertCount = 0, hidesTrainingIncident
               aria-hidden="true"
             />
             <span className="text-[11px] leading-normal tracking-[0.13em] whitespace-nowrap text-[#b9defa] max-[1400px]:text-[10px] max-[1100px]:text-[8px] max-[1100px]:tracking-[0.08em]">
-              {paths.scenario ? '관리자 콘솔' : '3D DIGITAL TWIN CONTROL CENTER'}
+              {admin ? '관리자 콘솔' : '3D DIGITAL TWIN CONTROL CENTER'}
             </span>
             <span
               className="h-px w-12 bg-linear-to-l from-transparent to-[#9ac8ef99] max-[1400px]:w-6 max-[1100px]:hidden"

@@ -1,7 +1,7 @@
 import { uiClass } from '../../../styles/interfaceStyles.js';
 import { tooltipSurface } from './uiStyles.js';
 import SelectedAssetPopup from './SelectedAssetPopup.jsx';
-export default function SceneViewport() {
+export default function SceneViewport({ admin }) {
   return (
     <div
       id="render-host"
@@ -30,7 +30,7 @@ export default function SceneViewport() {
         <path fill="none" strokeWidth="1.5" />
         <circle r="4" />
       </svg>
-      <SelectedAssetPopup />
+      <SelectedAssetPopup admin={admin} />
       <div
         className={uiClass('world-alerts')}
         id="world-alerts"

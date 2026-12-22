@@ -6,12 +6,12 @@ import { digitalTwinStore } from '../../stores/digitalTwinStore.js';
 import { createAssetTrendData } from './createAssetTrendData.js';
 import { recordOperatingHistory, HISTORY_MAX_SAMPLES } from './operatingHistory.js';
 
-test('28 devices share one status, CPU/GPU average and kW aggregation', () => {
+test('30 devices share one status, CPU/GPU average and kW aggregation', () => {
   const snapshot = collectOperatingSnapshot(DEFAULT_ASSET_CATALOG, [], 2);
   const readings = Object.values(snapshot.byAsset);
   const summary = snapshot.summary;
-  assert.equal(summary.total, 28);
-  assert.equal(summary.normal, 28);
+  assert.equal(summary.total, 30);
+  assert.equal(summary.normal, 30);
   assert.equal(summary.fault + summary.alarmCount, 0);
   for (const [type, field, average, count] of [
     ['SERVER RACK', 'cpuPercent', 'averageCpuPercent', 'cpuDeviceCount'],
@@ -29,7 +29,7 @@ test('28 devices share one status, CPU/GPU average and kW aggregation', () => {
     Math.abs(summary.totalPowerKw - readings.reduce((sum, item) => sum + item.power, 0)) < 1e-9
   );
   assert.equal(summary.power.totalKw, summary.totalPowerKw);
-  assert.equal(aggregateOperatingStatus([...readings, ...readings]).total, 28);
+  assert.equal(aggregateOperatingStatus([...readings, ...readings]).total, 30);
   assert.equal(aggregateOperatingStatus([]).averageCpuPercent, null);
 });
 

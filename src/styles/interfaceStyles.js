@@ -161,7 +161,7 @@ const styles = {
   'equipment-catalog':
     'min-w-[0] pt-[16px] pr-[18px] pb-[24px] pl-[18px] max-[1100px]:[padding-inline:12px]',
   'equipment-catalog-asset':
-    'flex flex-col items-stretch min-w-[0] pt-[10px] pr-[8px] pb-[10px] pl-[8px] [border:1px_solid_transparent] rounded-[6px] [background:transparent] text-[color:#dce9f8] text-left [transition:border-color_0.15s,_background_0.15s] [&:hover]:[border-color:#527aa5] [&:hover]:[background:#172e49] [&:focus-visible]:[outline:2px_solid_#60d8fa] [&:focus-visible]:[outline-offset:2px] [&.fault]:[background:#ff818805]',
+    'flex flex-col items-stretch min-w-[0] pt-[10px] pr-[8px] pb-[10px] pl-[8px] [border:1px_solid_transparent] rounded-[6px] [background:transparent] text-[color:#dce9f8] text-left [transition:border-color_0.15s,_background_0.15s] [button&:hover]:[border-color:#527aa5] [button&:hover]:[background:#172e49] [&:focus-visible]:[outline:2px_solid_#60d8fa] [&:focus-visible]:[outline-offset:2px] [&.fault]:[background:#ff818805]',
   'equipment-catalog-asset-name':
     '[&_strong]:block [&_strong]:text-[length:12px] [&_strong]:font-semibold [&_small]:block [&_small]:mt-[4px] [&_small]:text-[color:#a5bad2] [&_small]:text-[length:10px] [&_small]:leading-[1.5] [&_small]:[overflow-wrap:anywhere]',
   'equipment-catalog-assets':
@@ -409,8 +409,6 @@ const styles = {
     'grid grid-cols-[repeat(2,minmax(0,1fr))] gap-[7px] [.panel_.v9-panel-details_&]:grid-cols-[repeat(2,minmax(0,1fr))]',
   'scenario-severity':
     'rounded-[5px] [background:#543b30] text-[color:#ffce8b] pt-[4px] pr-[7px] pb-[4px] pl-[7px] text-[length:9px] font-extrabold [&.critical]:[background:#582a36] [&.critical]:text-[color:#ff9da7]',
-  'scenario-status-filters':
-    "[&_button]:pt-[3px] [&_button]:pr-[0] [&_button]:pb-[5px] [&_button]:pl-[0] [&_button]:[border:0] [&_button]:[border-bottom:2px_solid_transparent] [&_button]:[background:transparent] [&_button]:text-[length:12px] [&_button]:whitespace-nowrap [&_button]:[transition:border-color_0.15s,_background_0.15s] [&_button[aria-pressed='true']]:[border-bottom-color:currentColor] [&_button:hover]:[background:#9bcaff0a]",
   'scenario-topline':
     'flex justify-between items-center gap-[8px] pt-[10px] pr-[12px] pb-[10px] pl-[12px] [border:1px_solid_#2c5063] rounded-[8px] [background:#143146] text-[color:#7fcce5] text-[length:9px] font-extrabold tracking-[.65px] [&_strong]:text-[color:#d7effa] [&_strong]:text-[length:10px] [&_strong]:tracking-[0]',
   'scenario-workspace': '[container-type:inline-size]',
@@ -656,7 +654,6 @@ const hooks = new Set([
   'scenario-section-title',
   'scenario-selector',
   'scenario-severity',
-  'scenario-status-filters',
   'scenario-topline',
   'section-label',
   'section-overline',

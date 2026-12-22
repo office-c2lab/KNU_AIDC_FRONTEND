@@ -14,6 +14,7 @@ export function assetTypeLabel(type) {
       SWITCHGEAR: '배전반',
       'TRANSFER SWITCH': '자동 절체 장치',
       UPS: '무정전 전원장치',
+      PDU: '전력 분배 장치',
       BATTERY: '축전지',
       'NOC VIDEO WALL': '통합 관제 모니터 월',
       'SOC VIDEO WALL': '보안 관제 모니터 월',

@@ -1,7 +1,6 @@
 /* eslint-disable no-unused-vars -- legacy geometry helpers are retained during modular migration */
 import * as THREE from 'three';
 import { iconMarkup } from '../../components/iconMarkup.js';
-import { createAssetTrendData } from '../../createAssetTrendData.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildFloor1 } from '../floors/buildFloor1.js';
@@ -15,7 +14,7 @@ import { createIncidentSelectors } from '../systems/createIncidentSelectors.js';
 import { placeAssetPopup } from '../systems/placeAssetPopup.js';
 import { createFacilityAlertOutline, getFacilityLocalBounds } from '../systems/createFacilityAlertOutline.js';
 import { createFloorIncidentLabels } from '../systems/createFloorIncidentLabels.js';
-import { animateRackMechanism, syncRackPreview } from '../systems/rackMechanism.js';
+import { animateRackMechanism } from '../systems/rackMechanism.js';
 import { createAssetFactories } from '../assets/createAssetFactories.js';
 import { digitalTwinStore } from '../../../../stores/digitalTwinStore.js';
 import { DEFAULT_ASSET_CATALOG } from '../config/assetCatalog.js';
@@ -102,7 +101,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   // Independent visualization switches; network geometry is invisible by default.
   const utilityEnabled = { ...initialTwinState.utilities };
   let selectedId = initialTwinState.selectedId;
-  let assetModalId = null;
   let lastEquipmentTap = null;
   // V6 fault scenarios: parallel incidents, independently acknowledged / resolved.
   const activeIncidents = new Map(
@@ -2809,7 +2807,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  ${infoRow('자산 ID', asset.id)}${infoRow('설치 층', asset.floor || '별도 지원 시설')}${infoRow('설치 위치', asset.location)}${infoRow('운영 상태', state)}
  <div class="section-label">센서 모니터링</div><div class="metric-grid">
  <div class="small-metric ${state === '장애' ? 'is-hot' : ''}"><span>장비 온도</span><strong>${sensor.temp.toFixed(1)}</strong><small>°C</small></div>
- <div class="small-metric"><span>소비 전력</span><strong>${sensor.power.toFixed(1)}</strong><small>kW</small></div></div>
+ </div>
  <div class="bar-card"><div class="bar-label"><span>가동률 / 부하 지표</span><b>${metric}%</b></div><div class="meter"><i style="width:${metric}%"></i></div></div>
  ${specialMarkup}
  <div class="section-label">최근 작업 및 이벤트</div>${works.map(([a, b, c]) => `<div class="work-item ${c}"><i class="work-bullet"></i><div><strong>${a}</strong><small>${b}</small></div></div>`).join('')}`;
@@ -2826,7 +2824,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const averageTemp = readings.length
       ? readings.reduce((sum, reading) => sum + reading.temp, 0) / readings.length
       : null;
-    const totalPower = readings.reduce((sum, reading) => sum + reading.power, 0);
     const problem = ids.filter(v => getAssetStatus(v) !== '정상').length;
     const faultCount =
       zone === 'overview' ? all.filter(v => getAssetStatus(v) !== '정상').length : problem;
@@ -2870,237 +2867,11 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  ${zone === 'f3' ? '<button class="inspect-back" data-focus-zone="noc">3F 통합 관제실 상세 보기 ' + iconMarkup('ArrowRight') + '</button>' : ''}
  <div class="section-label">운영 지표</div><div class="metric-grid">
  <div class="small-metric"><span>평균 온도</span><strong>${averageTemp?.toFixed(1) ?? '—'}</strong><small>°C</small></div>
- <div class="small-metric"><span>소비 전력</span><strong>${totalPower.toFixed(1)}</strong><small>kW</small></div></div>
+ </div>
  ${assetMarkup}
  <div class="section-label">진행 중 업무</div>${statuses.map((x, i) => `<div class="work-item ${faultCount && i === 0 ? 'warning' : ''}"><i class="work-bullet"></i><div><strong>${x}</strong><small>${faultCount && i === 0 ? '이상 이벤트 · 확인 필요' : '시설 운영'}</small></div></div>`).join('')}`;
   }
 
-  // V28 — interactive rack device modal with a separate, orbitable render of the REAL device geometry.
-  let modalPreviewRenderer = null,
-    modalPreviewScene = null,
-    modalPreviewCamera = null;
-  let modalPreviewControls = null,
-    modalPreviewMount = null;
-  let modalPreviewDoor = null,
-    modalPreviewDrawers = [];
-  // Locate the counterpart of a source component inside a deep-cloned equipment tree.
-  function mirrorPreviewNode(sourceNode, sourceRoot, clonedRoot) {
-    const path = [];
-    let node = sourceNode;
-    while (node && node !== sourceRoot) {
-      if (!node.parent) return null;
-      const index = node.parent.children.indexOf(node);
-      if (index < 0) return null;
-      path.push(index);
-      node = node.parent;
-    }
-    if (node !== sourceRoot) return null;
-    return path.reverse().reduce((current, index) => current?.children[index] || null, clonedRoot);
-  }
-  function ensureModalPreview() {
-    if (modalPreviewRenderer) return;
-    const canvas = $('#asset-preview-canvas');
-    modalPreviewRenderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance',
-    });
-    modalPreviewRenderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
-    modalPreviewRenderer.setClearColor(0x000000, 0);
-    modalPreviewRenderer.outputColorSpace = THREE.SRGBColorSpace;
-    modalPreviewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
-    modalPreviewRenderer.toneMappingExposure = 1.65;
-    modalPreviewScene = new THREE.Scene();
-    modalPreviewScene.add(new THREE.HemisphereLight(0xdbeeff, 0x15253e, 3.0));
-    const key = new THREE.DirectionalLight(0xe4f5ff, 3.0);
-    key.position.set(5, 9, 12);
-    modalPreviewScene.add(key);
-    const edge = new THREE.DirectionalLight(0x49b8ff, 2.4);
-    edge.position.set(-8, 5, -9);
-    modalPreviewScene.add(edge);
-    modalPreviewCamera = new THREE.PerspectiveCamera(36, 1, 0.04, 250);
-    modalPreviewControls = new OrbitControls(modalPreviewCamera, canvas);
-    modalPreviewControls.enableDamping = true;
-    modalPreviewControls.dampingFactor = 0.09;
-    modalPreviewControls.enablePan = false;
-    modalPreviewControls.minPolarAngle = 0.1;
-    modalPreviewControls.maxPolarAngle = Math.PI * 0.83;
-    modalPreviewMount = new THREE.Group();
-    modalPreviewScene.add(modalPreviewMount);
-  }
-  function mountAssetPreview(asset) {
-    ensureModalPreview();
-    modalPreviewMount.clear();
-    modalPreviewDoor = null;
-    modalPreviewDrawers = [];
-    const device = asset.root.clone(true);
-    // Engineering details are distance-culled in the main scene. The close-up modal
-    // must show them even when the source is far from the main camera.
-    device.traverse(part => {
-      if (part.name?.startsWith('internal-machinery:')) part.visible = true;
-    });
-    modalPreviewMount.add(device);
-    const bounds = new THREE.Box3().setFromObject(device, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
-    // Recenter the equipment in its own inspection frame.
-    device.position.sub(center);
-    resizeAssetPreview();
-    const radius = Math.max(size.length() * 0.5, 0.35);
-    const verticalFov = THREE.MathUtils.degToRad(modalPreviewCamera.fov);
-    const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * modalPreviewCamera.aspect);
-    const fitFov = Math.max(0.25, Math.min(verticalFov, horizontalFov));
-    const camDistance = (radius / Math.sin(fitFov / 2)) * 1.16;
-    const viewDirection = new THREE.Vector3(0.42, 0.32, 1).normalize();
-    modalPreviewCamera.position.copy(viewDirection.multiplyScalar(camDistance));
-    modalPreviewCamera.near = Math.max(0.01, camDistance / 100);
-    modalPreviewCamera.far = Math.max(50, camDistance * 20);
-    modalPreviewCamera.updateProjectionMatrix();
-    modalPreviewControls.target.set(0, 0, 0);
-    modalPreviewControls.minDistance = Math.max(0.2, radius * 0.65);
-    modalPreviewControls.maxDistance = Math.max(8, radius * 10);
-    modalPreviewControls.update();
-    const door = doors.find(d => d.id === asset.id);
-    if (door) {
-      // The preview is a deep clone, so synchronize BOTH moving assemblies through
-      // the same child-index path. Unlike matching names, this also works for sub-groups.
-      modalPreviewDoor = mirrorPreviewNode(door.hinge, asset.root, device);
-      modalPreviewDrawers = engineeringDrawers
-        .filter(entry => entry.id === asset.id)
-        .map(entry => ({
-          source: entry,
-          group: mirrorPreviewNode(entry.group, asset.root, device),
-          screenPivot: entry.screenPivot
-            ? mirrorPreviewNode(entry.screenPivot, asset.root, device)
-            : null,
-        }))
-        .filter(entry => entry.group);
-      syncRackPreview(door, modalPreviewDoor, modalPreviewDrawers);
-    }
-  }
-  function resizeAssetPreview() {
-    if (!modalPreviewRenderer || !assetModalId) return;
-    const stage = $('#asset-modal-stage');
-    const w = stage.clientWidth,
-      h = stage.clientHeight;
-    if (w <= 0 || h <= 0) return;
-    modalPreviewRenderer.setSize(w, h, false);
-    modalPreviewCamera.aspect = w / h;
-    modalPreviewCamera.updateProjectionMatrix();
-  }
-  function updateAssetModal() {
-    if (!assetModalId) return;
-    const asset = registry.get(assetModalId);
-    if (!asset) return;
-    const sensor = getSensor(asset),
-      status = getAssetStatus(asset);
-    const issues = getAssetIssues(asset.id),
-      util = getOperatingData(asset).values.loadPercent;
-    $('#asset-modal-title').textContent =
-      `${asset.floor ? asset.floor + ' · ' : ''}${asset.name} / ${asset.id}`;
-    $('#asset-modal-device-id').textContent = asset.id + ' · ' + assetTypeLabel(asset.type);
-    $('#asset-modal-name').textContent = asset.name;
-    $('#asset-modal-summary').textContent =
-      asset.summary || '선택 설비의 상태와 지표를 표시합니다.';
-    $('#asset-modal-location').textContent = asset.location || 'KNU AIDC';
-    $('#asset-modal-type').textContent = assetTypeLabel(asset.type);
-    const state = $('#asset-modal-status');
-    state.textContent =
-      status === '정상'
-        ? '정상'
-        : status === '주의'
-          ? '주의'
-          : status === '보안 경보'
-            ? '보안 경보'
-            : '장애';
-    state.classList.toggle('is-warning', status === '주의');
-    state.classList.toggle('is-critical', severityRank(status) >= 3);
-    $('#asset-modal-state').textContent = status;
-    $('#asset-modal-temp').innerHTML = `${sensor.temp.toFixed(1)}<small>°C</small>`;
-    $('#asset-modal-power').innerHTML = `${sensor.power.toFixed(1)}<small>kW</small>`;
-    $('#asset-modal-util').innerHTML = `${util.toFixed(0)}<small>%</small>`;
-    $('#asset-modal-util-bar').style.width = util + '%';
-    twinActions.setAssetDetail({
-      id: asset.id,
-      name: asset.name,
-      temp: sensor.temp,
-      power: sensor.power,
-      operatingData: getOperatingData(asset),
-      trend: createAssetTrendData(asset.id, sensor),
-    });
-    const events = issues.length
-      ? issues.map(issue => [
-          issue.primary ? issue.scenario.title : issue.reason,
-          issue.primary
-            ? '발생 설비 · ' + incidentSteps[issue.incident.stage]
-            : '연관 설비 · ' + issue.state,
-        ])
-      : [
-          ['시설 상태 확인', '이상 없음'],
-          ['정기 점검', '예정된 점검 작업 없음'],
-        ];
-    $('#asset-modal-events').innerHTML = events
-      .map(
-        ([title, value]) =>
-          `<div class="asset-modal-note-row"><span>${esc(title)}</span><b>${esc(value)}</b></div>`
-      )
-      .join('');
-    const door = doors.find(d => d.id === asset.id);
-    const doorButton = $('#asset-modal-door');
-    doorButton.hidden = !door;
-    if (door) {
-      doorButton.textContent = door.open ? '도어·KVM 콘솔 닫기' : '도어·KVM 콘솔 열기';
-      doorButton.setAttribute('aria-pressed', String(door.open));
-      $('#asset-modal-view-note').textContent =
-        '장비 서랍 클릭: 개폐 · 드래그: 회전 · 더블클릭: 도어·KVM 콘솔 ' + (door.open ? '닫기' : '열기');
-    } else {
-      doorButton.removeAttribute('aria-pressed');
-      $('#asset-modal-view-note').textContent = '드래그로 회전 · 휠로 확대';
-    }
-  }
-  function openAssetModal(id) {
-    const asset = registry.get(id);
-    if (!asset) return;
-    if (assetModalId === id && !$('#asset-modal').hidden) return;
-    assetModalId = id;
-    $('#asset-modal').hidden = false;
-    updateAssetModal();
-    try {
-      mountAssetPreview(asset);
-    } catch (err) {
-      console.warn('[KNU AIDC] 별도 3D 미리보기 생성 실패', err);
-      $('#asset-modal-view-note').textContent = '3D 미리보기를 사용할 수 없습니다.';
-    }
-    $('#asset-modal-close')?.focus();
-  }
-  function closeAssetModal() {
-    if (!assetModalId) return;
-    assetModalId = null;
-    twinActions.setAssetDetail(null);
-    $('#asset-modal').hidden = true;
-    if (modalPreviewMount) modalPreviewMount.clear();
-    modalPreviewDoor = null;
-    modalPreviewDrawers = [];
-    $('#open-asset-modal')?.focus({ preventScroll: true });
-  }
-  function renderAssetPreview() {
-    if (!assetModalId || !modalPreviewRenderer) return;
-    const a = registry.get(assetModalId);
-    const d = a ? doors.find(x => x.id === a.id) : null;
-    syncRackPreview(d, modalPreviewDoor, modalPreviewDrawers);
-    modalPreviewControls.update();
-    modalPreviewRenderer.render(modalPreviewScene, modalPreviewCamera);
-  }
-  $('#asset-modal').addEventListener('click', e => {
-    if (e.target.closest('[data-asset-modal-close]')) closeAssetModal();
-  });
-  function toggleModalRack() {
-    if (!assetModalId) return;
-    if (!doors.some(d => d.id === assetModalId)) return;
-    toggleDoor(assetModalId);
-    updateAssetModal();
-  }
   // Hit the visible drawer itself, so dragging the model or clicking a closed
   // rack door cannot accidentally open a compute tray behind it.
   function pickComputeDrawer(event, viewCamera, canvas, mount, records) {
@@ -3131,40 +2902,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       if (rack) twinActions.openRackTerminal(rack);
     } else if (record.door?.open) record.open = !record.open;
   }
-  let previewPointerDown = null;
-  $('#asset-preview-canvas').addEventListener('pointerdown', e => {
-    if (e.button === 0) previewPointerDown = { x: e.clientX, y: e.clientY };
-  });
-  $('#asset-preview-canvas').addEventListener('pointerup', e => {
-    const down = previewPointerDown;
-    previewPointerDown = null;
-    if (!down || e.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) return;
-    const record = pickComputeDrawer(
-      e, modalPreviewCamera, e.currentTarget, modalPreviewMount, modalPreviewDrawers
-    );
-    if (record && e.detail < 2) activateRackControl(record);
-  });
-  $('#asset-preview-canvas').addEventListener('pointercancel', () => { previewPointerDown = null; });
-  // A double-click on the orbitable 3D model restores the original rack interaction.
-  // This is deliberately separate from the main-scene double-click that opens the modal.
-  $('#asset-preview-canvas').addEventListener('dblclick', e => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (pickComputeDrawer(e, modalPreviewCamera, e.currentTarget, modalPreviewMount, modalPreviewDrawers)) return;
-    toggleModalRack();
-  });
-  $('#asset-preview-canvas').addEventListener('keydown', e => {
-    if ((e.key === 'Enter' || e.key === ' ') && doors.some(d => d.id === assetModalId)) {
-      e.preventDefault();
-      toggleModalRack();
-    }
-  });
-  $('#asset-modal-door').addEventListener('click', toggleModalRack);
-  $('#open-asset-modal').addEventListener('click', () => {
-    if (selectedId) openAssetModal(selectedId);
-  });
-  window.addEventListener('resize', resizeAssetPreview);
-
   function updateInspector() {
     const asset = selectedId ? registry.get(selectedId) : null;
     $('#detail-view').innerHTML = asset ? assetInspector(asset) : zoneInspector(activeZone);
@@ -3319,7 +3056,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       refreshIncidents();
     } else if (state.simulationTime !== previous.simulationTime) {
       updateAIDCPanel();
-      updateAssetModal();
     }
     if (state.focusRequestId && state.focusRequestId !== previous.focusRequestId) {
       focusAsset(state.focusRequestId);
@@ -3604,7 +3340,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     renderScenarioPanel();
     updateInspector();
     syncModeControls();
-    updateAssetModal();
   }
 
   function focusAsset(id) {
@@ -3728,20 +3463,17 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     state.classList.toggle('alert-state', severityRank(status) === 3);
     state.innerHTML = iconMarkup('Circle') + status;
     const sensor = activeAsset ? getSensor(activeAsset) : null;
-    const sum = group.reduce((v, a) => v + getSensor(a).power, 0);
     const metrics = !hasSelection
       ? []
       : activeAsset
         ? [
             ['장비 온도', sensor.temp.toFixed(1), '°C'],
-            ['소비 전력', sensor.power.toFixed(1), 'kW'],
             ['가동 부하', getOperatingData(activeAsset)?.values.loadPercent.toFixed(1) ?? '—', '%'],
           ]
         : [
             ['설비 수', String(group.length), ''],
             ['정상', String(group.length - bad), ''],
             ['이상 설비', String(bad), ''],
-            ['소비 전력', sum.toFixed(1), 'kW'],
           ];
     if (activeFloor && !activeAsset && group.length) {
       const temperature =
@@ -3760,12 +3492,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
           `<div class="metric"><span>${esc(k)}</span><strong>${esc(v)}<em>${esc(u)}</em></strong></div>`
       )
       .join('');
-    const modalTrigger = $('#open-asset-modal');
-    modalTrigger.hidden = !activeAsset;
-    modalTrigger.disabled = !activeAsset;
-    modalTrigger.firstElementChild.textContent = activeAsset
-      ? '선택 설비 상세 보기'
-      : '설비를 선택하면 상세 보기';
     // The notification list belongs to the app layout; React renders it from the store.
   }
 
@@ -3878,10 +3604,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     // Within the double-click interval, keep the originally chosen device unless a different device is clearly selected later.
     const id = repeated ? lastEquipmentTap.id : hit?.id || null;
     if (id && registry.has(id)) {
-      const wasSelected = selectedId === id;
-      if (!wasSelected)
-        focusAsset(id); // first click: original selection + camera movement
-      else openAssetModal(id); // second click: inspect, no new camera movement
+      if (selectedId !== id) focusAsset(id);
       hoveredId = id;
       lastEquipmentTap = { id, x: e.clientX, y: e.clientY, time: now };
     } else if (hit?.isZone && zones[hit.zone]) {
@@ -3910,7 +3633,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const id = (fromFirstTap ? last.id : null) || hit?.id || null;
     if (id && registry.has(id)) {
       if (selectedId !== id) focusAsset(id);
-      openAssetModal(id); // direct double-click, including the first interaction with that equipment
+      if (doors.some(door => door.id === id)) toggleDoor(id);
     } else if (hit?.isFloor && activeFloor !== hit.floor) {
       setZone('f' + hit.floor[0]);
     }
@@ -4002,9 +3725,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   $('#btn-camera-reset').addEventListener('click', () => {
     moveTo(activeFloor ? 'f' + activeFloor[0] : activeZone);
   });
-  $('#selected-asset-details').addEventListener('click', () => {
-    if (selectedId) openAssetModal(selectedId);
-  });
   $('#selected-asset-close').addEventListener('click', () => {
     setZone(activeZone, null, false);
   });
@@ -4038,13 +3758,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     if (digitalTwinStore.getState().terminalRack) return;
     if (digitalTwinStore.getState().notificationsOpen || e.defaultPrevented) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    if (assetModalId) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        closeAssetModal();
-      }
-      return;
-    }
     if (e.key === '0' || e.key.toLowerCase() === 'r' || e.key === 'Escape') setZone('overview');
     if (['1', '2', '3', '4'].includes(e.key)) setZone('f' + e.key);
     if (e.key.toLowerCase() === 'x' && !activeFloor) setSplitLevel((splitLevel + 1) % 3);
@@ -4053,12 +3766,18 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   };
   window.addEventListener('keydown', handleGlobalKeydown);
   window.addEventListener('resize', resize);
+  const sceneDock = $('#scene-dock');
+  let popupBottomInset = 100;
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(host);
+  if (sceneDock) resizeObserver.observe(sceneDock);
   function resize() {
     const w = host.clientWidth,
       h = host.clientHeight;
     if (!w || !h) return;
+    popupBottomInset = Math.max(100, (sceneDock?.offsetHeight ?? 0) + 32);
+    host.style.setProperty('--selected-asset-left-inset', `${getExplorerInset()}px`);
+    host.style.setProperty('--selected-asset-bottom-inset', `${popupBottomInset}px`);
     camera.aspect = w / h;
     camera.zoom = Math.min(1, camera.aspect / 1.4);
     camera.updateProjectionMatrix();
@@ -4078,7 +3797,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   function updateSelectedPopup() {
     if (!selectedPopup || !selectedConnector) return;
     const asset = selectedId && registry.get(selectedId);
-    if (!asset || assetModalId || selectedPopup.hidden) {
+    if (!asset || selectedPopup.hidden) {
       selectedPopup.style.visibility = 'hidden';
       selectedConnector.style.visibility = 'hidden';
       return;
@@ -4113,9 +3832,16 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
             bounds.bottom = Math.max(bounds.bottom, sy);
           }
     }
-    const placement = placeAssetPopup(bounds, { width, height }, { width: w, height: h, leftInset: getExplorerInset() });
+    const placement = placeAssetPopup(bounds, { width, height }, {
+      width: w,
+      height: h,
+      leftInset: getExplorerInset(),
+      bottomInset: popupBottomInset,
+    });
     if (!placement) {
-      selectedPopup.style.visibility = 'hidden';
+      selectedPopup.style.left = `${w - width - 16}px`;
+      selectedPopup.style.top = `${Math.max(104, h - height - popupBottomInset)}px`;
+      selectedPopup.style.visibility = 'visible';
       selectedConnector.style.visibility = 'hidden';
       return;
     }
@@ -4428,7 +4154,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     syncDeviceFx(t);
     updateEngineeringFx(t);
     renderer.render(scene, camera);
-    renderAssetPreview();
   }
   updateFloorLayout();
   updateInspector();
@@ -4454,11 +4179,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
 
   const dispose = () => {
     disposed = true;
-    twinActions.setAssetDetail(null);
     window.cancelAnimationFrame(animationFrameId);
     window.removeEventListener('keydown', handleGlobalKeydown);
     window.removeEventListener('resize', resize);
-    window.removeEventListener('resize', resizeAssetPreview);
     resizeObserver.disconnect();
     explorerEvents.abort();
     unsubscribeTwinStore();
@@ -4472,8 +4195,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     controls.dispose();
     for (const resource of resources(scene)) resource.dispose();
     renderer.dispose();
-    modalPreviewControls?.dispose();
-    modalPreviewRenderer?.dispose();
     renderer.domElement.remove();
   };
   // Pausing keeps the whole scene in memory and only stops the render loop.
@@ -4482,7 +4203,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     paused = Boolean(value);
     if (paused) {
       window.cancelAnimationFrame(animationFrameId);
-      twinActions.setAssetDetail(null);
       return;
     }
     clock.getDelta(); // Skip the time spent paused.

@@ -39,7 +39,7 @@ test('power categories are disjoint, use kW, and sum to total power', () => {
 
 test('baseline uses catalog consumption without scaling kW into invented MW', () => {
   const result = calculateFacilityPower(DEFAULT_ASSET_CATALOG, []);
-  close(result.totalKw, 68.5);
+  close(result.totalKw, 68.58);
   assert.ok(result.pueEstimate >= 1);
   close(result.pueEstimate, result.totalKw / result.itKw);
 });

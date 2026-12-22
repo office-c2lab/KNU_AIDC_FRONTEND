@@ -29,10 +29,6 @@ export default function OperatingMetrics({ data, compact = false }) {
     </div>
   );
 }
-export function AssetOperatingMetrics() {
-  const detail = useDigitalTwinStore(state => state.assetDetail);
-  return <OperatingMetrics data={detail?.operatingData} />;
-}
 export function SelectedOperatingMetrics() {
   const selectedId = useDigitalTwinStore(state => state.selectedId);
   const assets = useDigitalTwinStore(state => state.assetCatalog);

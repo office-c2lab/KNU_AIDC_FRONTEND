@@ -27,6 +27,7 @@ const icons = {
   UPS: BatteryCharging,
   BATTERY: Battery,
   SWITCHGEAR: CircuitBoard,
+  PDU: CircuitBoard,
   'TRANSFER SWITCH': CircuitBoard,
   'BACKUP GENERATOR': Fuel,
   'PRECISION AIR COOLING': Fan,

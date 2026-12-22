@@ -5,7 +5,7 @@ export function placeAssetPopup(bounds, card, viewport) {
     left: viewport.leftInset ?? 16,
     right: viewport.width - 16,
     top: 104,
-    bottom: viewport.height - 100,
+    bottom: viewport.height - (viewport.bottomInset ?? 100),
   };
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const centerX = (bounds.left + bounds.right) / 2;

@@ -46,15 +46,11 @@ const profiles = {
   },
   facility: {
     title: '시설 운영',
-    fields: [
-      field('humidityPercent', '상대 습도', '%'),
-      field('energyKwh', '누적 전력량', 'kWh', 4),
-      field('operatingState', '가동 상태'),
-    ],
+    fields: [field('humidityPercent', '상대 습도', '%'), field('operatingState', '가동 상태')],
   },
   support: {
     title: '설비 운영',
-    fields: [field('operatingState', '가동 상태'), field('energyKwh', '누적 전력량', 'kWh', 4)],
+    fields: [field('operatingState', '가동 상태')],
   },
 };
 export const AI_SERVICE_PROFILE = {

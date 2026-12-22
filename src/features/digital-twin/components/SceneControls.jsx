@@ -38,6 +38,7 @@ export default function SceneControls() {
   return (
     <>
       <div
+        id="scene-dock"
         className={uiClass(
           'fixed bottom-[20px] left-[20px] right-[20px] z-[20] flex flex-wrap justify-center gap-[12px] pointer-events-none'
         )}

@@ -4,7 +4,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 import AppHeader from '../features/digital-twin/components/AppHeader.jsx';
-import CampusBackdrop from '../components/CampusBackdrop.jsx';
 import NotificationsPanel from '../features/digital-twin/components/NotificationsPanel.jsx';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
 import { useScenarioAlerts } from '../features/scenario/useScenarioAlerts.js';
@@ -44,9 +43,7 @@ export default function AppLayout({ admin = false }) {
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
   const twinMode = pathname === paths.twin;
   // The twin's equipment list uses the scrolling dashboard styling.
-  const systemMode = pathname === paths.equipment;
-  const operationsMode = !admin && pathname === studentPaths.dashboard;
-  const dashboardMode = systemMode || operationsMode;
+  const dashboardMode = pathname === paths.equipment;
   const advanceSimulation = useDigitalTwinStore(state => state.advanceSimulation);
   // Scenario alerts are raised by the admin and shown to trainees only.
   const scenarioAlerts = useScenarioAlerts(!admin);
@@ -62,16 +59,15 @@ export default function AppLayout({ admin = false }) {
         `digital-twin-root relative overflow-hidden bg-[#071024] [scrollbar-width:thin] [scrollbar-color:#55779a_transparent] [&_*]:[scrollbar-width:thin] [&_*]:[scrollbar-color:#55779a_transparent] [&_:where(button,a[href],summary,select,label[for],input[type=button],input[type=submit],input[type=reset],input[type=checkbox],input[type=radio],[role=button],[role=tab],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[data-asset-modal-close],[data-scenario-focus]):not(:disabled):not([aria-disabled=true])]:cursor-pointer [&_[aria-disabled=true]]:cursor-default [&.dashboard-root]:text-dashboard-text ${scaleClass}${dashboardMode ? ' dashboard-root' : ''}`
       )}
     >
-      {operationsMode && <CampusBackdrop fixed />}
       <AppHeader
+        admin={admin}
         paths={paths}
         alertCount={scenarioAlerts.length}
         hidesTrainingIncidents={!admin}
-        key={twinMode ? `twin-${location.key}` : systemMode ? `system-${location.key}` : 'app'}
+        key={twinMode ? `twin-${location.key}` : dashboardMode ? `system-${location.key}` : 'app'}
       />
       <NotificationsPanel
         dashboardMode={dashboardMode}
-        showEventHistory={operationsMode}
         scenarioAlerts={scenarioAlerts}
         listsIncidents={dashboardMode || twinMode}
         twinPath={paths.twin}

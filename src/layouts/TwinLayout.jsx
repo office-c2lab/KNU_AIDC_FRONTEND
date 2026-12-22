@@ -9,7 +9,7 @@ import { adminPaths, studentPaths } from '../router/appPaths.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 
 const sidebarLayout =
-  'top-[var(--header-h)]! bottom-0! left-0 z-[19]! w-[320px] max-w-[52%] rounded-none! border-y-0! border-l-0! max-[480px]:[&_.scenario-status-filters]:grid max-[480px]:[&_.scenario-status-filters]:grid-cols-2 max-[480px]:[&_.scenario-status-filters]:px-3';
+  'top-[var(--header-h)]! bottom-0! left-0 z-[19]! w-[320px] max-w-[52%] rounded-none! border-y-0! border-l-0!';
 // The 3D view keeps the sidebar over the scene; its dock sits under the sidebar's end.
 const sceneSidebar = `${sidebarLayout} max-[900px]:[&_nav]:pb-[86px] max-[480px]:[&_nav]:pb-[150px]`;
 // The list view scrolls, so on phones the sidebar joins the page flow above the list.

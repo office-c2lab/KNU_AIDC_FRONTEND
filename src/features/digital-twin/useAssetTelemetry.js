@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useDigitalTwinStore } from '../../stores/digitalTwinStore.js';
-import { SCENARIOS, SCENARIO_BY_ID } from './scene/config/scenarioConfig.js';
+import { SCENARIO_BY_ID } from './scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from './scene/systems/createIncidentSelectors.js';
 import { createAssetTrendData } from './createAssetTrendData.js';
 const scenarioById = SCENARIO_BY_ID;
@@ -22,6 +22,7 @@ export default function useAssetTelemetry(asset) {
       ...asset,
       ...sensor,
       status: selectors.getAssetStatus(asset),
+      issues: selectors.getAssetIssues(asset.id),
       operatingData: selectors.getOperatingData(asset),
       trend: createAssetTrendData(asset.id, sensor),
     };

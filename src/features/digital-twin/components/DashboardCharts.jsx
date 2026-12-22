@@ -1,35 +1,5 @@
 import { uiClass } from '../../../styles/interfaceStyles.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
-export function PowerTotal() {
-  const power = useDigitalTwinStore(state => state.energy.power);
-  return (
-    <>
-      <strong>{power.reduce((sum, item) => sum + item.value, 0).toFixed(2)}</strong>
-      <span className={uiClass('unit')}>MW</span>
-    </>
-  );
-}
-export function PowerUsageChart() {
-  const power = useDigitalTwinStore(state => state.energy.power);
-  const total = power.reduce((sum, item) => sum + item.value, 0);
-  return (
-    <div className={uiClass('power-list power-usage-chart')}>
-      {power.map(item => (
-        <div className={uiClass('power-row')} key={item.name}>
-          <span>{item.name}</span>
-          <LoadBar
-            value={item.value}
-            maximum={total || 1}
-            label={item.name}
-            unit="MW"
-            color={item.color}
-          />
-          <b>{item.value.toFixed(2)}</b>
-        </div>
-      ))}
-    </div>
-  );
-}
 export function PueEfficiencyChart() {
   const pue = useDigitalTwinStore(state => state.energy.pue);
   const marker = Math.max(0, Math.min(100, (pue - 1) * 100));
@@ -99,8 +69,4 @@ export function InfrastructureLoadChart({ type }) {
       color={type === 'power' ? '#ceaf74' : '#79c7e8'}
     />
   );
-}
-export function AssetLoadChart() {
-  const detail = useDigitalTwinStore(state => state.assetDetail);
-  return detail ? <LoadBar value={detail.utilization} label="가동률" /> : null;
 }

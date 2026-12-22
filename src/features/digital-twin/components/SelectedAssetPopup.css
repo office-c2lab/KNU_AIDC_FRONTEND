@@ -1,47 +1,64 @@
 .selected-asset-popup {
+  --equipment-icon-size: 22px;
+  --title-gap: 8px;
   position: absolute;
   z-index: 12;
-  width: min(330px, calc(100% - 32px));
-  padding: 14px;
-  border-radius: 7px;
+  width: min(360px, calc(100% - var(--selected-asset-left-inset, 16px) - 16px));
+  max-height: calc(100% - 104px - var(--selected-asset-bottom-inset, 100px));
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid #304b60;
+  border-radius: 10px;
+  background: #0e1a28;
+  box-shadow: 0 6px 20px #01071359;
   color: #edf7ff;
   pointer-events: auto;
   visibility: hidden;
 }
+.selected-asset-popup:is([data-status='장애'], [data-status='보안 경보']) {
+  border-color: #694b57;
+}
 .selected-asset-popup header {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--title-gap);
 }
 .selected-asset-popup header > svg {
   flex: none;
+  width: var(--equipment-icon-size);
+  height: var(--equipment-icon-size);
   color: #80c8e3;
 }
-.selected-asset-copy {
+.selected-asset-title {
   flex: 1;
   min-width: 0;
-}
-.selected-asset-copy h3 {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
 }
-.selected-asset-copy p {
-  margin: 2px 0 0;
-  color: #a9bfd3;
-  font-size: 12px;
+.selected-asset-id {
+  margin: 8px 0 0;
+  color: #b5cadd;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .selected-asset-status {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  min-height: 24px;
   color: var(--popup-tone);
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 13px;
 }
 .selected-asset-status i {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: currentColor;
 }
@@ -49,7 +66,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
+  border-radius: 6px;
 }
 .selected-asset-popup button:hover {
   color: #edf7ff;
@@ -66,50 +83,53 @@
   flex: none;
   padding: 0;
 }
-.selected-asset-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 16px 0;
-}
-.selected-asset-metrics > div + div {
-  border-left: 1px solid #214a68;
-  padding-left: 10px;
-}
-.selected-asset-metrics span {
-  display: block;
-  color: #a9bfd3;
-  font-size: 12px;
-}
-.selected-asset-metrics strong {
-  display: block;
-  margin-top: 4px;
-  font-size: 20px;
-  line-height: 1.4;
-  font-weight: 600;
-}
-.selected-asset-metrics small {
-  font-size: 12px;
-  margin-left: 3px;
-  font-weight: 400;
-}
-.selected-asset-track {
-  height: 4px;
-  margin-top: 5px;
-  background: #20374a;
-  border-radius: 2px;
-  overflow: hidden;
-}
-.selected-asset-track i {
-  display: block;
-  height: 100%;
-  background: #68ceef;
-}
-.selected-asset-popup .selected-asset-details {
-  width: 100%;
-  min-height: 32px;
-  gap: 4px;
-  border-color: #398eb2;
+.selected-asset-summary {
+  margin: 5px 0 0;
   color: #b5cadd;
   font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+.selected-asset-incident {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.selected-asset-incident-note {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #2d202e;
+  color: #ff9cae;
+  font-size: 14px;
+}
+
+.selected-asset-incident[data-state='주의'] .selected-asset-incident-note {
+  background: #312a21;
+  color: #edc879;
+}
+
+.selected-asset-incident-note strong {
+  font-weight: 600;
+}
+
+.selected-asset-incident-note time {
+  color: #d4c3ce;
+  font-size: 12px;
+}
+
+.selected-asset-popup .selected-asset-scenario {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-color: #456075;
+  border-radius: 999px;
+  color: #edf7ff;
+  font-size: 14px;
+  font-weight: 500;
 }

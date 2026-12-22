@@ -1,0 +1,118 @@
+.twin-sidebar-controls {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: none;
+  gap: 12px;
+  padding: 14px clamp(8px, 3vw, 14px);
+  border-bottom: 1px solid #2c425e;
+  container-type: inline-size;
+}
+
+.twin-view-switch,
+.twin-status-filters {
+  display: grid;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid #2c425e;
+  border-radius: 7px;
+  background: #0a1426;
+}
+
+.twin-view-switch {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.twin-view-switch a {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #b4c8de;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.twin-view-switch svg {
+  flex: none;
+}
+
+.twin-view-switch a[aria-current='page'] {
+  border-color: #4c81a7;
+  background: #1b3a56;
+  color: #eff8ff;
+}
+
+.twin-status-filters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.twin-status-filters button {
+  display: grid;
+  min-height: 52px;
+  align-content: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #bdcee1;
+  text-align: center;
+}
+
+.twin-status-filters button[data-status='normal'] {
+  --status-count: #7ce2bb;
+}
+
+.twin-status-filters button[data-status='fault'] {
+  --status-count: #ff9da8;
+}
+
+.twin-status-filters button span {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.twin-status-filters button strong {
+  color: var(--status-count, #eff7ff);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.twin-status-filters button[aria-pressed='true'] {
+  border-color: #385a78;
+  background: #14283e;
+  color: #e3effb;
+}
+
+.twin-view-switch a:hover,
+.twin-status-filters button:hover {
+  border-color: #577a9c;
+}
+
+@container (max-width: 220px) {
+  .twin-view-switch svg {
+    display: none;
+  }
+
+  .twin-view-switch a {
+    font-size: 12px;
+  }
+
+  .twin-status-filters button strong {
+    font-size: 17px;
+  }
+
+  .twin-sidebar-search {
+    padding-inline: 8px;
+  }
+}

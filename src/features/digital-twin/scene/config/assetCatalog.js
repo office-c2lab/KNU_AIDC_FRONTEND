@@ -1,3 +1,10 @@
+const displayCopy = {
+  'CDU-01': { name: '냉각수 분배 장치', summary: '액체냉각 서버에 냉각수를 공급합니다.' },
+  'SRV-04': { name: '웹 서버', summary: '웹 서비스를 운영하는 서버입니다.' },
+};
+
+export const getAssetDisplayCopy = asset => displayCopy[asset?.id] ?? asset;
+
 const asset = (id, name, type, floor, zone, space, temp, power, capacity, summary) => {
   const facility = floor ? `본관 ${floor}` : '본관';
   return {
@@ -275,6 +282,30 @@ export const DEFAULT_ASSET_CATALOG = [
     0.5,
     74,
     '상용전원 중단 시 UPS의 백업 전력을 제공하는 배터리.'
+  ),
+  asset(
+    'PDU-A',
+    'A계통 PDU',
+    'PDU',
+    '1F',
+    'power',
+    '전력실',
+    24,
+    0.04,
+    40,
+    'A계통 UPS의 전력을 분배하는 실습 장비.'
+  ),
+  asset(
+    'PDU-B',
+    'B계통 PDU',
+    'PDU',
+    '1F',
+    'power',
+    '전력실',
+    24,
+    0.04,
+    40,
+    'B계통 UPS의 전력을 분배하는 실습 장비.'
   ),
   asset(
     'SWGR-01',

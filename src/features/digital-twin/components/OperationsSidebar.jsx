@@ -1,5 +1,5 @@
 import { uiClass } from '../../../styles/interfaceStyles.js';
-import { ArrowUpRight, Circle, X } from 'lucide-react';
+import { Circle, X } from 'lucide-react';
 import { SelectedOperatingMetrics } from './OperatingMetrics.jsx';
 import { instrumentCard, moduleReadout, panelBase, panelScroll, subTitle } from './uiStyles.js';
 export default function OperationsSidebar({ open = true, onClose }) {
@@ -46,17 +46,6 @@ export default function OperationsSidebar({ open = true, onClose }) {
               </div>
               <div className={uiClass('device-grid')} id="device-grid"></div>
               <SelectedOperatingMetrics />
-              <button
-                className={uiClass('asset-detail-trigger')}
-                id="open-asset-modal"
-                type="button"
-                disabled
-              >
-                <span>설비를 선택하면 상세 보기</span>
-                <span>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                </span>
-              </button>
               <div
                 className={uiClass('infra-section')}
                 data-infra-panel="power"

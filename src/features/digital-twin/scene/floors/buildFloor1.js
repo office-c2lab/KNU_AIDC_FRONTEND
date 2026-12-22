@@ -72,6 +72,8 @@ export function buildFloor1(context) {
   upsCabinet(powerZone, -3.7, -6.2, 'UPS-02');
   upsCabinet(powerZone, -8.0, -2.1, 'ATS-01', 'SWITCHGEAR');
   upsCabinet(powerZone, -4.6, -2.1, 'SWGR-01', 'SWITCHGEAR');
+  upsCabinet(powerZone, -1.6, -6.2, 'PDU-A', 'SWITCHGEAR');
+  upsCabinet(powerZone, -1.6, -2.1, 'PDU-B', 'SWITCHGEAR');
   // Overhead copper bus duct and distribution boards along the west wall (decorative).
   box(powerZone, 7.6, 0.37, 0.46, -6.3, 2.84, -7.25, M.brushed);
   for (const z of [-3.4, -1.6, 0.2])

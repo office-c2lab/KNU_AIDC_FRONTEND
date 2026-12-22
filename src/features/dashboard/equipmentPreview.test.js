@@ -42,7 +42,7 @@ test('preview builds every real equipment model without changing application sta
   let library;
   try {
     library = initDigitalTwin(element(), { modelsOnly: true });
-    assert.equal(DEFAULT_ASSET_CATALOG.length, 28);
+    assert.equal(DEFAULT_ASSET_CATALOG.length, 30);
     assert.deepEqual(
       [...library.models.keys()].sort(),
       DEFAULT_ASSET_CATALOG.map(asset => asset.id).sort()
@@ -52,6 +52,8 @@ test('preview builds every real equipment model without changing application sta
         'UPS-01',
         'UPS-02',
         'BAT-01',
+        'PDU-A',
+        'PDU-B',
         'SWGR-01',
         'ATS-01',
         'GEN-01',

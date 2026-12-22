@@ -1,55 +1,55 @@
 import { ChevronRight, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { adminPaths, studentPaths } from '../../../router/appPaths.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
+import {
+  builtInScenarios,
+  trainingAssetLabel,
+  trainingIncidentId,
+} from '../../scenario/scenarioCatalog.js';
+import { getAssetDisplayCopy } from '../scene/config/assetCatalog.js';
 import useAssetTelemetry from '../useAssetTelemetry.js';
-import { panelSurface, panelTab } from './uiStyles.js';
+import { panelTab } from './uiStyles.js';
 import { EquipmentIcon } from './equipmentIcons.js';
 import './SelectedAssetPopup.css';
 
-export default function SelectedAssetPopup() {
+const incidentTitles = {
+  'mvp-cpu-overload': '웹 서비스 응답 지연',
+  'mvp-login-anomaly': '로그인 실패 반복 발생',
+  'mvp-ups-output': 'UPS 출력 중단',
+};
+const incidentClock = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export default function SelectedAssetPopup({ admin = false }) {
   const selectedId = useDigitalTwinStore(state => state.selectedId);
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const asset = assets.find(item => item.id === selectedId);
   const data = useAssetTelemetry(asset);
-  const values = data?.operatingData?.values ?? {};
-  const cpu = values.cpuPercent ?? values.gpuPercent;
-  const memory = values.memoryTotalGiB
-    ? (values.memoryUsedGiB / values.memoryTotalGiB) * 100
-    : values.vramTotalGiB
-      ? (values.vramUsedGiB / values.vramTotalGiB) * 100
-      : null;
-  const metrics = [
-    {
-      label: cpu == null ? '장비 온도' : values.gpuPercent != null ? 'GPU 사용률' : 'CPU 사용률',
-      value: cpu ?? data?.temp,
-      unit: cpu == null ? '°C' : '%',
-      percent: cpu,
-    },
-    {
-      label: memory == null ? '부하율' : '메모리 사용률',
-      value: memory ?? values.loadPercent,
-      unit: '%',
-      percent: memory ?? values.loadPercent,
-    },
-    { label: '소비 전력', value: data?.power, unit: 'kW' },
-  ];
+  const copy = getAssetDisplayCopy(asset);
   const status = data?.status ?? '정상';
-  const tone = status === '정상' ? '#54dda9' : status === '주의' ? '#edc879' : '#ff818b';
+  const tone = status === '정상' ? '#69cfb8' : status === '주의' ? '#edc879' : '#ff92a4';
+  const issues = data?.issues.filter(issue => issue.state !== '정상') ?? [];
+  const scenarioPath = admin ? adminPaths.scenario : studentPaths.scenario;
+
   return (
     <section
       id="selected-asset-popup"
-      className={`${panelSurface} selected-asset-popup`}
+      className="selected-asset-popup"
       hidden={!asset}
       aria-label="선택 장비 요약"
+      data-status={status}
       style={{ '--popup-tone': tone }}
     >
       <header>
-        <EquipmentIcon type={asset?.type} size={24} aria-hidden="true" />
-        <div className="selected-asset-copy">
-          <h3>{asset?.name}</h3>
-          <p>{asset?.id}</p>
-        </div>
+        <EquipmentIcon type={asset?.type} size={22} aria-hidden="true" />
+        <h3 className="selected-asset-title">{copy?.name}</h3>
         <span className="selected-asset-status">
-          <i />
+          <i aria-hidden="true" />
           {status}
         </span>
         <button
@@ -58,35 +58,49 @@ export default function SelectedAssetPopup() {
           className={panelTab}
           aria-label="장비 선택 해제"
         >
-          <X size={14} />
+          <X size={14} aria-hidden="true" />
         </button>
       </header>
-      <div className="selected-asset-metrics">
-        {metrics.map(metric => (
-          <div key={metric.label}>
-            <span>{metric.label}</span>
-            <strong>
-              {Number.isFinite(metric.value)
-                ? metric.value.toFixed(metric.unit === 'kW' ? 2 : 0)
-                : '—'}
-              <small>{metric.unit}</small>
-            </strong>
-            {Number.isFinite(metric.percent) && (
-              <div className="selected-asset-track">
-                <i style={{ width: `${Math.max(0, Math.min(100, metric.percent))}%` }} />
-              </div>
+      {asset && (
+        <p className="selected-asset-id">
+          {trainingAssetLabel(asset.id)} · {asset.location}
+        </p>
+      )}
+      {copy?.summary && <p className="selected-asset-summary">{copy.summary}</p>}
+      {issues.map(({ scenario, incident, reason, primary, state }) => {
+        const training = builtInScenarios.find(
+          item => trainingIncidentId(item, asset.id) === incident.id
+        );
+        const title = training
+          ? asset.id === 'PDU-A'
+            ? '전력 공급 중단'
+            : incidentTitles[training.id]
+          : primary
+            ? scenario.title
+            : reason;
+        const started = incident.started == null ? null : new Date(incident.started);
+        const hasTime = started && Number.isFinite(started.getTime());
+        return (
+          <div className="selected-asset-incident" key={incident.id} data-state={state}>
+            <div className="selected-asset-incident-note">
+              <strong>{title}</strong>
+              {hasTime && (
+                <time dateTime={started.toISOString()}>{incidentClock.format(started)} 발생</time>
+              )}
+            </div>
+            {training && (
+              <Link
+                className={`${panelTab} selected-asset-scenario`}
+                to={`${scenarioPath}/${training.id}`}
+                aria-label={`시나리오 자세히 보기 · ${training.name}`}
+              >
+                시나리오 자세히 보기
+                <ChevronRight size={16} aria-hidden="true" />
+              </Link>
             )}
           </div>
-        ))}
-      </div>
-      <button
-        id="selected-asset-details"
-        type="button"
-        className={`${panelTab} selected-asset-details`}
-      >
-        상세 보기
-        <ChevronRight size={16} aria-hidden="true" />
-      </button>
+        );
+      })}
     </section>
   );
 }

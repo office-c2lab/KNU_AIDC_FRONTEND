@@ -6,21 +6,15 @@ import EquipmentModelPreview from './EquipmentModelPreview.jsx';
 import EquipmentLocationPreview from './EquipmentLocationPreview.jsx';
 const TrendChart = lazy(() => import('../digital-twin/components/AssetTrendChartView.jsx'));
 export default function EquipmentOverview({ asset, stage }) {
-  const [kind, setKind] = useState('temp');
   const [range, setRange] = useState(60);
   const [modelSource, setModelSource] = useState(null);
   const detail = useAssetTelemetry(asset);
   if (!detail) return <div className={uiClass('equipment-overview')}>설비를 선택하세요.</div>;
-  const severity =
-    detail.status === '정상' ? 'normal' : detail.status === '주의' ? 'warning' : 'fault';
+  const severity = detail.status === '정상' ? 'normal' : 'fault';
   const metrics = [
     {
       label: '온도',
       value: `${detail.temp.toFixed(1)} °C`,
-    },
-    {
-      label: '소비 전력',
-      value: `${detail.power.toFixed(2)} kW`,
     },
     {
       label: '가동 부하',
@@ -56,22 +50,6 @@ export default function EquipmentOverview({ asset, stage }) {
         <div className={uiClass('equipment-readings')}>
           <div className={uiClass('equipment-trend')}>
             <div className={uiClass('equipment-trend-tools')}>
-              <div role="group" aria-label="추이 지표 선택">
-                <button
-                  type="button"
-                  aria-pressed={kind === 'temp'}
-                  onClick={() => setKind('temp')}
-                >
-                  온도
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={kind === 'power'}
-                  onClick={() => setKind('power')}
-                >
-                  소비 전력
-                </button>
-              </div>
               <div role="group" aria-label="조회 기간">
                 {[15, 30, 60].map(minutes => (
                   <button
@@ -86,10 +64,10 @@ export default function EquipmentOverview({ asset, stage }) {
               </div>
             </div>
             <div className={uiClass('equipment-trend-heading')}>
-              <h3>{kind === 'temp' ? '온도' : '소비 전력'} 추이</h3>
+              <h3>온도 추이</h3>
             </div>
             <Suspense fallback={<p className={uiClass('dashboard-empty')}>그래프 준비 중…</p>}>
-              <TrendChart kind={kind} detail={detail} range={range} />
+              <TrendChart detail={detail} range={range} />
             </Suspense>
           </div>
         </div>

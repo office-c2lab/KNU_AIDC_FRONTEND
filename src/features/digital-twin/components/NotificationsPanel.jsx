@@ -17,7 +17,7 @@ const eventTimeFormat = new Intl.DateTimeFormat('ko-KR', {
   hourCycle: 'h23',
 });
 const eventLevels = { danger: 'critical', success: 'resolved', warning: 'warning' };
-const alertLabels = { danger: '위험', warning: '경고' };
+const alertLabels = { danger: '장애', warning: '경고' };
 const alertTimeFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   hour: '2-digit',

@@ -206,15 +206,14 @@ export function buildScenarios(assets) {
 
 export const SCENARIOS = buildScenarios(DEFAULT_ASSET_CATALOG);
 
-// Admin-run training scenarios (SC-01 …), one per device it can run on (the scenario page
-// runs it on every device of its types). They are started from the scenario page, not from
-// the per-device lists, so they are kept out of SCENARIOS.
+// Admin-run training scenarios use preset equipment and stay out of the per-device controls.
 export function buildTrainingScenarios(trainings, assets) {
   return trainings.flatMap(training => {
-    const targets = assets.filter(asset => training.equipmentTypes.includes(asset.type));
+    const targets = assets.filter(asset => Object.hasOwn(training.equipmentLabels, asset.id));
     return targets.map(({ id: assetId, zone }) => {
       return {
         ...training.twin,
+        ...training.equipmentEffects?.[assetId],
         id: trainingIncidentId(training, assetId),
         training: training.id,
         code: training.code,

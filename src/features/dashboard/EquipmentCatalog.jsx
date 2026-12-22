@@ -15,9 +15,13 @@ export default function EquipmentCatalog({
   visibleAssets = assets,
   statusFilter = 'all',
   activeTargetIds,
+  highlightedAssetId,
+  // Shows the heading and empty facilities, as the full equipment view does.
+  browse = Boolean(onSelectAsset),
 }) {
-  const browsable = Boolean(onSelectAsset);
-  const Card = browsable ? 'button' : 'div';
+  const browsable = browse;
+  const clickable = Boolean(onSelectAsset);
+  const Card = clickable ? 'button' : 'div';
   // Thumbnails rendered earlier in this session come straight from the memory cache.
   const [rendered, setThumbnails] = useState({});
   const [thumbnailState, setThumbnailState] = useState('loading');
@@ -152,14 +156,17 @@ export default function EquipmentCatalog({
                 const displayId = asset.displayId ?? asset.id;
                 return (
                   <Card
-                    type={browsable ? 'button' : undefined}
+                    type={clickable ? 'button' : undefined}
                     key={asset.id}
                     data-asset-id={asset.id}
                     data-mock-active={inProgress || undefined}
-                    className={uiClass(`equipment-catalog-asset ${tone}`)}
-                    onClick={browsable ? () => onSelectAsset(group.id, asset) : undefined}
+                    aria-current={highlightedAssetId === asset.id || undefined}
+                    className={uiClass(
+                      `equipment-catalog-asset ${tone}${highlightedAssetId === asset.id ? ' outline-2 outline-offset-2 outline-[#8dd4ff]' : ''}`
+                    )}
+                    onClick={clickable ? () => onSelectAsset(group.id, asset) : undefined}
                     aria-label={
-                      browsable ? `${displayId}, ${asset.name}, ${status}, 상세 보기` : undefined
+                      clickable ? `${displayId}, ${asset.name}, ${status}, 상세 보기` : undefined
                     }
                   >
                     <div className={uiClass('equipment-catalog-asset-name')}>

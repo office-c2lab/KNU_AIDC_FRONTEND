@@ -1,6 +1,5 @@
 import { uiClass } from '../styles/interfaceStyles.js';
 import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
-import AssetModal from '../features/digital-twin/components/AssetModal.jsx';
 import RackTerminalModal from '../features/digital-twin/components/RackTerminalModal.jsx';
 import OperationsSidebar from '../features/digital-twin/components/OperationsSidebar.jsx';
 import SceneControls from '../features/digital-twin/components/SceneControls.jsx';
@@ -40,16 +39,15 @@ export default function DigitalTwinPage({ active = true }) {
   return (
     <div
       ref={rootRef}
-      // Hidden without changing its size, so the paused scene needs no resize on return.
-      className={uiClass(`digital-twin-scene${active ? '' : ' invisible pointer-events-none'}`)}
+      // Hide the entire scene, including overlays whose visibility is set by the renderer.
+      className={uiClass(`digital-twin-scene${active ? '' : ' opacity-0 pointer-events-none'}`)}
       aria-hidden={!active}
       inert={!active}
     >
-      <SceneViewport />
+      <SceneViewport admin={admin} />
       <OperationsSidebar open={false} />
       <SceneControls />
       <ControlTooltip rootRef={rootRef} />
-      <AssetModal />
       <RackTerminalModal />
     </div>
   );

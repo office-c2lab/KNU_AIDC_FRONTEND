@@ -12,9 +12,7 @@ const startedAt = '2026-12-22T01:00:00.000Z';
 test('each target device of each scenario has a complete twin scenario', () => {
   const assetIds = new Set(DEFAULT_ASSET_CATALOG.map(asset => asset.id));
   for (const training of builtInScenarios) {
-    const targets = DEFAULT_ASSET_CATALOG.filter(asset =>
-      training.equipmentTypes.includes(asset.type)
-    ).map(asset => asset.id);
+    const targets = Object.keys(training.equipmentLabels);
     assert.ok(targets.length, training.code);
     for (const assetId of targets) {
       const scenario = TRAINING_SCENARIOS.find(
@@ -25,6 +23,23 @@ test('each target device of each scenario has a complete twin scenario', () => {
         assert.ok(scenario[key]?.length, `${scenario.id}: missing ${key}`);
       assert.ok(scenario.related.every(item => assetIds.has(item.id)));
     }
+  }
+});
+
+test('SC-03 interrupts only the A-side output and PDU supply', () => {
+  const runs = {
+    [ups.id]: { active: true, startedAt, targetIds: Object.keys(ups.equipmentLabels) },
+  };
+  const selectors = createIncidentSelectors({
+    clock: { elapsedTime: 0 },
+    activeIncidents: new Map(getTrainingIncidents(runs).map(incident => [incident.id, incident])),
+    scenarioById: SCENARIO_BY_ID,
+  });
+  for (const id of ['UPS-01', 'PDU-A', 'UPS-02', 'PDU-B']) {
+    const asset = DEFAULT_ASSET_CATALOG.find(item => item.id === id);
+    const interrupted = id === 'UPS-01' || id === 'PDU-A';
+    assert.equal(selectors.getAssetStatus(asset), interrupted ? '장애' : '정상');
+    assert.equal(selectors.getSensor(asset).power, interrupted ? 0 : asset.power);
   }
 });
 

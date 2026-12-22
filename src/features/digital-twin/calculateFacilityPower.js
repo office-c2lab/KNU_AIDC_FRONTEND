@@ -27,6 +27,7 @@ const groups = [
     tone: 'amber',
     types: new Set([
       'UPS',
+      'PDU',
       'BATTERY',
       'SWITCHGEAR',
       'TRANSFER SWITCH',

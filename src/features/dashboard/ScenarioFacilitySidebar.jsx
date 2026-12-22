@@ -8,6 +8,7 @@ import {
   panelScroll,
   subTitle,
 } from '../digital-twin/components/uiStyles.js';
+import './ScenarioFacilitySidebar.css';
 export default function ScenarioFacilitySidebar({
   id,
   layoutClassName = 'relative! top-auto! bottom-auto! z-auto!',
@@ -54,33 +55,25 @@ export default function ScenarioFacilitySidebar({
       className={uiClass(`${panelBase} flex min-h-0 flex-col ${layoutClassName}`)}
       aria-label="시설 및 설비 탐색"
     >
-      {header}
-      <div
-        className={uiClass(
-          'scenario-status-filters relative z-[3] flex shrink-0 items-center justify-between gap-1 border-b border-[#45678d68] px-4 py-3.5 text-xs tabular-nums'
-        )}
-        aria-label="전체 설비 운영 현황"
-        role="group"
-      >
-        {['all', 'normal', 'fault'].map(status => (
-          <button
-            key={status}
-            type="button"
-            className={uiClass(status)}
-            aria-pressed={statusFilter === status}
-            onClick={() => onStatusFilterChange(status)}
-          >
-            {equipmentStatusLabels[status]}{' '}
-            <strong>{summary[status === 'all' ? 'total' : status]}</strong>
-          </button>
-        ))}
-      </div>
-      <div
-        className={uiClass('relative z-[3] shrink-0 border-b border-[#45678d68] px-4 pt-4 pb-3')}
-      >
+      <div className="twin-sidebar-controls">
+        {header}
+        <div className="twin-status-filters" aria-label="설비 상태 필터" role="group">
+          {['all', 'normal', 'fault'].map(status => (
+            <button
+              key={status}
+              type="button"
+              data-status={status}
+              aria-pressed={statusFilter === status}
+              onClick={() => onStatusFilterChange(status)}
+            >
+              <span>{equipmentStatusLabels[status]}</span>
+              <strong>{summary[status === 'all' ? 'total' : status]}</strong>
+            </button>
+          ))}
+        </div>
         <label
           className={uiClass(
-            'flex h-10 items-center gap-2 border border-[#43628b] bg-[#0a162b] px-3 focus-within:border-[#8fc3ff]'
+            'twin-sidebar-search flex h-10 items-center gap-2 rounded-md border border-[#385371] bg-[#0a162b] px-3 focus-within:border-[#8fc3ff]'
           )}
         >
           <Search size={16} className={uiClass('shrink-0 text-[#a7bfdc]')} aria-hidden="true" />
@@ -111,7 +104,7 @@ export default function ScenarioFacilitySidebar({
           )}
         </label>
         {query && (
-          <p role="status" className={uiClass('mt-2 mb-0 text-xs text-[#b9cce6]')}>
+          <p role="status" className={uiClass('m-0 text-xs text-[#b9cce6]')}>
             검색 결과 {resultCount}개 설비
           </p>
         )}

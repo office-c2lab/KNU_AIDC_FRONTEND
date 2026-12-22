@@ -45,7 +45,6 @@ const initialState = {
   auditEvents: readAuditEvents(),
   notificationsOpen: false,
   focusRequestId: null,
-  assetDetail: null,
   terminalRack: null,
   simulationTime: 0,
   energyKwhByAsset: {},
@@ -76,7 +75,6 @@ export const useDigitalTwinStore = create(set => ({
   // Asks the 3D scene to select a device; the scene clears it once handled.
   requestAssetFocus: focusRequestId => set({ focusRequestId }),
   clearAssetFocusRequest: () => set({ focusRequestId: null }),
-  setAssetDetail: assetDetail => set({ assetDetail }),
   openRackTerminal: rack =>
     set({ terminalRack: { id: rack.id, name: rack.name, type: rack.type } }),
   closeRackTerminal: () => set({ terminalRack: null }),
