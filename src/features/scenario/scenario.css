@@ -328,7 +328,7 @@
   gap: 18px;
 }
 
-.admin-scenario-detail-body fieldset {
+.admin-scenario-equipment {
   min-width: 0;
   margin-block-start: clamp(8px, 1.5vw, 16px);
 }
@@ -354,7 +354,7 @@
   text-wrap: pretty;
 }
 
-.admin-scenario-equipment-picker > legend {
+.admin-scenario-equipment > h2 {
   margin-bottom: 6px;
   font-size: clamp(19px, 1.8vw, 21px);
   font-weight: 700;
@@ -363,64 +363,60 @@
 
 .admin-scenario-target-status {
   margin-bottom: clamp(18px, 2.2vw, 26px);
-  color: var(--scenario-muted);
+  color: #ffda8b;
   font-size: clamp(16px, 1.3vw, 17px);
+  font-weight: 650;
   line-height: 1.55;
 }
 
-.admin-scenario-target-status[data-active='true'] {
-  color: #ffda8b;
-  font-weight: 650;
-}
-
-.admin-scenario-equipment-picker .equipment-catalog {
+.admin-scenario-equipment .equipment-catalog {
   padding: 0;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-group {
+.admin-scenario-equipment .equipment-catalog-group {
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   padding-block: 12px;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-group > header {
+.admin-scenario-equipment .equipment-catalog-group > header {
   flex-direction: row;
   align-items: center;
   padding-block-start: 0;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-group > header > span {
+.admin-scenario-equipment .equipment-catalog-group > header > span {
   width: 36px;
   height: 30px;
   border-radius: 5px;
   font-size: 14px;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-group > header > div {
+.admin-scenario-equipment .equipment-catalog-group > header > div {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 10px;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-group > header h3 {
+.admin-scenario-equipment .equipment-catalog-group > header h3 {
   margin: 0;
   color: var(--scenario-text);
   font-size: clamp(17px, 1.5vw, 18px);
   font-weight: 700;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-group > header small,
-.admin-scenario-equipment-picker .equipment-catalog-model > span {
+.admin-scenario-equipment .equipment-catalog-group > header small,
+.admin-scenario-equipment .equipment-catalog-model > span {
   font-size: 13px;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-assets {
+.admin-scenario-equipment .equipment-catalog-assets {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(145px, 14vw, 186px)), 1fr));
   gap: 14px;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-asset {
+.admin-scenario-equipment .equipment-catalog-asset {
   position: relative;
   min-height: clamp(204px, 18vw, 244px);
   padding: 12px;
@@ -428,52 +424,26 @@
   background: #101f32;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-model,
-.admin-scenario-equipment-picker .equipment-catalog-model img {
+.admin-scenario-equipment .equipment-catalog-model,
+.admin-scenario-equipment .equipment-catalog-model img {
   height: clamp(132px, 11.5vw, 164px);
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-asset[aria-checked='true'] {
-  border-color: #5eb4e4;
-  background: #163652;
-}
-
-.admin-scenario-equipment-picker .equipment-catalog-asset[data-mock-active='true'] {
+.admin-scenario-equipment .equipment-catalog-asset[data-mock-active='true'] {
   border-color: #bd944f;
   background: #352c21;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-asset-name {
-  padding-inline-end: 20px;
-}
-
-.admin-scenario-equipment-picker .equipment-catalog-asset-name strong {
+.admin-scenario-equipment .equipment-catalog-asset-name strong {
   font-size: 16px;
   overflow-wrap: anywhere;
 }
 
-.admin-scenario-equipment-picker .equipment-catalog-asset-name small,
-.admin-scenario-equipment-picker .equipment-catalog-status {
+.admin-scenario-equipment .equipment-catalog-asset-name small,
+.admin-scenario-equipment .equipment-catalog-status {
   font-size: 14px;
   line-height: 1.45;
   word-break: keep-all;
-}
-
-.equipment-catalog-selection {
-  position: absolute;
-  inset: 12px 12px auto auto;
-  display: grid;
-  width: 17px;
-  height: 17px;
-  place-items: center;
-  border: 1px solid #58738e;
-  border-radius: 4px;
-  color: #e5f6ff;
-}
-
-.equipment-catalog-asset[aria-checked='true'] .equipment-catalog-selection {
-  border-color: #69b5df;
-  background: #28648c;
 }
 
 .admin-scenario-page :is(a, button, input):focus-visible {

@@ -1,5 +1,4 @@
 import { uiClass } from '../../styles/interfaceStyles.js';
-import { Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
@@ -14,11 +13,10 @@ export default function EquipmentCatalog({
   title = '전체 설비',
   visibleAssets = assets,
   statusFilter = 'all',
-  targetSelection,
+  activeTargetIds,
 }) {
   const browsable = Boolean(onSelectAsset);
-  const interactive = browsable || Boolean(targetSelection);
-  const Card = interactive ? 'button' : 'div';
+  const Card = browsable ? 'button' : 'div';
   const [thumbnails, setThumbnails] = useState({});
   const [thumbnailState, setThumbnailState] = useState('loading');
   const selectors = useMemo(
@@ -127,8 +125,7 @@ export default function EquipmentCatalog({
             </header>
             <div className={uiClass('equipment-catalog-assets')}>
               {group.assets.map(asset => {
-                const checked = targetSelection?.ids.includes(asset.id);
-                const inProgress = checked && targetSelection.active;
+                const inProgress = activeTargetIds?.includes(asset.id);
                 const status = inProgress ? '시나리오 진행 중' : selectors.getAssetStatus(asset);
                 const tone =
                   status === '정상'
@@ -137,31 +134,18 @@ export default function EquipmentCatalog({
                       ? 'warning'
                       : 'fault';
                 const displayId = asset.displayId ?? asset.id;
-                const select = targetSelection
-                  ? () => targetSelection.onToggle(asset.id)
-                  : onSelectAsset && (() => onSelectAsset(group.id, asset));
                 return (
                   <Card
-                    type={interactive ? 'button' : undefined}
+                    type={browsable ? 'button' : undefined}
                     key={asset.id}
                     data-asset-id={asset.id}
                     data-mock-active={inProgress || undefined}
                     className={uiClass(`equipment-catalog-asset ${tone}`)}
-                    onClick={select}
-                    disabled={targetSelection?.active}
-                    role={targetSelection ? 'checkbox' : undefined}
-                    aria-checked={checked}
+                    onClick={browsable ? () => onSelectAsset(group.id, asset) : undefined}
                     aria-label={
-                      interactive
-                        ? `${displayId}, ${asset.name}, ${status}${browsable ? ', 상세 보기' : ''}`
-                        : undefined
+                      browsable ? `${displayId}, ${asset.name}, ${status}, 상세 보기` : undefined
                     }
                   >
-                    {targetSelection && (
-                      <span className="equipment-catalog-selection" aria-hidden="true">
-                        {checked && <Check size={13} />}
-                      </span>
-                    )}
                     <div className={uiClass('equipment-catalog-asset-name')}>
                       <strong>{displayId}</strong>
                       <small>{asset.name.replace(asset.id, '').trim() || asset.type}</small>

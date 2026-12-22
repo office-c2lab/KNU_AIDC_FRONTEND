@@ -41,7 +41,6 @@ function ScenarioBackLink({ to }) {
 
 function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
   const assets = useDigitalTwinStore(state => state.assetCatalog);
-  const [selectedIds, setSelectedIds] = useState(() => mockRun?.targetIds ?? []);
   const eligibleAssets = useMemo(
     () =>
       assets
@@ -50,13 +49,7 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
     [assets, selected]
   );
   const active = Boolean(mockRun?.active);
-  const targetIds = active
-    ? mockRun.targetIds
-    : selectedIds.filter(id => eligibleAssets.some(asset => asset.id === id));
-
-  function toggleTarget(id) {
-    setSelectedIds(ids => (ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id]));
-  }
+  const activeTargetIds = active ? mockRun.targetIds : undefined;
 
   return (
     <section aria-labelledby="scenario-detail-title">
@@ -72,36 +65,34 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
             ))}
           </div>
         </div>
-        <fieldset className="admin-scenario-equipment-picker">
-          <legend>실행 대상 장비</legend>
-          <p className="admin-scenario-target-status " data-active={active} role="status">
-            {active
-              ? `선택한 장비 ${targetIds.length}대에서 시나리오 진행 중`
-              : targetIds.length
-                ? `${targetIds.length}대 선택됨`
-                : '시나리오를 실행할 장비를 선택하세요.'}
-          </p>
+        <section className="admin-scenario-equipment" aria-labelledby="scenario-equipment-title">
+          <h2 id="scenario-equipment-title">실습 대상 장비</h2>
+          {active && (
+            <p className="admin-scenario-target-status" role="status">
+              장비 {activeTargetIds.length}대에서 시나리오 진행 중
+            </p>
+          )}
           {eligibleAssets.length > 0 ? (
             <EquipmentCatalog
               facilityGroups={facilityGroups}
               assets={eligibleAssets}
               incidents={incidents}
-              targetSelection={{ ids: targetIds, active, onToggle: toggleTarget }}
+              activeTargetIds={activeTargetIds}
             />
           ) : (
             <p className="admin-scenario-empty admin-scenario-empty-box">
-              선택할 수 있는 장비가 없습니다.
+              등록된 실습 대상 장비가 없습니다.
             </p>
           )}
-        </fieldset>
+        </section>
 
         <div className="admin-scenario-run">
           <button
             type="button"
             className="admin-scenario-run-button"
             data-active={active}
-            disabled={!active && targetIds.length === 0}
-            onClick={() => onToggleRun(targetIds)}
+            disabled={!active && eligibleAssets.length === 0}
+            onClick={() => onToggleRun(eligibleAssets.map(asset => asset.id))}
           >
             {active ? (
               <Square size={16} aria-hidden="true" />
