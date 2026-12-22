@@ -14,7 +14,7 @@ export default function AppLayout({ admin = false }) {
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
   const twinMode = pathname === paths.twin;
   const systemMode = pathname === adminPaths.scenarioControl;
-  const operationsMode = pathname === paths.dashboard;
+  const operationsMode = !admin && pathname === studentPaths.dashboard;
   const dashboardMode = systemMode || operationsMode;
   const advanceSimulation = useDigitalTwinStore(state => state.advanceSimulation);
   useEffect(() => {

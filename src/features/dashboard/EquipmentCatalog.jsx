@@ -1,4 +1,5 @@
 import { uiClass } from '../../styles/interfaceStyles.js';
+import { Check } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
@@ -8,12 +9,16 @@ export default function EquipmentCatalog({
   facilityGroups,
   assets,
   incidents,
-  search,
+  search = '',
   onSelectAsset,
   title = '전체 설비',
   visibleAssets = assets,
   statusFilter = 'all',
+  targetSelection,
 }) {
+  const browsable = Boolean(onSelectAsset);
+  const interactive = browsable || Boolean(targetSelection);
+  const Card = interactive ? 'button' : 'div';
   const [thumbnails, setThumbnails] = useState({});
   const [thumbnailState, setThumbnailState] = useState('loading');
   const selectors = useMemo(
@@ -90,21 +95,23 @@ export default function EquipmentCatalog({
   const resultCount = groups.reduce((sum, group) => sum + group.assets.length, 0);
   return (
     <div className={uiClass('equipment-catalog')} aria-label="전체 층 및 시설별 설비">
-      <div className={uiClass('equipment-catalog-heading')}>
-        <h2>{title}</h2>
-        {statusFilter !== 'all' && (
-          <span className={uiClass(`equipment-catalog-filter ${statusFilter}`)}>
-            {equipmentStatusLabels[statusFilter]} 설비
+      {browsable && (
+        <div className={uiClass('equipment-catalog-heading')}>
+          <h2>{title}</h2>
+          {statusFilter !== 'all' && (
+            <span className={uiClass(`equipment-catalog-filter ${statusFilter}`)}>
+              {equipmentStatusLabels[statusFilter]} 설비
+            </span>
+          )}
+          <span>
+            {query
+              ? `검색 결과 ${resultCount}개`
+              : `${statusFilter === 'all' ? facilityGroups.length : groups.filter(group => group.assets.length).length}개 구역 · ${resultCount}개 설비`}
           </span>
-        )}
-        <span>
-          {query
-            ? `검색 결과 ${resultCount}개`
-            : `${statusFilter === 'all' ? facilityGroups.length : groups.filter(group => group.assets.length).length}개 구역 · ${resultCount}개 설비`}
-        </span>
-      </div>
+        </div>
+      )}
       {groups
-        .filter(group => (!query && statusFilter === 'all') || group.assets.length)
+        .filter(group => group.assets.length || (browsable && !query && statusFilter === 'all'))
         .map(group => (
           <section
             className={uiClass('equipment-catalog-group')}
@@ -120,19 +127,43 @@ export default function EquipmentCatalog({
             </header>
             <div className={uiClass('equipment-catalog-assets')}>
               {group.assets.map(asset => {
-                const status = selectors.getAssetStatus(asset);
-                const tone = status === '정상' ? 'normal' : status === '주의' ? 'warning' : 'fault';
+                const checked = targetSelection?.ids.includes(asset.id);
+                const inProgress = checked && targetSelection.active;
+                const status = inProgress ? '시나리오 진행 중' : selectors.getAssetStatus(asset);
+                const tone =
+                  status === '정상'
+                    ? 'normal'
+                    : status === '주의' || inProgress
+                      ? 'warning'
+                      : 'fault';
+                const displayId = asset.displayId ?? asset.id;
+                const select = targetSelection
+                  ? () => targetSelection.onToggle(asset.id)
+                  : onSelectAsset && (() => onSelectAsset(group.id, asset));
                 return (
-                  <button
-                    type="button"
+                  <Card
+                    type={interactive ? 'button' : undefined}
                     key={asset.id}
                     data-asset-id={asset.id}
+                    data-mock-active={inProgress || undefined}
                     className={uiClass(`equipment-catalog-asset ${tone}`)}
-                    onClick={() => onSelectAsset(group.id, asset)}
-                    aria-label={`${asset.id}, ${asset.name}, ${status}, 상세 보기`}
+                    onClick={select}
+                    disabled={targetSelection?.active}
+                    role={targetSelection ? 'checkbox' : undefined}
+                    aria-checked={checked}
+                    aria-label={
+                      interactive
+                        ? `${displayId}, ${asset.name}, ${status}${browsable ? ', 상세 보기' : ''}`
+                        : undefined
+                    }
                   >
+                    {targetSelection && (
+                      <span className="equipment-catalog-selection" aria-hidden="true">
+                        {checked && <Check size={13} />}
+                      </span>
+                    )}
                     <div className={uiClass('equipment-catalog-asset-name')}>
-                      <strong>{asset.id}</strong>
+                      <strong>{displayId}</strong>
                       <small>{asset.name.replace(asset.id, '').trim() || asset.type}</small>
                     </div>
                     <div className={uiClass('equipment-catalog-model')}>
@@ -156,7 +187,7 @@ export default function EquipmentCatalog({
                       <i />
                       {status}
                     </span>
-                  </button>
+                  </Card>
                 );
               })}
               {!group.assets.length && (

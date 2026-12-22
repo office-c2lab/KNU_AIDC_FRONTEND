@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, LogOut, UserRound, UserRoundCog } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useMenuButton } from '../../../hooks/useMenuButton.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import { selectDemoAccount, useDemoSessionStore } from '../../../stores/demoSessionStore.js';
 import { headerButtonStyle, panelTab } from './uiStyles.js';
@@ -11,52 +11,18 @@ export default function UserMenu({ paths }) {
   const navigate = useNavigate();
   const account = useDemoSessionStore(selectDemoAccount);
   const leaveSession = useDemoSessionStore(state => state.leave);
-  const [open, setOpen] = useState(false);
-  const menuId = useId();
-  const rootRef = useRef(null);
-  const triggerRef = useRef(null);
-  const menuRef = useRef(null);
-  const initialFocusRef = useRef(0);
   const closeNotifications = useDigitalTwinStore(state => state.setNotificationsOpen);
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOutside = event => {
-      if (!rootRef.current?.contains(event.target)) setOpen(false);
-    };
-    const frame = requestAnimationFrame(() => {
-      const items = menuRef.current?.querySelectorAll('[role="menuitem"]:not(:disabled)');
-      items?.[initialFocusRef.current === -1 ? items.length - 1 : 0]?.focus();
-    });
-    document.addEventListener('pointerdown', closeOutside);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener('pointerdown', closeOutside);
-    };
-  }, [open]);
-
-  const showMenu = last => {
-    initialFocusRef.current = last ? -1 : 0;
-    closeNotifications(false);
-    setOpen(true);
-  };
+  const { open, close, rootRef, triggerProps, menuProps } = useMenuButton(() =>
+    closeNotifications(false)
+  );
+  const menuId = menuProps.id;
 
   return (
     <div className="relative shrink-0" ref={rootRef}>
       <button
         type="button"
-        ref={triggerRef}
+        {...triggerProps}
         aria-label="사용자 메뉴"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => (open ? setOpen(false) : showMenu(false))}
-        onKeyDown={event => {
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            showMenu(event.key === 'ArrowUp');
-          }
-        }}
         className={`${headerButtonStyle} flex h-9 items-center gap-2 rounded-[7px] px-2.5 max-[700px]:gap-1 max-[700px]:px-1.5${open ? ' active' : ''}`}
       >
         <span className="grid size-[24px] place-items-center">
@@ -86,40 +52,12 @@ export default function UserMenu({ paths }) {
             </div>
           </div>
           <div
-            ref={menuRef}
-            id={menuId}
-            role="menu"
+            {...menuProps}
             aria-label="사용자 메뉴"
             aria-describedby={`${menuId}-account`}
             className="grid gap-1 pt-3"
-            onKeyDown={event => {
-              const items = [
-                ...menuRef.current.querySelectorAll('[role="menuitem"]:not(:disabled)'),
-              ];
-              const index = items.indexOf(document.activeElement);
-              if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
-                event.preventDefault();
-                const next =
-                  event.key === 'Home'
-                    ? 0
-                    : event.key === 'End'
-                      ? items.length - 1
-                      : (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) %
-                        items.length;
-                items[next]?.focus();
-              } else if (event.key === 'Escape' || event.key === 'Tab') {
-                if (event.key === 'Escape') event.preventDefault();
-                setOpen(false);
-                triggerRef.current?.focus();
-              }
-            }}
           >
-            <Link
-              role="menuitem"
-              to={paths.profile}
-              className={itemClass}
-              onClick={() => setOpen(false)}
-            >
+            <Link role="menuitem" to={paths.profile} className={itemClass} onClick={() => close()}>
               <UserRoundCog size={15} className="text-[#a8c9df]" aria-hidden="true" />
               내 정보
               <ChevronRight size={14} className="ml-auto text-[#9cb4cb]" aria-hidden="true" />
@@ -129,7 +67,7 @@ export default function UserMenu({ paths }) {
               role="menuitem"
               className={itemClass}
               onClick={() => {
-                setOpen(false);
+                close();
                 closeNotifications(false);
                 leaveSession();
                 navigate(paths.login, { replace: true });

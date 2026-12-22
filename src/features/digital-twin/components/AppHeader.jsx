@@ -77,8 +77,9 @@ export default function AppHeader({ paths }) {
         <HeaderLink to={paths.twin} end>
           디지털 트윈
         </HeaderLink>
-        <HeaderLink to={paths.dashboard}>대시보드</HeaderLink>
+        {paths.dashboard && <HeaderLink to={paths.dashboard}>대시보드</HeaderLink>}
         {paths.scenarioControl && <HeaderLink to={paths.scenarioControl}>시스템 제어</HeaderLink>}
+        {paths.scenario && <HeaderLink to={paths.scenario}>시나리오</HeaderLink>}
         <HeaderLink to={paths.history}>실습 이력</HeaderLink>
       </nav>
 

@@ -6,12 +6,6 @@ import { adminPaths, studentPaths } from './appPaths.js';
 
 const sharedRoutes = paths => [
   {
-    path: paths.dashboard,
-    lazy: async () => ({
-      Component: (await import('../pages/OperationsDashboardPage.jsx')).default,
-    }),
-  },
-  {
     path: paths.profile,
     lazy: async () => ({
       Component: (await import('../pages/ProfilePage.jsx')).default,
@@ -55,6 +49,12 @@ const router = createBrowserRouter([
         index: true,
         element: <DigitalTwinPage />,
       },
+      {
+        path: studentPaths.dashboard,
+        lazy: async () => ({
+          Component: (await import('../pages/OperationsDashboardPage.jsx')).default,
+        }),
+      },
       ...sharedRoutes(studentPaths),
     ],
   },
@@ -74,6 +74,12 @@ const router = createBrowserRouter([
         path: adminPaths.scenarioControl,
         lazy: async () => ({
           Component: (await import('../pages/DashboardPage.jsx')).default,
+        }),
+      },
+      {
+        path: `${adminPaths.scenario}/:scenarioId?`,
+        lazy: async () => ({
+          Component: (await import('../pages/ScenarioPage.jsx')).default,
         }),
       },
       {
