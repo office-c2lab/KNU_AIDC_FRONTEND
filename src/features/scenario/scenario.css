@@ -50,6 +50,32 @@
   gap: 8px;
 }
 
+/* Detail sections share one small blue title above their body text. */
+.admin-scenario-detail-section {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-scenario-detail-section > .admin-scenario-goals-label {
+  margin: 0;
+  font-size: clamp(14px, 1.2vw, 16px);
+  line-height: 1.5;
+}
+
+.admin-scenario-detail-goals {
+  max-inline-size: 48rem;
+  color: var(--scenario-muted);
+  font-size: clamp(16px, 1.4vw, 18px);
+  line-height: 1.8;
+  text-wrap: pretty;
+}
+
+.admin-scenario-goals-label {
+  margin-inline-end: 10px;
+  color: #8fd0f7;
+  font-weight: 650;
+}
+
 .admin-scenario-detail-heading h1 {
   font-size: clamp(22px, 2.5vw, 30px);
   font-weight: 700;
@@ -230,13 +256,49 @@
     0 0 10px #3a98d32e;
 }
 
+.admin-scenario-row-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.admin-scenario-row-goals {
+  color: var(--scenario-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  text-wrap: pretty;
+}
+
 .admin-scenario-row-title {
-  display: block;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.admin-scenario-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-scenario-row-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 17px;
-  font-weight: 700;
+}
+
+/* Scenario ID as quiet secondary text after the name. */
+.admin-scenario-code {
+  flex: none;
+  color: #7f9bb8;
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-scenario-detail-heading .admin-scenario-code {
+  font-size: 0.6em;
 }
 
 .admin-scenario-list-row .admin-scenario-badge {
@@ -354,11 +416,112 @@
   text-wrap: pretty;
 }
 
-.admin-scenario-equipment > h2 {
+.admin-scenario-steps {
+  margin-block-start: clamp(8px, 1.5vw, 16px);
+  word-break: keep-all;
+}
+
+.admin-scenario-flow {
+  margin-block-start: clamp(8px, 1.5vw, 16px);
+  word-break: keep-all;
+}
+
+/* Trainee procedure as a left-to-right flow that wraps on narrow screens. */
+.admin-scenario-flow ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 0;
+  margin-top: 12px;
+  counter-reset: flow;
+}
+
+.admin-scenario-flow li {
+  display: flex;
+  align-items: center;
+  counter-increment: flow;
+  color: var(--scenario-text);
+  font-size: clamp(14px, 1.2vw, 15px);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-scenario-flow li::before {
+  content: counter(flow);
+  display: inline-grid;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: 8px;
+  place-items: center;
+  border: 1px solid #3a6487;
+  border-radius: 50%;
+  background: #1b3550;
+  color: #8fd0f7;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.admin-scenario-flow li:not(:last-child)::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-inline: 12px 14px;
+  rotate: 45deg;
+  border-block-start: 1.5px solid #5c7d9c;
+  border-inline-end: 1.5px solid #5c7d9c;
+}
+
+.admin-scenario-equipment > h2,
+.admin-scenario-flow > h2,
+.admin-scenario-steps > h2 {
   margin-bottom: 6px;
   font-size: clamp(19px, 1.8vw, 21px);
   font-weight: 700;
   line-height: 1.4;
+}
+
+/* Numbered fault events and recovery conditions, in exercise order. */
+.admin-scenario-steps ol {
+  display: grid;
+  gap: 8px;
+  max-inline-size: 48rem;
+  margin-top: 12px;
+  counter-reset: fault;
+}
+
+.admin-scenario-steps li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--scenario-muted);
+  font-size: clamp(15px, 1.3vw, 17px);
+  line-height: 1.6;
+  counter-increment: fault;
+}
+
+.admin-scenario-steps li::before {
+  content: counter(fault);
+  display: inline-grid;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  translate: 0 -1px;
+  border: 1px solid #896632;
+  border-radius: 50%;
+  background: #46371f;
+  color: #ffda8b;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.admin-scenario-steps[data-tone='recovery'] li::before {
+  border-color: #2f7a63;
+  background: #173d35;
+  color: #7ee6c4;
 }
 
 .admin-scenario-target-status {
@@ -480,6 +643,15 @@
   }
   .admin-scenario-row-title {
     font-size: 16px;
+  }
+  .admin-scenario-title {
+    gap: 7px;
+  }
+  .admin-scenario-code {
+    font-size: 13px;
+  }
+  .admin-scenario-row-goals {
+    font-size: 13px;
   }
   .admin-scenario-list-row .admin-scenario-badge {
     min-width: 48px;

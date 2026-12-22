@@ -39,6 +39,19 @@ function ScenarioBackLink({ to }) {
   );
 }
 
+function ScenarioSteps({ id, title, items, tone = 'fault' }) {
+  return (
+    <section className="admin-scenario-steps" data-tone={tone} aria-labelledby={id}>
+      <h2 id={id}>{title}</h2>
+      <ol>
+        {items.map(item => (
+          <li key={item}>{item}</li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
 function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const eligibleAssets = useMemo(
@@ -57,13 +70,31 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
         <div className="admin-scenario-intro">
           <header className="admin-scenario-detail-heading">
             <ScenarioBackLink to={listTo} />
-            <h1 id="scenario-detail-title">{selected.name}</h1>
+            <h1 id="scenario-detail-title" className="admin-scenario-title">
+              {selected.name}
+              <span className="admin-scenario-code">{selected.code}</span>
+            </h1>
           </header>
-          <div className="admin-scenario-description">
-            {selected.description.map(paragraph => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
+
+          <section
+            className="admin-scenario-detail-section"
+            aria-labelledby="scenario-description-title"
+          >
+            <h2 id="scenario-description-title" className="admin-scenario-goals-label">
+              시나리오 설명
+            </h2>
+            <div className="admin-scenario-description">
+              {selected.description.map(paragraph => (
+                <p key={paragraph}>{paragraph}</p>
+              ))}
+            </div>
+          </section>
+          <section className="admin-scenario-detail-section" aria-labelledby="scenario-goals-title">
+            <h2 id="scenario-goals-title" className="admin-scenario-goals-label">
+              교육 목표
+            </h2>
+            <p className="admin-scenario-detail-goals">{selected.goal}</p>
+          </section>
         </div>
         <section className="admin-scenario-equipment" aria-labelledby="scenario-equipment-title">
           <h2 id="scenario-equipment-title">실습 대상 장비</h2>
@@ -85,6 +116,22 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
             </p>
           )}
         </section>
+
+        <ScenarioSteps id="scenario-faults-title" title="장애 내용" items={selected.faults} />
+        <section className="admin-scenario-flow" aria-labelledby="scenario-flow-title">
+          <h2 id="scenario-flow-title">교육생 진행 단계</h2>
+          <ol>
+            {selected.steps.map(step => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </section>
+        <ScenarioSteps
+          id="scenario-recovery-title"
+          title="복구 완료 조건"
+          items={selected.recovery}
+          tone="recovery"
+        />
 
         <div className="admin-scenario-run">
           <button
@@ -128,6 +175,10 @@ export default function ScenarioPage() {
         query,
         item.code,
         item.name,
+        item.goal,
+        ...item.faults,
+        ...item.steps,
+        ...item.recovery,
         ...item.description,
         item.mock?.field,
         item.mock?.target
@@ -214,7 +265,13 @@ export default function ScenarioPage() {
                   className="admin-scenario-list-row"
                   to={{ pathname: `${adminPaths.scenario}/${item.id}`, search }}
                 >
-                  <strong className="admin-scenario-row-title">{item.name}</strong>
+                  <div className="admin-scenario-row-text">
+                    <strong className="admin-scenario-row-title admin-scenario-title">
+                      <span className="admin-scenario-row-name">{item.name}</span>
+                      <span className="admin-scenario-code">{item.code}</span>
+                    </strong>
+                    <p className="admin-scenario-row-goals">{item.goal}</p>
+                  </div>
                   <ScenarioState status={getScenarioStatus(mockRuns[item.id]?.active)} />
                   <ChevronRight className="admin-scenario-row-arrow" size={16} aria-hidden="true" />
                 </Link>
