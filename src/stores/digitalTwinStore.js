@@ -1,9 +1,9 @@
 import { create } from 'zustand';
 import { DEFAULT_ASSET_CATALOG } from '../features/digital-twin/scene/config/assetCatalog.js';
-import { SCENARIOS } from '../features/digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
 
-const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+const scenarioById = SCENARIO_BY_ID;
 const auditStorageKey = 'knu-aidc-audit-events';
 export const auditEventLimit = 50;
 
@@ -39,12 +39,12 @@ const initialState = {
   assetSummary: {
     total: DEFAULT_ASSET_CATALOG.length,
     normal: DEFAULT_ASSET_CATALOG.length,
-    warning: 0,
     fault: 0,
   },
   assetCatalog: DEFAULT_ASSET_CATALOG.map(asset => ({ ...asset })),
   auditEvents: readAuditEvents(),
   notificationsOpen: false,
+  focusRequestId: null,
   assetDetail: null,
   terminalRack: null,
   simulationTime: 0,
@@ -73,6 +73,9 @@ export const useDigitalTwinStore = create(set => ({
       return { simulationTime: state.simulationTime + seconds, energyKwhByAsset };
     }),
   setNotificationsOpen: notificationsOpen => set({ notificationsOpen }),
+  // Asks the 3D scene to select a device; the scene clears it once handled.
+  requestAssetFocus: focusRequestId => set({ focusRequestId }),
+  clearAssetFocusRequest: () => set({ focusRequestId: null }),
   setAssetDetail: assetDetail => set({ assetDetail }),
   openRackTerminal: rack =>
     set({ terminalRack: { id: rack.id, name: rack.name, type: rack.type } }),
@@ -178,6 +181,29 @@ export const useDigitalTwinStore = create(set => ({
           ].slice(0, auditEventLimit)
         : state.auditEvents,
     })),
+  // Matches the training incidents to the admin's scenario runs. Other incidents are kept,
+  // and a training incident already shown keeps its progress.
+  syncTrainingIncidents: wanted =>
+    set(state => {
+      const wantedIds = new Set(wanted.map(incident => incident.id));
+      const current = new Map(state.incidents.map(incident => [incident.id, incident]));
+      const kept = state.incidents.filter(
+        incident => !scenarioById.get(incident.id)?.training || wantedIds.has(incident.id)
+      );
+      const added = wanted
+        .filter(incident => scenarioById.has(incident.id) && !current.has(incident.id))
+        .map(incident => ({
+          id: incident.id,
+          stage: 0,
+          started: incident.started ? new Date(incident.started) : new Date(),
+        }));
+      if (!added.length && kept.length === state.incidents.length) return state;
+      const incidents = [...kept, ...added];
+      const selectedIncidentId = incidents.some(item => item.id === state.selectedIncidentId)
+        ? state.selectedIncidentId
+        : (added.at(-1)?.id ?? incidents[0]?.id ?? null);
+      return { incidents, selectedIncidentId };
+    }),
   resetTwinState: () =>
     set({
       ...initialState,

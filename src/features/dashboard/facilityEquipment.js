@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
 import { equipmentStatusKey } from './equipmentStatus.js';
 
-const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+const scenarioById = SCENARIO_BY_ID;
 
 export const facilityGroups = [
   {
@@ -41,7 +41,6 @@ export function useFacilityEquipment(assets, incidents, statusFilter) {
     const summary = {
       total: assets.length,
       normal: 0,
-      warning: 0,
       fault: 0,
     };
     assetStatuses.forEach(status => summary[equipmentStatusKey(status)]++);

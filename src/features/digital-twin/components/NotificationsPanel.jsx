@@ -1,11 +1,13 @@
 import { uiClass } from '../../../styles/interfaceStyles.js';
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { studentPaths } from '../../../router/appPaths.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
-import { SCENARIOS } from '../scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID, isTrainingIncident } from '../scene/config/scenarioConfig.js';
 import { panelSurface } from './uiStyles.js';
 import './NotificationsPanel.css';
-const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+const scenarioById = SCENARIO_BY_ID;
 const eventTimeFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   month: 'numeric',
@@ -15,6 +17,41 @@ const eventTimeFormat = new Intl.DateTimeFormat('ko-KR', {
   hourCycle: 'h23',
 });
 const eventLevels = { danger: 'critical', success: 'resolved', warning: 'warning' };
+const alertLabels = { danger: '위험', warning: '경고' };
+const alertTimeFormat = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+function ScenarioAlertList({ alerts, onSelect }) {
+  return (
+    <ul className={uiClass('alarm-list')} aria-label="실습 경보" aria-live="assertive">
+      {alerts.map(alert => (
+        <li key={alert.id} className="scenario-alert-row">
+          <button
+            type="button"
+            className={uiClass('alarm-item')}
+            data-level={eventLevels[alert.level]}
+            onClick={() => onSelect(alert)}
+          >
+            <span className={uiClass('alarm-level')} aria-hidden="true" />
+            <span className={uiClass('alarm-copy')}>
+              <b>
+                [{alertLabels[alert.level]}] {alert.message}
+              </b>
+              <small>{alert.scenario.code} · 눌러서 장비 보기</small>
+            </span>
+            <time className={uiClass('alarm-time')} dateTime={alert.issuedAt}>
+              {alertTimeFormat.format(new Date(alert.issuedAt))}
+            </time>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function NotificationEventHistory({ events }) {
   return (
@@ -53,12 +90,34 @@ function NotificationEventHistory({ events }) {
   );
 }
 
-export default function NotificationsPanel({ dashboardMode = false, showEventHistory = false }) {
+export default function NotificationsPanel({
+  dashboardMode = false,
+  showEventHistory = false,
+  scenarioAlerts = [],
+  // The 3D twin page fills the incident list itself, so its incidents count here too.
+  listsIncidents = dashboardMode,
+  // Trainees see each training run as an alert row, so its incident is left out.
+  hidesTrainingIncidents = false,
+  // Where a clicked incident is shown in 3D.
+  twinPath = studentPaths.twin,
+}) {
+  const navigate = useNavigate();
+  const requestAssetFocus = useDigitalTwinStore(state => state.requestAssetFocus);
+  const setScenarioState = useDigitalTwinStore(state => state.setScenarioState);
   const open = useDigitalTwinStore(state => state.notificationsOpen);
   const setOpen = useDigitalTwinStore(state => state.setNotificationsOpen);
-  const incidents = useDigitalTwinStore(state => state.incidents);
+  const allIncidents = useDigitalTwinStore(state => state.incidents);
+  const incidents = hidesTrainingIncidents
+    ? allIncidents.filter(incident => !isTrainingIncident(incident.id))
+    : allIncidents;
   const events = useDigitalTwinStore(state => (showEventHistory ? state.auditEvents : null));
   const panelRef = useRef(null);
+  const showIncident = scenario => {
+    setOpen(false);
+    setScenarioState({ chosenScenarioId: scenario.id, selectedIncidentId: scenario.id });
+    requestAssetFocus(scenario.asset);
+    navigate(twinPath);
+  };
   const closeRef = useRef(null);
   useEffect(() => {
     if (!open) return;
@@ -102,7 +161,8 @@ export default function NotificationsPanel({ dashboardMode = false, showEventHis
       <div className={uiClass('notifications-heading')}>
         <h2 id="alarm-heading">알림 및 이벤트</h2>
         <span className={uiClass('module-readout')} id="alarm-count">
-          {showEventHistory ? '진행 중' : '전체'} {dashboardMode ? incidents.length : 0}건
+          {showEventHistory ? '진행 중' : '전체'}{' '}
+          {(listsIncidents ? incidents.length : 0) + scenarioAlerts.length}건
         </span>
         <button
           ref={closeRef}
@@ -118,13 +178,36 @@ export default function NotificationsPanel({ dashboardMode = false, showEventHis
           <X size={16} aria-hidden="true" />
         </button>
       </div>
+      {scenarioAlerts.length > 0 && (
+        <ScenarioAlertList
+          alerts={scenarioAlerts}
+          onSelect={alert => {
+            setOpen(false);
+            requestAssetFocus(alert.assetId);
+            navigate(studentPaths.twin);
+          }}
+        />
+      )}
       <ul className={uiClass('alarm-list')} id="alarm-list" aria-live="polite">
-        {dashboardMode &&
-          incidents.map(incident => {
+        {listsIncidents &&
+          [...incidents].reverse().map(incident => {
             const scenario = scenarioById.get(incident.id);
             if (!scenario) return null;
             return (
-              <li className={uiClass('alarm-item')} data-level="critical" key={incident.id}>
+              <li
+                className={uiClass('alarm-item')}
+                data-level="critical"
+                key={incident.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`${scenario.title}, ${scenario.asset}. 눌러서 3D에서 보기`}
+                onClick={() => showIncident(scenario)}
+                onKeyDown={event => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return;
+                  event.preventDefault();
+                  showIncident(scenario);
+                }}
+              >
                 <span className={uiClass('alarm-level')}></span>
                 <div className={uiClass('alarm-copy')}>
                   <b>{scenario.title}</b>
@@ -143,7 +226,7 @@ export default function NotificationsPanel({ dashboardMode = false, showEventHis
               </li>
             );
           })}
-        {dashboardMode && !incidents.length && (
+        {listsIncidents && !incidents.length && !scenarioAlerts.length && (
           <li className={uiClass('dashboard-empty')}>진행 중인 알림이 없습니다.</li>
         )}
       </ul>

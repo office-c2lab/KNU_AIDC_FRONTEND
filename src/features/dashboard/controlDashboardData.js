@@ -1,9 +1,9 @@
 import { coolingTypes } from '../digital-twin/scene/config/operatingProfiles.js';
-import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
 import { calculateFacilityPower } from '../digital-twin/calculateFacilityPower.js';
 
-export const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+export const scenarioById = SCENARIO_BY_ID;
 export const controlPanelClass =
   'min-w-0 rounded-md border border-[#345271] bg-[linear-gradient(145deg,#13273d,#0b1729_65%)]';
 export const dashboardFloors = ['3F', '2F', '1F'];

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { initDigitalTwin } from '../digital-twin/scene/runtime/createDigitalTwinRuntime.js';
+import { cloneEquipmentModel, getModelLibrary } from '../digital-twin/scene/modelLibrary.js';
 
 export function createEquipmentPreview(host) {
   const canvas = document.createElement('canvas');
@@ -15,7 +15,7 @@ export function createEquipmentPreview(host) {
   renderer.toneMappingExposure = 1.5;
   let library;
   try {
-    library = initDigitalTwin(document.createElement('div'), { modelsOnly: true });
+    library = getModelLibrary();
   } catch (error) {
     renderer.dispose();
     canvas.remove();
@@ -92,7 +92,7 @@ export function createEquipmentPreview(host) {
     modelSource: { layout: library.layout, locations: library.locations },
     setAsset(id) {
       if (model) scene.remove(model);
-      model = library.models.get(id);
+      model = cloneEquipmentModel(id);
       if (!model) throw new Error(`설비 3D 모델을 찾을 수 없습니다: ${id}`);
       model.position.set(0, 0, 0);
       model.updateWorldMatrix(true, true);
@@ -109,7 +109,6 @@ export function createEquipmentPreview(host) {
       cancelAnimationFrame(frame);
       observer.disconnect();
       controls.dispose();
-      library.dispose();
       scene.clear();
       renderer.dispose();
       renderer.forceContextLoss();

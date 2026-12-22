@@ -1,17 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import EquipmentCatalog from '../features/dashboard/EquipmentCatalog.jsx';
 import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
 import ScenarioStatusFilter from '../features/scenario/ScenarioStatusFilter.jsx';
-import {
-  builtInScenarios,
-  matchesSearch,
-  readMockRuns,
-  saveMockRuns,
-} from '../features/scenario/scenarioCatalog.js';
+import { builtInScenarios, matchesSearch } from '../features/scenario/scenarioCatalog.js';
 import { adminPaths } from '../router/appPaths.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
+import { useScenarioRunStore } from '../stores/scenarioRunStore.js';
 import '../features/scenario/scenario.css';
 
 const statusLabels = {
@@ -52,7 +48,7 @@ function ScenarioSteps({ id, title, items, tone = 'fault' }) {
   );
 }
 
-function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
+function ScenarioDetail({ selected, run, onToggleRun, incidents, listTo }) {
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const eligibleAssets = useMemo(
     () =>
@@ -61,8 +57,8 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
         .map(asset => ({ ...asset, displayId: selected.equipmentLabels[asset.id] })),
     [assets, selected]
   );
-  const active = Boolean(mockRun?.active);
-  const activeTargetIds = active ? mockRun.targetIds : undefined;
+  const active = Boolean(run?.active);
+  const activeTargetIds = active ? run.targetIds : undefined;
 
   return (
     <section aria-labelledby="scenario-detail-title">
@@ -151,7 +147,8 @@ export default function ScenarioPage() {
   const { scenarioId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const incidents = useDigitalTwinStore(state => state.incidents);
-  const [mockRuns, setMockRuns] = useState(readMockRuns);
+  const runs = useScenarioRunStore(state => state.runs);
+  const toggleRun = useScenarioRunStore(state => state.toggleRun);
 
   const selected = builtInScenarios.find(item => item.id === scenarioId);
 
@@ -161,7 +158,7 @@ export default function ScenarioPage() {
   const search = searchParams.toString();
   const listLocation = { pathname: adminPaths.scenario, search };
   const filtered = builtInScenarios.filter(item => {
-    const status = getScenarioStatus(mockRuns[item.id]?.active);
+    const status = getScenarioStatus(runs[item.id]?.active);
     return (
       (!statusFilter || status === statusFilter) &&
       matchesSearch(
@@ -178,19 +175,6 @@ export default function ScenarioPage() {
       )
     );
   });
-
-  function toggleMockRun(id, targetIds) {
-    const run = mockRuns[id];
-    if (!run?.active && !targetIds.length) return;
-    const next = {
-      ...mockRuns,
-      [id]: run?.active
-        ? { ...run, active: false }
-        : { active: true, startedAt: new Date().toISOString(), targetIds },
-    };
-    saveMockRuns(next);
-    setMockRuns(next);
-  }
 
   function updateFilter(key, value) {
     setSearchParams(
@@ -211,8 +195,8 @@ export default function ScenarioPage() {
           {selected ? (
             <ScenarioDetail
               selected={selected}
-              mockRun={mockRuns[scenarioId]}
-              onToggleRun={targetIds => toggleMockRun(scenarioId, targetIds)}
+              run={runs[scenarioId]}
+              onToggleRun={targetIds => toggleRun(scenarioId, targetIds)}
               incidents={incidents}
               listTo={listLocation}
             />
@@ -265,7 +249,7 @@ export default function ScenarioPage() {
                     </strong>
                     <p className="admin-scenario-row-goals">{item.goal}</p>
                   </div>
-                  <ScenarioState status={getScenarioStatus(mockRuns[item.id]?.active)} />
+                  <ScenarioState status={getScenarioStatus(runs[item.id]?.active)} />
                   <ChevronRight className="admin-scenario-row-arrow" size={16} aria-hidden="true" />
                 </Link>
               </li>

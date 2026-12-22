@@ -67,7 +67,7 @@ export default function LoginPage({ admin = false }) {
       /* Login remains usable when browser storage is unavailable. */
     }
     enterSession(accountType);
-    navigate(admin ? adminPaths.scenarioControl : studentPaths.twin, { replace: true });
+    navigate(admin ? adminPaths.equipment : studentPaths.twin, { replace: true });
   };
 
   return (

@@ -6,11 +6,11 @@ import {
   isScenarioAuditEvent,
 } from '../features/dashboard/scenarioAudit.js';
 import { panelSurface, panelTab } from '../features/digital-twin/components/uiStyles.js';
-import { SCENARIOS } from '../features/digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 
 const pageSize = 10;
-const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+const scenarioById = SCENARIO_BY_ID;
 const dateFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', dateStyle: 'short' });
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Seoul',

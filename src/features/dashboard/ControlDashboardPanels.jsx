@@ -223,7 +223,6 @@ function ServiceBoard({ data, onDetails }) {
         <>
           <span className="flex flex-wrap gap-3">
             <Status status="정상" />
-            <Status status="주의" />
             <Status status="장애" />
           </span>
           <span>1칸 = 1분</span>

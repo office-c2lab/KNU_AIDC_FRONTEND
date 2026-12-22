@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { initDigitalTwin } from '../digital-twin/scene/runtime/createDigitalTwinRuntime.js';
+import { getModelLibrary } from '../digital-twin/scene/modelLibrary.js';
 
 export function createCampusModel(library) {
   const root = new THREE.Group();
@@ -30,7 +30,7 @@ export function createCampusPreview(host, onSelectZone) {
   let controls;
   let observer;
   try {
-    library = initDigitalTwin(document.createElement('div'), { modelsOnly: true });
+    library = getModelLibrary();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -120,10 +120,7 @@ export function createCampusPreview(host, onSelectZone) {
         model.root.traverse(part => {
           const status = issues.get(part.userData.entityId);
           if (!status) return;
-          const marker = new THREE.Box3Helper(
-            new THREE.Box3().setFromObject(part, true),
-            status === '주의' ? 0xeac476 : 0xff8188
-          );
+          const marker = new THREE.Box3Helper(new THREE.Box3().setFromObject(part, true), 0xff8188);
           marker.material.depthTest = false;
           marker.renderOrder = 10;
           markers.add(marker);
@@ -140,7 +137,6 @@ export function createCampusPreview(host, onSelectZone) {
         selection.geometry.dispose();
         selection.material.dispose();
         scene.clear();
-        library.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
         canvas.remove();
@@ -149,7 +145,6 @@ export function createCampusPreview(host, onSelectZone) {
   } catch (error) {
     observer?.disconnect();
     controls?.dispose();
-    library?.dispose();
     renderer.dispose();
     canvas.remove();
     throw error;

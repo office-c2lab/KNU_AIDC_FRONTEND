@@ -87,8 +87,8 @@ test('server power, storage IO, network links, UPS load and cooling faults affec
   );
 });
 
-test('related-device warnings degrade virtual AI services without marking unrelated hosts failed', () => {
-  assert.equal(snapshot('GPU-01', 10, ['gpu']).values.serviceState, '지연');
+test('a fault stays on its own device; neighbours keep serving normally', () => {
+  assert.equal(snapshot('GPU-01', 10, ['gpu']).values.serviceState, '정상');
   assert.equal(snapshot('LIQ-GPU-01', 10, ['gpu']).values.serviceState, '정상');
 });
 

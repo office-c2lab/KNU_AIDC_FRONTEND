@@ -28,6 +28,7 @@ export default function ScenarioFacilitySidebar({
   onShowOverview,
   statusFilter,
   onStatusFilterChange,
+  header = null,
 }) {
   const query = search.trim().toLocaleLowerCase();
   const groups = facilityGroups
@@ -53,6 +54,7 @@ export default function ScenarioFacilitySidebar({
       className={uiClass(`${panelBase} flex min-h-0 flex-col ${layoutClassName}`)}
       aria-label="시설 및 설비 탐색"
     >
+      {header}
       <div
         className={uiClass(
           'scenario-status-filters relative z-[3] flex shrink-0 items-center justify-between gap-1 border-b border-[#45678d68] px-4 py-3.5 text-xs tabular-nums'
@@ -60,7 +62,7 @@ export default function ScenarioFacilitySidebar({
         aria-label="전체 설비 운영 현황"
         role="group"
       >
-        {['all', 'normal', 'warning', 'fault'].map(status => (
+        {['all', 'normal', 'fault'].map(status => (
           <button
             key={status}
             type="button"
@@ -192,10 +194,7 @@ export default function ScenarioFacilitySidebar({
                             onSelectAsset(group.id, asset);
                           }}
                         >
-                          <i
-                            aria-label={status}
-                            className={tone === 'warning' ? 'text-[#eac476]' : undefined}
-                          />
+                          <i aria-label={status} />
                           <span>
                             <strong>{asset.id}</strong>
                             <small>{asset.name || asset.type}</small>

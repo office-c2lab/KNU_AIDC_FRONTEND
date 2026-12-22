@@ -1,5 +1,3 @@
-const mockRunsKey = 'knu-aidc-admin-scenarios-mock-runs';
-
 const serverLabels = { 'SRV-04': 'SRV-04' };
 const upsLabels = { 'UPS-01': 'UPS-01', 'UPS-02': 'UPS-02' };
 
@@ -30,6 +28,9 @@ export const builtInScenarios = [
     ],
     equipmentTypes: ['SERVER RACK'],
     equipmentLabels: serverLabels,
+    alert: { level: 'warning', message: 'SRV-04 CPU 사용률 이상', assetId: 'SRV-04' },
+    // How the run shows on its device in the 3D view and the equipment list.
+    twin: { status: '장애', level: '높음', mode: 'thermal', temp: 9.5, power: 1.4 },
     mock: {
       field: '서버·Linux',
       target: 'SRV-04',
@@ -64,6 +65,8 @@ export const builtInScenarios = [
     ],
     equipmentTypes: ['SERVER RACK'],
     equipmentLabels: serverLabels,
+    alert: { level: 'warning', message: 'SRV-04 로그인 실패 반복 발생', assetId: 'SRV-04' },
+    twin: { status: '보안 경보', level: '높음', mode: 'normal', temp: 0, power: 0 },
     mock: {
       field: '정보보안',
       target: 'SRV-04, 격리된 보안 실습 환경',
@@ -78,11 +81,7 @@ export const builtInScenarios = [
     code: 'SC-03',
     name: 'UPS 출력 장애 및 전력 이중화 복구',
     goal: 'UPS 상태를 점검하고 전력 계통을 이해하며, UPS 장애에 대응해 전력 이중화를 복구하는 방법을 익힙니다.',
-    faults: [
-      'UPS-01 출력 장애 발생',
-      '전력 이중화 상실 경고',
-      'UPS-02를 통해 서비스 정상 유지',
-    ],
+    faults: ['UPS-01 출력 장애 발생', '전력 이중화 상실 경고', 'UPS-02를 통해 서비스 정상 유지'],
     steps: [
       '전력 경보 확인',
       'UPS-01 선택',
@@ -99,6 +98,8 @@ export const builtInScenarios = [
     ],
     equipmentTypes: ['UPS'],
     equipmentLabels: upsLabels,
+    alert: { level: 'danger', message: 'UPS-01 출력 이상', assetId: 'UPS-01' },
+    twin: { status: '장애', level: '긴급', mode: 'power', temp: 8.8, power: 0.65 },
     mock: {
       field: '전력',
       target: 'UPS-01, UPS-02',
@@ -110,27 +111,54 @@ export const builtInScenarios = [
   },
 ];
 
-export function readMockRuns() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(mockRunsKey) ?? '{}');
-    const runs = {};
-    for (const { id } of builtInScenarios) {
-      const run = saved?.[id];
-      if (!Array.isArray(run?.targetIds) || !run.targetIds.length) continue;
-      if (run.targetIds.every(targetId => typeof targetId === 'string')) runs[id] = run;
-    }
-    return runs;
-  } catch {
-    return {};
+// Keeps only well-formed runs of known scenarios, e.g. from browser storage.
+export function sanitizeRuns(saved) {
+  const runs = {};
+  for (const { id } of builtInScenarios) {
+    const run = saved?.[id];
+    if (!Array.isArray(run?.targetIds) || !run.targetIds.length) continue;
+    if (run.targetIds.every(targetId => typeof targetId === 'string')) runs[id] = run;
   }
+  return runs;
 }
 
-export function saveMockRuns(runs) {
-  try {
-    sessionStorage.setItem(mockRunsKey, JSON.stringify(runs));
-  } catch {
-    // Keep the current preview usable when session storage is unavailable.
-  }
+// Alerts for running scenarios, newest first. Each run start is its own alert.
+export function getScenarioAlerts(runs) {
+  return builtInScenarios
+    .filter(scenario => runs[scenario.id]?.active && runs[scenario.id].startedAt)
+    .map(scenario => ({
+      id: `${scenario.id}@${runs[scenario.id].startedAt}`,
+      scenario,
+      issuedAt: runs[scenario.id].startedAt,
+      ...scenario.alert,
+    }))
+    .sort((a, b) => Date.parse(b.issuedAt) - Date.parse(a.issuedAt));
+}
+
+// The twin incident a run raises on one of its target devices.
+export function trainingIncidentId(scenario, assetId) {
+  return `training-${scenario.code}-${assetId}`.toLowerCase();
+}
+
+// Twin incidents for every running scenario, one per target device.
+export function getTrainingIncidents(runs) {
+  return builtInScenarios.flatMap(scenario => {
+    const run = runs[scenario.id];
+    if (!run?.active) return [];
+    const started = Number.isFinite(Date.parse(run.startedAt)) ? run.startedAt : null;
+    return run.targetIds.map(assetId => ({ id: trainingIncidentId(scenario, assetId), started }));
+  });
+}
+
+// Ends the part of a run that targets one device; the run stops with its last device.
+export function withoutRunTarget(runs, scenarioId, assetId) {
+  const run = runs[scenarioId];
+  if (!run?.active || !run.targetIds.includes(assetId)) return runs;
+  const targetIds = run.targetIds.filter(id => id !== assetId);
+  return {
+    ...runs,
+    [scenarioId]: targetIds.length ? { ...run, targetIds } : { ...run, active: false },
+  };
 }
 
 export function matchesSearch(query, ...fields) {

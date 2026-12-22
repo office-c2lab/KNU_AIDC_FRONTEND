@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { initDigitalTwin } from '../digital-twin/scene/runtime/createDigitalTwinRuntime.js';
+import { cloneEquipmentModel, getModelLibrary } from '../digital-twin/scene/modelLibrary.js';
 
 // One short-lived renderer produces every catalog image, avoiding a context per card.
 export function createEquipmentThumbnails() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-  let library;
   try {
-    library = initDigitalTwin(document.createElement('div'), { modelsOnly: true });
+    // Builds the shared model library on first use; later calls reuse it.
+    getModelLibrary();
     renderer.setSize(220, 180);
     renderer.setClearColor(0, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -25,7 +25,7 @@ export function createEquipmentThumbnails() {
     return {
       capture(id) {
         if (current) scene.remove(current);
-        current = library.models.get(id);
+        current = cloneEquipmentModel(id);
         if (!current) return null;
         current.position.set(0, 0, 0);
         current.updateWorldMatrix(true, true);
@@ -47,13 +47,11 @@ export function createEquipmentThumbnails() {
       },
       dispose() {
         scene.clear();
-        library.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
       },
     };
   } catch (error) {
-    library?.dispose();
     renderer.dispose();
     throw error;
   }

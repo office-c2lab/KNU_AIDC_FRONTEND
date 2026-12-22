@@ -28,6 +28,25 @@
   font-size: 12px;
 }
 
+/* Alert rows are buttons: reset native button styling, keep the list row look. */
+#notifications-panel .scenario-alert-row > button {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #45658b55;
+  background: #3a1d2a33;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+#notifications-panel .scenario-alert-row > button[data-level='warning'] {
+  background: #3a2f1d33;
+}
+
+#notifications-panel .scenario-alert-row > button:is(:hover, :focus-visible) {
+  background: #304f794d;
+}
+
 #notifications-panel .dashboard-empty {
   font-size: 14px;
 }

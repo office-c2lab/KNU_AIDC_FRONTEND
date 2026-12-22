@@ -1,7 +1,13 @@
 import { useEffect, useRef } from 'react';
 
-export default function useDigitalTwinScene({ enabled = true, canControlScenarios = false } = {}) {
+export default function useDigitalTwinScene({
+  enabled = true,
+  canControlScenarios = false,
+  paused = false,
+} = {}) {
   const rootRef = useRef(null);
+  const sceneRef = useRef(null);
+  const pausedRef = useRef(paused);
 
   useEffect(() => {
     if (!enabled) return;
@@ -15,6 +21,8 @@ export default function useDigitalTwinScene({ enabled = true, canControlScenario
         .then(({ initDigitalTwin }) => {
           if (active && rootRef.current) {
             disposeScene = initDigitalTwin(rootRef.current, { canControlScenarios });
+            sceneRef.current = disposeScene;
+            disposeScene.setPaused?.(pausedRef.current);
           }
         })
         .catch(error => {
@@ -37,9 +45,16 @@ export default function useDigitalTwinScene({ enabled = true, canControlScenario
       active = false;
       cancelAnimationFrame(firstFrame);
       cancelAnimationFrame(secondFrame);
+      sceneRef.current = null;
       disposeScene?.();
     };
   }, [enabled, canControlScenarios]);
+
+  // Stops rendering while hidden; the scene, its models and its camera stay in memory.
+  useEffect(() => {
+    pausedRef.current = paused;
+    sceneRef.current?.setPaused?.(paused);
+  }, [paused]);
 
   return rootRef;
 }

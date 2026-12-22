@@ -1,9 +1,10 @@
 import { uiClass } from '../../styles/interfaceStyles.js';
 import { useEffect, useMemo, useState } from 'react';
-import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
 import { equipmentStatusLabels } from './equipmentStatus.js';
-const scenarioById = new Map(SCENARIOS.map(item => [item.id, item]));
+import { thumbnailCache } from '../digital-twin/scene/modelLibrary.js';
+const scenarioById = SCENARIO_BY_ID;
 export default function EquipmentCatalog({
   facilityGroups,
   assets,
@@ -17,8 +18,20 @@ export default function EquipmentCatalog({
 }) {
   const browsable = Boolean(onSelectAsset);
   const Card = browsable ? 'button' : 'div';
-  const [thumbnails, setThumbnails] = useState({});
+  // Thumbnails rendered earlier in this session come straight from the memory cache.
+  const [rendered, setThumbnails] = useState({});
   const [thumbnailState, setThumbnailState] = useState('loading');
+  const thumbnails = useMemo(
+    () => ({
+      ...Object.fromEntries(
+        assets
+          .filter(asset => thumbnailCache.has(asset.id))
+          .map(asset => [asset.id, thumbnailCache.get(asset.id)])
+      ),
+      ...rendered,
+    }),
+    [assets, rendered]
+  );
   const selectors = useMemo(
     () =>
       createIncidentSelectors({
@@ -48,6 +61,8 @@ export default function EquipmentCatalog({
     let cancelled = false;
     let generator;
     let frame;
+    const missing = assets.filter(asset => !thumbnailCache.has(asset.id));
+    if (!missing.length) return;
     import('./createEquipmentThumbnails.js')
       .then(({ createEquipmentThumbnails }) => {
         if (cancelled) return;
@@ -56,10 +71,11 @@ export default function EquipmentCatalog({
         const captureBatch = () => {
           if (cancelled) return;
           const batch = {};
-          for (let count = 0; count < 2 && index < assets.length; count++, index++) {
-            const asset = assets[index];
+          for (let count = 0; count < 2 && index < missing.length; count++, index++) {
+            const asset = missing[index];
             try {
               batch[asset.id] = generator.capture(asset.id);
+              if (batch[asset.id]) thumbnailCache.set(asset.id, batch[asset.id]);
             } catch {
               batch[asset.id] = null;
             }
@@ -68,7 +84,7 @@ export default function EquipmentCatalog({
             ...previous,
             ...batch,
           }));
-          if (index < assets.length) frame = requestAnimationFrame(captureBatch);
+          if (index < missing.length) frame = requestAnimationFrame(captureBatch);
           else {
             generator.dispose();
             generator = null;

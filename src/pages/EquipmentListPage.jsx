@@ -1,16 +1,21 @@
 import { uiClass } from '../styles/interfaceStyles.js';
-import ScenarioFacilitySidebar from '../features/dashboard/ScenarioFacilitySidebar.jsx';
 import DetailBackNavigation from '../components/DetailBackNavigation.jsx';
 import EquipmentOverview from '../features/dashboard/EquipmentOverview.jsx';
 import ScenarioHistory from '../features/dashboard/ScenarioHistory.jsx';
 import EquipmentCatalog from '../features/dashboard/EquipmentCatalog.jsx';
 import { useMemo, useRef, useState } from 'react';
-import { SCENARIOS } from '../features/digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
-import { facilityGroups, useFacilityEquipment } from '../features/dashboard/facilityEquipment.js';
-const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
+import { useTwinSidebar } from '../features/twin/twinSidebar.js';
+const scenarioById = SCENARIO_BY_ID;
 const steps = ['감지', '확인', '원인 분석', '복구 조치', '정상 확인'];
-export default function DashboardPage() {
+// Room for the shared twin sidebar (320px, at most 52% wide) on the left.
+const listMain = 'ml-[calc(min(320px,52vw)+22px)]! max-[760px]:ml-3! max-[760px]:pt-3!';
+const listGrid =
+  'grid grid-cols-[minmax(0,1fr)_clamp(300px,24vw,360px)] grid-rows-[minmax(0,1fr)] gap-[14px] flex-1 items-stretch min-h-0 [&.catalog-mode]:grid-cols-[minmax(0,1fr)] max-[1100px]:grid-cols-[minmax(0,1fr)] max-[1100px]:grid-rows-[minmax(560px,1fr)_auto] max-[1100px]:flex-none';
+// Equipment list view of TwinLayout: catalog, device detail and (admin) scenario control.
+export default function EquipmentListPage() {
   const incidents = useDigitalTwinStore(state => state.incidents);
   const chosenScenarioId = useDigitalTwinStore(state => state.chosenScenarioId);
   const assetCatalog = useDigitalTwinStore(state => state.assetCatalog);
@@ -23,9 +28,6 @@ export default function DashboardPage() {
   const overview = selectedFacilityId === 'all';
   const [facilityListMode, setFacilityListMode] = useState(false);
   const showCatalog = overview || facilityListMode;
-  const [expandedFacilityId, setExpandedFacilityId] = useState(null);
-  const [facilitySearch, setFacilitySearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [catalogReturn, setCatalogReturn] = useState({
     facilityId: '2F',
     search: '',
@@ -49,11 +51,6 @@ export default function DashboardPage() {
   const selectedIncident = selected
     ? incidents.find(incident => incident.id === selected.id)
     : null;
-  const { assetStatuses, liveSummary, statusFilteredAssets } = useFacilityEquipment(
-    assetCatalog,
-    incidents,
-    statusFilter
-  );
   const startSelectedScenario = () => {
     if (!selected) return;
     runIncident(selected.id);
@@ -69,6 +66,41 @@ export default function DashboardPage() {
         chosenScenarioId: scenario.id,
       });
   };
+  const scrollToTop = () => requestAnimationFrame(() => workspaceRef.current?.scrollTo({ top: 0 }));
+  const {
+    admin,
+    search: facilitySearch,
+    setSearch: setFacilitySearch,
+    statusFilter,
+    setStatusFilter,
+    expandedFacilityId,
+    setExpandedFacilityId,
+    statusFilteredAssets,
+  } = useTwinSidebar({
+    selection: {
+      selectedAssetId: showCatalog ? null : selectedAsset?.id,
+      selectedFacilityId,
+      overview,
+    },
+    handlers: {
+      // The layout already reset search and expansion; show the filtered catalog.
+      onStatusFilterChange: () => {
+        setSelectedFacilityId('all');
+        setFacilityListMode(true);
+        scrollToTop();
+      },
+      onShowOverview: () => {
+        setSelectedFacilityId('all');
+        scrollToTop();
+      },
+      onSelectAsset: (facilityId, asset) => openAsset(facilityId, asset),
+      onSelectFacility: facilityId => {
+        setSelectedFacilityId(facilityId);
+        setFacilityListMode(true);
+        scrollToTop();
+      },
+    },
+  });
   const openAsset = (facilityId, asset) => {
     if (showCatalog) {
       setCatalogReturn({
@@ -147,53 +179,8 @@ export default function DashboardPage() {
     });
   };
   return (
-    <main className={uiClass('dashboard-main')}>
-      <div className={uiClass(`dashboard-grid${showCatalog ? ' catalog-mode' : ''}`)}>
-        <ScenarioFacilitySidebar
-          facilityGroups={facilityGroups}
-          assetCatalog={statusFilteredAssets}
-          summary={liveSummary}
-          statusFilter={statusFilter}
-          onStatusFilterChange={filter => {
-            setStatusFilter(filter);
-            setSelectedFacilityId('all');
-            setFacilitySearch('');
-            setExpandedFacilityId(null);
-            setFacilityListMode(true);
-            requestAnimationFrame(() =>
-              workspaceRef.current?.scrollTo({
-                top: 0,
-              })
-            );
-          }}
-          selectedAssetId={showCatalog ? null : selectedAsset?.id}
-          selectedFacilityId={selectedFacilityId}
-          assetStatuses={assetStatuses}
-          expandedFacilityId={expandedFacilityId}
-          onExpandedFacilityChange={setExpandedFacilityId}
-          search={facilitySearch}
-          onSearchChange={setFacilitySearch}
-          navigationRef={facilityRef}
-          overview={overview}
-          onShowOverview={() => {
-            setSelectedFacilityId('all');
-            requestAnimationFrame(() =>
-              workspaceRef.current?.scrollTo({
-                top: 0,
-              })
-            );
-          }}
-          onSelectAsset={openAsset}
-          onSelectFacility={facilityId => {
-            setSelectedFacilityId(facilityId);
-            setFacilityListMode(true);
-            requestAnimationFrame(() =>
-              workspaceRef.current?.scrollTo({
-                top: 0,
-              })
-            );
-          }}
-        />
+    <main className={uiClass(`dashboard-main ${listMain}`)}>
+      <div className={uiClass(`${listGrid}${showCatalog ? ' catalog-mode' : ''}`)}>
         <section
           className={uiClass('scenario-workspace flex min-h-0 min-w-0 flex-col overflow-hidden')}
           aria-label={
@@ -230,7 +217,7 @@ export default function DashboardPage() {
                   stage={selectedIncident ? steps[selectedIncident.stage] : null}
                 />
                 <div className={uiClass('scenario-operation-grid')}>
-                  {selected ? (
+                  {selected && admin ? (
                     <section
                       className={uiClass('scenario-runner')}
                       aria-labelledby="scenario-runner-title"
@@ -281,12 +268,15 @@ export default function DashboardPage() {
                         )}
                       </div>
                     </section>
-                  ) : (
+                  ) : admin ? (
                     <div className={uiClass('asset-control-unavailable')}>
                       이 설비에는 실행 가능한 가상 장애 시나리오가 등록되어 있지 않습니다.
                     </div>
-                  )}
-                  <ScenarioHistory />
+                  ) : null}
+                  {/* Without the run panel, the history takes the whole row. */}
+                  <div className={admin ? 'contents' : 'col-span-full grid'}>
+                    <ScenarioHistory />
+                  </div>
                 </div>
               </>
             )}
@@ -348,7 +338,7 @@ export default function DashboardPage() {
                   <p className={uiClass('dashboard-empty')}>현재 진행 중인 장애가 없습니다.</p>
                 )}
               </div>
-              {incidents.length > 0 && (
+              {admin && incidents.length > 0 && (
                 <button
                   type="button"
                   className={uiClass('reset-scenarios')}

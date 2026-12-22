@@ -21,11 +21,15 @@ import { digitalTwinStore } from '../../../../stores/digitalTwinStore.js';
 import { DEFAULT_ASSET_CATALOG } from '../config/assetCatalog.js';
 import { coolingTypes } from '../config/operatingProfiles.js';
 import { FLOOR_INFO, FLOOR_Y, zones } from '../config/facilityConfig.js';
-import { SCENARIOS } from '../config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../config/scenarioConfig.js';
 import { assetTypeLabel } from '../config/assetTypeLabel.js';
 
 const catalogById = new Map(DEFAULT_ASSET_CATALOG.map(asset => [asset.id, asset]));
 const thermalRackTypes = new Set(['SERVER RACK', 'GPU SERVER RACK', 'STORAGE RACK']);
+
+// Files three.js loads (the tree texture) are kept in memory, so the scene, the model
+// library and every preview fetch each one once per session.
+THREE.Cache.enabled = true;
 
 export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios = false } = {}) {
   /*
@@ -49,7 +53,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   const regionGroups = {};
   const modeButtons = [...root.querySelectorAll('[data-mode]')];
   const zoneButtons = [...root.querySelectorAll('[data-zone]')];
-  const equipmentExplorer = root.querySelector('#equipment-explorer');
+  // The shared twin sidebar lives in TwinLayout, outside this scene's root.
+  const equipmentExplorer = $('#equipment-explorer');
   const getExplorerInset = () =>
     equipmentExplorer?.offsetWidth
       ? equipmentExplorer.offsetLeft + equipmentExplorer.offsetWidth + 12
@@ -2615,7 +2620,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
 
   // Every scenario references asset IDs that actually exist in this scene.
   // A warning on another device represents a possible operational impact, not a confirmed second failure.
-  const SCENARIO_BY_ID = new Map(SCENARIOS.map(s => [s.id, s]));
   for (const s of SCENARIOS) {
     if (!registry.has(s.asset)) console.warn('[KNU AIDC] 존재하지 않는 시나리오 주 설비', s.asset);
     for (const r of s.related)
@@ -3169,16 +3173,14 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   function updateSummary() {
     const values = [...registry.values()];
     const statuses = values.map(getAssetStatus);
-    const warning = statuses.filter(status => status === '주의').length;
     const fault = statuses.filter(status => status === '장애' || status === '보안 경보').length;
-    const errors = warning + fault;
+    const errors = fault;
     $('#stat-assets').textContent = String(values.length).padStart(2, '0');
     $('#stat-healthy').textContent = String(values.length - errors).padStart(2, '0');
     $('#stat-alerts').textContent = String(errors).padStart(2, '0');
     twinActions.setAssetSummary({
       total: values.length,
       normal: values.length - errors,
-      warning,
       fault,
     });
     $('#scenario-count').textContent = String(activeIncidents.size);
@@ -3318,6 +3320,10 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     } else if (state.simulationTime !== previous.simulationTime) {
       updateAIDCPanel();
       updateAssetModal();
+    }
+    if (state.focusRequestId && state.focusRequestId !== previous.focusRequestId) {
+      focusAsset(state.focusRequestId);
+      twinActions.clearAssetFocusRequest();
     }
     if (state.splitLevel !== previous.splitLevel) {
       splitLevel = state.splitLevel;
@@ -3760,22 +3766,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     modalTrigger.firstElementChild.textContent = activeAsset
       ? '선택 설비 상세 보기'
       : '설비를 선택하면 상세 보기';
-    const alarmIds = [...activeIncidents.values()].map(i => ({
-      scenario: SCENARIO_BY_ID.get(i.id),
-      incident: i,
-    }));
-    $('#alarm-count').textContent = `전체 ${alarmIds.length}건`;
-    $('#header-alarm-count').textContent = alarmIds.length;
-    $('#header-alarm-count').style.display = alarmIds.length ? 'inline-block' : 'none';
-    $('#alarm-list').innerHTML = alarmIds.length
-      ? alarmIds
-          .sort((a, b) => b.incident.started - a.incident.started)
-          .map(
-            ({ scenario: s, incident: i }) =>
-              `<li class="alarm-item" data-level="critical" data-scenario-focus="${s.id}"><span class="alarm-level"></span><div class="alarm-copy"><b>${esc(s.title)}</b><small>${esc(s.asset)} · ${esc(incidentSteps[i.stage])}</small></div><div class="alarm-meta"><time class="alarm-time">${new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit' }).format(i.started)}</time><span class="alarm-severity">장애</span></div></li>`
-          )
-          .join('')
-      : '<li class="alarm-item" data-level="resolved"><span class="alarm-level"></span><div class="alarm-copy"><b>전체 설비 모니터링 정상</b></div><div class="alarm-meta"><span class="alarm-severity">정상</span></div></li>';
+    // The notification list belongs to the app layout; React renders it from the store.
   }
 
   // V26: the picking system checks visibility, honours solid walls, and gives equipment
@@ -3974,6 +3965,14 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     if (assetId) focusAsset(assetId);
     else if (zone) setZone(zone);
   }, { signal: explorerEvents.signal });
+  // A request made before the scene finished loading (e.g. from an alert) is handled now.
+  {
+    const pending = digitalTwinStore.getState().focusRequestId;
+    if (pending) {
+      focusAsset(pending);
+      twinActions.clearAssetFocusRequest();
+    }
+  }
   modeButtons.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
   document
     .querySelectorAll('[data-floor]')
@@ -4013,16 +4012,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const zoneButton = e.target.closest('[data-infra-focus]');
     if (zoneButton) setZone(zoneButton.dataset.infraFocus);
   });
-  $('#alarm-list').addEventListener('click', e => {
-    const item = e.target.closest('[data-scenario-focus]');
-    if (item) {
-      chosenScenarioId = item.dataset.scenarioFocus;
-      twinActions.setScenarioState({ chosenScenarioId });
-      setInspectorTab('scenario');
-      focusAsset(SCENARIO_BY_ID.get(chosenScenarioId).asset);
-      twinActions.setNotificationsOpen(false);
-    }
-  });
   root
     .querySelectorAll('[data-inspector-tab]')
     .forEach(btn => btn.addEventListener('click', () => setInspectorTab(btn.dataset.inspectorTab)));
@@ -4045,6 +4034,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     }
   });
   const handleGlobalKeydown = e => {
+    if (paused) return; // Hidden behind the list view.
     if (digitalTwinStore.getState().terminalRack) return;
     if (digitalTwinStore.getState().notificationsOpen || e.defaultPrevented) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -4380,7 +4370,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     }
   }
   let animationFrameId;
+  let paused = false;
   function draw() {
+    if (paused) return;
     animationFrameId = requestAnimationFrame(draw);
     const dt = Math.min(clock.getDelta(), 0.05),
       t = clock.elapsedTime;
@@ -4460,7 +4452,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     regions: Object.keys(zones).length,
   });
 
-  return () => {
+  const dispose = () => {
     disposed = true;
     twinActions.setAssetDetail(null);
     window.cancelAnimationFrame(animationFrameId);
@@ -4484,4 +4476,18 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     modalPreviewRenderer?.dispose();
     renderer.domElement.remove();
   };
+  // Pausing keeps the whole scene in memory and only stops the render loop.
+  dispose.setPaused = value => {
+    if (disposed || paused === Boolean(value)) return;
+    paused = Boolean(value);
+    if (paused) {
+      window.cancelAnimationFrame(animationFrameId);
+      twinActions.setAssetDetail(null);
+      return;
+    }
+    clock.getDelta(); // Skip the time spent paused.
+    resize();
+    draw();
+  };
+  return dispose;
 }

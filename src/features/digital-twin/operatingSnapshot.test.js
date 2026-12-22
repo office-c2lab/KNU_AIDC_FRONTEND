@@ -12,7 +12,7 @@ test('28 devices share one status, CPU/GPU average and kW aggregation', () => {
   const summary = snapshot.summary;
   assert.equal(summary.total, 28);
   assert.equal(summary.normal, 28);
-  assert.equal(summary.warning + summary.fault + summary.alarmCount, 0);
+  assert.equal(summary.fault + summary.alarmCount, 0);
   for (const [type, field, average, count] of [
     ['SERVER RACK', 'cpuPercent', 'averageCpuPercent', 'cpuDeviceCount'],
     ['GPU SERVER RACK', 'gpuPercent', 'averageGpuPercent', 'gpuDeviceCount'],
@@ -37,14 +37,10 @@ test('overlapping faults count devices once and alarms by unique known active sc
   const incidents = [{ id: 'gpu' }, { id: 'cdu' }, { id: 'gpu' }, { id: 'missing' }];
   const { summary, byAsset } = collectOperatingSnapshot(DEFAULT_ASSET_CATALOG, incidents);
   assert.equal(summary.alarmCount, 2);
-  assert.equal(summary.total, summary.normal + summary.warning + summary.fault);
+  assert.equal(summary.total, summary.normal + summary.fault);
   assert.equal(
     summary.fault,
     Object.values(byAsset).filter(item => ['장애', '보안 경보'].includes(item.status)).length
-  );
-  assert.equal(
-    summary.warning,
-    Object.values(byAsset).filter(item => item.status === '주의').length
   );
   assert.equal(aggregateOperatingStatus([], incidents).alarmCount, 0);
 });

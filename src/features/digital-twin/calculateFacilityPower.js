@@ -1,7 +1,7 @@
-import { SCENARIOS } from './scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from './scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from './scene/systems/createIncidentSelectors.js';
 
-const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+const scenarioById = SCENARIO_BY_ID;
 const groups = [
   {
     id: 'it',

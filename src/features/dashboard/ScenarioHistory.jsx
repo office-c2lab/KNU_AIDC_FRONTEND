@@ -1,9 +1,9 @@
 import { uiClass } from '../../styles/interfaceStyles.js';
 import { useDigitalTwinStore } from '../../stores/digitalTwinStore.js';
 import DashboardPanel from './DashboardPanel.jsx';
-import { SCENARIOS } from '../digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { formatScenarioAuditAction, isScenarioAuditEvent } from './scenarioAudit.js';
-const scenarioById = new Map(SCENARIOS.map(scenario => [scenario.id, scenario]));
+const scenarioById = SCENARIO_BY_ID;
 const timeFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   month: '2-digit',

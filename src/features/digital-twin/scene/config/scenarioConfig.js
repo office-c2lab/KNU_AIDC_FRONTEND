@@ -1,5 +1,6 @@
 import { DEFAULT_ASSET_CATALOG } from './assetCatalog.js';
 import { SCENARIO_TEMPLATES } from './scenarioTemplates.js';
+import { builtInScenarios, trainingIncidentId } from '../../../scenario/scenarioCatalog.js';
 
 const REPRESENTATIVE_SCENARIOS = [
   {
@@ -19,10 +20,7 @@ const REPRESENTATIVE_SCENARIOS = [
       'CRAC-03 공급 공기 온도 확인',
       '부하 조정 후 온도 안정화 검증',
     ],
-    related: [
-      { id: 'GPU-01', state: '주의', why: '공유 공조 구간의 흡기 온도 상승 가능' },
-      { id: 'CRAC-03', state: '주의', why: '냉기 공급 상태 확인 필요' },
-    ],
+    related: [],
     temp: 13.7,
     power: 0.85,
   },
@@ -64,10 +62,7 @@ const REPRESENTATIVE_SCENARIOS = [
       'FW-01·WAN-01 우회 경로 확인',
       '통신 정상화 및 지연 시간 검증',
     ],
-    related: [
-      { id: 'FW-01', state: '주의', why: '연결 구간 경로 확인 필요' },
-      { id: 'WAN-01', state: '주의', why: '외부 회선 영향 여부 확인' },
-    ],
+    related: [],
     temp: 1.8,
     power: -0.6,
   },
@@ -88,10 +83,7 @@ const REPRESENTATIVE_SCENARIOS = [
       'BAT-01 배터리 잔량 확인',
       'UPS-02 이중화와 부하 분담 검증',
     ],
-    related: [
-      { id: 'BAT-01', state: '주의', why: '배터리 방전 상태 점검' },
-      { id: 'ATS-01', state: '주의', why: '절체 상태 확인 필요' },
-    ],
+    related: [],
     temp: 8.8,
     power: 0.65,
   },
@@ -112,7 +104,7 @@ const REPRESENTATIVE_SCENARIOS = [
       'LIQ-GPU-01 냉각 상태 확인',
       '냉각 계통 정상 유량 및 GPU 온도 검증',
     ],
-    related: [{ id: 'LIQ-GPU-01', state: '주의', why: '냉각 공급 영향 가능' }],
+    related: [],
     temp: 6.5,
     power: 0.4,
   },
@@ -133,10 +125,7 @@ const REPRESENTATIVE_SCENARIOS = [
       'PUMP-01·CDU-01 연계 상태 확인',
       'CH-02 활용 후 출수 온도 안정화 검증',
     ],
-    related: [
-      { id: 'PUMP-01', state: '주의', why: '순환 유량 확인 필요' },
-      { id: 'CDU-01', state: '주의', why: '공급 냉각수 온도 확인 필요' },
-    ],
+    related: [],
     temp: 9.5,
     power: 1.2,
   },
@@ -157,10 +146,7 @@ const REPRESENTATIVE_SCENARIOS = [
       'SEC-SW-01 보안망 상태 및 SOC-OPS-01 이벤트 확인',
       '경보 처리 결과 및 정상 통신 상태 검증',
     ],
-    related: [
-      { id: 'SEC-SW-01', state: '주의', why: '보안망 연결 상태 확인 필요' },
-      { id: 'SOC-OPS-01', state: '주의', why: '보안 관제 확인 대기' },
-    ],
+    related: [],
     temp: 0,
     power: 0,
   },
@@ -181,7 +167,7 @@ const REPRESENTATIVE_SCENARIOS = [
       'NOC-OPS-01 대체 관제 경로 전환',
       '모니터 월 표시 복구 및 이벤트 동기화 검증',
     ],
-    related: [{ id: 'NOC-OPS-01', state: '주의', why: '대체 관제 경로 확인 필요' }],
+    related: [],
     temp: 0,
     power: -0.8,
   },
@@ -219,3 +205,35 @@ export function buildScenarios(assets) {
 }
 
 export const SCENARIOS = buildScenarios(DEFAULT_ASSET_CATALOG);
+
+// Admin-run training scenarios (SC-01 …), one per device it can run on (the scenario page
+// runs it on every device of its types). They are started from the scenario page, not from
+// the per-device lists, so they are kept out of SCENARIOS.
+export function buildTrainingScenarios(trainings, assets) {
+  return trainings.flatMap(training => {
+    const targets = assets.filter(asset => training.equipmentTypes.includes(asset.type));
+    return targets.map(({ id: assetId, zone }) => {
+      return {
+        ...training.twin,
+        id: trainingIncidentId(training, assetId),
+        training: training.id,
+        code: training.code,
+        title: `${training.code} ${training.name}`,
+        category: training.mock?.field ?? '교육 시나리오',
+        asset: assetId,
+        zone,
+        condition: training.faults[0],
+        cause: training.description[0],
+        impact: training.faults.slice(1).join(' · ') || training.faults[0],
+        checks: training.steps,
+        related: [],
+      };
+    });
+  });
+}
+
+export const TRAINING_SCENARIOS = buildTrainingScenarios(builtInScenarios, DEFAULT_ASSET_CATALOG);
+export const SCENARIO_BY_ID = new Map(
+  [...SCENARIOS, ...TRAINING_SCENARIOS].map(scenario => [scenario.id, scenario])
+);
+export const isTrainingIncident = id => Boolean(SCENARIO_BY_ID.get(id)?.training);
