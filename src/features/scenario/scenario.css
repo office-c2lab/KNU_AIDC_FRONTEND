@@ -50,16 +50,10 @@
   gap: 8px;
 }
 
-/* Detail sections share one small blue title above their body text. */
+/* Goal and description blocks: section title, then body text. */
 .admin-scenario-detail-section {
   display: grid;
   gap: 6px;
-}
-
-.admin-scenario-detail-section > .admin-scenario-goals-label {
-  margin: 0;
-  font-size: clamp(14px, 1.2vw, 16px);
-  line-height: 1.5;
 }
 
 .admin-scenario-detail-goals {
@@ -68,12 +62,6 @@
   font-size: clamp(16px, 1.4vw, 18px);
   line-height: 1.8;
   text-wrap: pretty;
-}
-
-.admin-scenario-goals-label {
-  margin-inline-end: 10px;
-  color: #8fd0f7;
-  font-weight: 650;
 }
 
 .admin-scenario-detail-heading h1 {
@@ -416,8 +404,16 @@
   text-wrap: pretty;
 }
 
-.admin-scenario-steps {
+/* Fault events and recovery conditions side by side, half the width each. */
+.admin-scenario-step-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px clamp(20px, 3vw, 40px);
   margin-block-start: clamp(8px, 1.5vw, 16px);
+}
+
+.admin-scenario-steps {
+  min-width: 0;
   word-break: keep-all;
 }
 
@@ -473,6 +469,7 @@
   border-inline-end: 1.5px solid #5c7d9c;
 }
 
+.admin-scenario-detail-section > h2,
 .admin-scenario-equipment > h2,
 .admin-scenario-flow > h2,
 .admin-scenario-steps > h2 {
@@ -482,46 +479,36 @@
   line-height: 1.4;
 }
 
-/* Numbered fault events and recovery conditions, in exercise order. */
-.admin-scenario-steps ol {
+/* Fault events and recovery conditions as dotted lists, tinted by tone. */
+.admin-scenario-steps ul {
   display: grid;
   gap: 8px;
   max-inline-size: 48rem;
   margin-top: 12px;
-  counter-reset: fault;
 }
 
 .admin-scenario-steps li {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: 12px;
   color: var(--scenario-muted);
   font-size: clamp(15px, 1.3vw, 17px);
   line-height: 1.6;
-  counter-increment: fault;
 }
 
+/* The dot sits on the first line's centre, even when an item wraps. */
 .admin-scenario-steps li::before {
-  content: counter(fault);
-  display: inline-grid;
+  content: '';
   flex: none;
-  width: 22px;
-  height: 22px;
-  place-items: center;
-  translate: 0 -1px;
-  border: 1px solid #896632;
+  width: 6px;
+  height: 6px;
+  translate: 0 -0.2em;
   border-radius: 50%;
-  background: #46371f;
-  color: #ffda8b;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
+  background: #ffc861;
 }
 
 .admin-scenario-steps[data-tone='recovery'] li::before {
-  border-color: #2f7a63;
-  background: #173d35;
-  color: #7ee6c4;
+  background: #6fe0bb;
 }
 
 .admin-scenario-target-status {
@@ -618,6 +605,12 @@
 }
 .admin-scenario-page .admin-scenario-list-row:focus-visible {
   outline-offset: -3px;
+}
+
+@media (max-width: 640px) {
+  .admin-scenario-step-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 525px) {

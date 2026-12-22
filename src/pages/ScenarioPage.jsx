@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ChevronRight, Play, Search, Square } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Search } from 'lucide-react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import EquipmentCatalog from '../features/dashboard/EquipmentCatalog.jsx';
 import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
@@ -43,11 +43,11 @@ function ScenarioSteps({ id, title, items, tone = 'fault' }) {
   return (
     <section className="admin-scenario-steps" data-tone={tone} aria-labelledby={id}>
       <h2 id={id}>{title}</h2>
-      <ol>
+      <ul>
         {items.map(item => (
           <li key={item}>{item}</li>
         ))}
-      </ol>
+      </ul>
     </section>
   );
 }
@@ -80,9 +80,7 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
             className="admin-scenario-detail-section"
             aria-labelledby="scenario-description-title"
           >
-            <h2 id="scenario-description-title" className="admin-scenario-goals-label">
-              시나리오 설명
-            </h2>
+            <h2 id="scenario-description-title">시나리오 설명</h2>
             <div className="admin-scenario-description">
               {selected.description.map(paragraph => (
                 <p key={paragraph}>{paragraph}</p>
@@ -90,9 +88,7 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
             </div>
           </section>
           <section className="admin-scenario-detail-section" aria-labelledby="scenario-goals-title">
-            <h2 id="scenario-goals-title" className="admin-scenario-goals-label">
-              교육 목표
-            </h2>
+            <h2 id="scenario-goals-title">교육 목표</h2>
             <p className="admin-scenario-detail-goals">{selected.goal}</p>
           </section>
         </div>
@@ -117,7 +113,15 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
           )}
         </section>
 
-        <ScenarioSteps id="scenario-faults-title" title="장애 내용" items={selected.faults} />
+        <div className="admin-scenario-step-pair">
+          <ScenarioSteps id="scenario-faults-title" title="장애 내용" items={selected.faults} />
+          <ScenarioSteps
+            id="scenario-recovery-title"
+            title="복구 완료 조건"
+            items={selected.recovery}
+            tone="recovery"
+          />
+        </div>
         <section className="admin-scenario-flow" aria-labelledby="scenario-flow-title">
           <h2 id="scenario-flow-title">교육생 진행 단계</h2>
           <ol>
@@ -126,12 +130,6 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
             ))}
           </ol>
         </section>
-        <ScenarioSteps
-          id="scenario-recovery-title"
-          title="복구 완료 조건"
-          items={selected.recovery}
-          tone="recovery"
-        />
 
         <div className="admin-scenario-run">
           <button
@@ -141,11 +139,6 @@ function ScenarioDetail({ selected, mockRun, onToggleRun, incidents, listTo }) {
             disabled={!active && eligibleAssets.length === 0}
             onClick={() => onToggleRun(eligibleAssets.map(asset => asset.id))}
           >
-            {active ? (
-              <Square size={16} aria-hidden="true" />
-            ) : (
-              <Play size={17} aria-hidden="true" />
-            )}
             {active ? '시나리오 종료' : '시나리오 실행'}
           </button>
         </div>
