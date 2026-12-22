@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { studentPaths } from '../../../router/appPaths.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import { SCENARIOS, SCENARIO_BY_ID, isTrainingIncident } from '../scene/config/scenarioConfig.js';
+import { assetDisplayId } from '../scene/config/assetCatalog.js';
 import { panelSurface } from './uiStyles.js';
 import './NotificationsPanel.css';
 const scenarioById = SCENARIO_BY_ID;
@@ -200,7 +201,7 @@ export default function NotificationsPanel({
                 key={incident.id}
                 role="button"
                 tabIndex={0}
-                aria-label={`${scenario.title}, ${scenario.asset}. 눌러서 3D에서 보기`}
+                aria-label={`${scenario.title}, ${assetDisplayId(scenario.asset)}. 눌러서 3D에서 보기`}
                 onClick={() => showIncident(scenario)}
                 onKeyDown={event => {
                   if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -211,7 +212,7 @@ export default function NotificationsPanel({
                 <span className={uiClass('alarm-level')}></span>
                 <div className={uiClass('alarm-copy')}>
                   <b>{scenario.title}</b>
-                  <small>{scenario.asset} · 진행 중</small>
+                  <small>{assetDisplayId(scenario.asset)} · 진행 중</small>
                 </div>
                 <div className={uiClass('alarm-meta')}>
                   <time className={uiClass('alarm-time')}>

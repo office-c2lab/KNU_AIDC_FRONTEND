@@ -1,6 +1,7 @@
 import { ChevronRight, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { adminPaths, studentPaths } from '../../../router/appPaths.js';
+import { adminPaths } from '../../../router/appPaths.js';
+import { openRackTerminalById, rackHasTerminal } from '../openRackTerminalById.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import {
   builtInScenarios,
@@ -34,7 +35,6 @@ export default function SelectedAssetPopup({ admin = false }) {
   const status = data?.status ?? '정상';
   const tone = status === '정상' ? '#69cfb8' : status === '주의' ? '#edc879' : '#ff92a4';
   const issues = data?.issues.filter(issue => issue.state !== '정상') ?? [];
-  const scenarioPath = admin ? adminPaths.scenario : studentPaths.scenario;
 
   return (
     <section
@@ -88,15 +88,27 @@ export default function SelectedAssetPopup({ admin = false }) {
                 <time dateTime={started.toISOString()}>{incidentClock.format(started)} 발생</time>
               )}
             </div>
-            {training && (
+            {training && admin && (
               <Link
                 className={`${panelTab} selected-asset-scenario`}
-                to={`${scenarioPath}/${training.id}`}
+                to={`${adminPaths.scenario}/${training.id}`}
                 aria-label={`시나리오 자세히 보기 · ${training.name}`}
               >
                 시나리오 자세히 보기
                 <ChevronRight size={16} aria-hidden="true" />
               </Link>
+            )}
+            {/* Trainees go straight to the device's terminal. */}
+            {training && !admin && rackHasTerminal(asset) && (
+              <button
+                type="button"
+                className={`${panelTab} selected-asset-scenario`}
+                onClick={() => openRackTerminalById(asset.id)}
+                aria-label={`${trainingAssetLabel(asset.id)} 터미널 열기`}
+              >
+                터미널 열기
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
             )}
           </div>
         );

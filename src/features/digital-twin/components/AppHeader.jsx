@@ -32,7 +32,8 @@ function HeaderClock() {
 }
 function HeaderLink({ to, end, activeAlso, children }) {
   const { pathname } = useLocation();
-  const alsoActive = activeAlso && pathname.replace(/\/+$/, '') === activeAlso;
+  const alsoActive =
+    activeAlso && (pathname === activeAlso || pathname.startsWith(`${activeAlso}/`));
   return (
     <NavLink
       to={to}

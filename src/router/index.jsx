@@ -59,11 +59,9 @@ const router = createBrowserRouter([
         ],
       },
       {
-        path: `${studentPaths.scenario}/:scenarioId?`,
-        lazy: async () => {
-          const { default: ScenarioPage } = await import('../pages/ScenarioPage.jsx');
-          return { element: <ScenarioPage learner /> };
-        },
+        // Trainees have no scenario pages; old links land on the digital twin.
+        path: '/scenario/:scenarioId?',
+        element: <Navigate to={studentPaths.twin} replace />,
       },
       ...sharedRoutes(studentPaths),
     ],

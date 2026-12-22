@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { assetDisplayId } from '../config/assetCatalog.js';
 
 export function createFloorIncidentLabels({
   host,
@@ -68,12 +69,13 @@ export function createFloorIncidentLabels({
       entry.floor.textContent = `${name} ${critical ? '장애' : '주의'}`;
       entry.count.textContent = `${items.length}건`;
       const first = items[0];
-      const firstTitle = first.scenario.title.includes(first.asset.id)
+      const firstId = assetDisplayId(first.asset.id);
+      const firstTitle = first.scenario.title.includes(firstId)
         ? first.scenario.title
-        : `${first.asset.id} · ${first.scenario.title}`;
+        : `${firstId} · ${first.scenario.title}`;
       entry.title.textContent = `${firstTitle}${items.length > 1 ? ` 외 ${items.length - 1}건` : ''}`;
       entry.button.title = items
-        .map(item => `${item.asset.id} · ${item.scenario.title}`)
+        .map(item => `${assetDisplayId(item.asset.id)} · ${item.scenario.title}`)
         .join('\n');
       entry.button.setAttribute(
         'aria-label',

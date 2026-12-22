@@ -122,8 +122,9 @@ export function createAssetFactories(context) {
     }
     // Nameplate with selectable ID.
     const name = textPlate(rackRoot, id, 0, 2.31, 0.672, 1.06, 0.26, '#b4f3ff', '#213a4e');
-    // Door pivot on the rack front hinge, opened via double click.
+    // Door pivot on the rack front hinge, opened by clicking the model in the device detail page.
     const hinge = new THREE.Group();
+    hinge.userData.rackHinge = id; // found again in the device detail's model copy
     hinge.position.set(-0.64, 0, 0.735);
     rackRoot.add(hinge);
     box(hinge, 1.27, 2.18, 0.042, 0.635, 1.24, 0, M.glass, { cast: false });

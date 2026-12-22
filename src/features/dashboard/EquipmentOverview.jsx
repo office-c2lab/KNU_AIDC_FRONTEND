@@ -4,6 +4,7 @@ import useAssetTelemetry from '../digital-twin/useAssetTelemetry.js';
 import OperatingMetrics from '../digital-twin/components/OperatingMetrics.jsx';
 import EquipmentModelPreview from './EquipmentModelPreview.jsx';
 import EquipmentLocationPreview from './EquipmentLocationPreview.jsx';
+import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
 const TrendChart = lazy(() => import('../digital-twin/components/AssetTrendChartView.jsx'));
 export default function EquipmentOverview({ asset, stage }) {
   const [range, setRange] = useState(60);
@@ -29,7 +30,7 @@ export default function EquipmentOverview({ asset, stage }) {
     <section className={uiClass('equipment-overview')} aria-label="선택 설비 현황">
       <header className={uiClass('equipment-overview-heading')}>
         <div className={uiClass('equipment-heading-name')}>
-          <h2>{detail.id}</h2>
+          <h2>{assetDisplayId(detail.id)}</h2>
           <p>{detail.name.replace(detail.id, '').trim()}</p>
         </div>
         <span className={uiClass(`equipment-status ${severity}`)}>{detail.status}</span>

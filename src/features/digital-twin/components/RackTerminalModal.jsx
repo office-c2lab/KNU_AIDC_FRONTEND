@@ -1,9 +1,25 @@
 import { uiClass } from '../../../styles/interfaceStyles.js';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { TerminalSquare, X } from 'lucide-react';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import { connectSshTerminal } from '../connectSshTerminal.js';
 import '@xterm/xterm/css/xterm.css';
+import { assetDisplayId } from '../scene/config/assetCatalog.js';
+// Size the terminal to its box so only xterm's own scrollback scrolls, not the modal.
+// The cell size comes from xterm's renderer; there is no fit addon in this project.
+function fitTerminal(terminal, host) {
+  const cell = terminal._core?._renderService?.dimensions?.css?.cell;
+  if (!cell?.width || !cell?.height) return;
+  const style = getComputedStyle(host);
+  const width = host.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  const height = host.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  // Leave room for xterm's vertical scrollbar.
+  const cols = Math.max(20, Math.floor((width - 14) / cell.width));
+  const rows = Math.max(5, Math.floor(height / cell.height));
+  if (cols !== terminal.cols || rows !== terminal.rows) terminal.resize(cols, rows);
+}
+
 function TerminalWindow({ rack, close }) {
   const [loadError, setLoadError] = useState(false);
   const [status, setStatus] = useState('connecting');
@@ -24,6 +40,7 @@ function TerminalWindow({ rack, close }) {
     let cancelled = false;
     let terminal;
     let session;
+    let observer;
     import('@xterm/xterm')
       .then(({ Terminal }) => {
         if (cancelled || !hostRef.current) return;
@@ -43,8 +60,12 @@ function TerminalWindow({ rack, close }) {
           },
         });
         terminal.open(hostRef.current);
+        const host = hostRef.current;
+        fitTerminal(terminal, host);
+        observer = new ResizeObserver(() => fitTerminal(terminal, host));
+        observer.observe(host);
         terminal.writeln('\x1b[1;36mKNU AIDC / RACK CONSOLE\x1b[0m');
-        terminal.writeln(`Rack   : ${rack.id}`);
+        terminal.writeln(`Rack   : ${assetDisplayId(rack.id)}`);
         terminal.writeln('');
 
         const connect = () => {
@@ -68,6 +89,7 @@ function TerminalWindow({ rack, close }) {
     return () => {
       cancelled = true;
       controlsRef.current = null;
+      observer?.disconnect();
       session?.dispose();
       terminal?.dispose();
     };
@@ -93,7 +115,9 @@ function TerminalWindow({ rack, close }) {
       }
     }
   };
-  return (
+  // Rendered at the app root (which carries the font and UI scale), so the twin sidebar
+  // and header cannot sit on top of it.
+  return createPortal(
     <div className={uiClass('rack-terminal-overlay')} onKeyDown={handleKeyDown}>
       <div className={uiClass('rack-terminal-backdrop cursor-pointer')} onClick={close} />
       <section
@@ -106,7 +130,7 @@ function TerminalWindow({ rack, close }) {
           <TerminalSquare size={22} aria-hidden="true" />
           <div>
             <small>KNU AIDC / KVM CONSOLE</small>
-            <h2 id="rack-terminal-title">{rack.id} · 원격 터미널</h2>
+            <h2 id="rack-terminal-title">{assetDisplayId(rack.id)} · 원격 터미널</h2>
           </div>
           <button ref={closeRef} type="button" onClick={close} aria-label="터미널 닫기">
             <X size={18} aria-hidden="true" />
@@ -139,7 +163,7 @@ function TerminalWindow({ rack, close }) {
           )}
         </div>
         <div
-          className={uiClass('rack-terminal-body overflow-auto!')}
+          className={uiClass('rack-terminal-body')}
           ref={hostRef}
           aria-label="서버 터미널 화면"
         />
@@ -150,7 +174,8 @@ function TerminalWindow({ rack, close }) {
           {rack.name} · 실습용 SSH 연결 <span>Esc 닫기</span>
         </footer>
       </section>
-    </div>
+    </div>,
+    document.querySelector('.digital-twin-root') ?? document.body
   );
 }
 export default function RackTerminalModal() {

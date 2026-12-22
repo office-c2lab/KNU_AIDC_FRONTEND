@@ -1,4 +1,4 @@
-import { DEFAULT_ASSET_CATALOG } from './assetCatalog.js';
+import { DEFAULT_ASSET_CATALOG, assetDisplayId } from './assetCatalog.js';
 import { SCENARIO_TEMPLATES } from './scenarioTemplates.js';
 import { builtInScenarios, trainingIncidentId } from '../../../scenario/scenarioCatalog.js';
 
@@ -189,10 +189,10 @@ export function buildScenarios(assets) {
         zone: asset.zone,
         category: asset.type,
         status: '장애',
-        title: `${asset.id} ${template.title}`,
+        title: `${assetDisplayId(asset.id)} ${template.title}`,
         condition: `${asset.name}: ${template.condition}`,
         impact: `${asset.location || asset.floor || '해당 구역'} · ${template.impact}`,
-        checks: template.checks.map(check => `${asset.id} · ${check}`),
+        checks: template.checks.map(check => `${assetDisplayId(asset.id)} · ${check}`),
         // Do not infer wiring or physical dependencies from proximity alone.
         related: [],
       };

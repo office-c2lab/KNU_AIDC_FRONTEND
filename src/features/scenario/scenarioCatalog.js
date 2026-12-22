@@ -1,7 +1,10 @@
-const serverLabels = { 'SRV-04': 'WEB-01' };
-const upsLabels = { 'UPS-01': 'UPS-A01', 'UPS-02': 'UPS-B01', 'PDU-A': 'PDU-A', 'PDU-B': 'PDU-B' };
+import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
 
-export const trainingAssetLabel = id => serverLabels[id] ?? upsLabels[id] ?? id;
+const labelsFor = ids => Object.fromEntries(ids.map(id => [id, assetDisplayId(id)]));
+const serverLabels = labelsFor(['SRV-04']);
+const upsLabels = labelsFor(['UPS-01', 'UPS-02', 'PDU-A', 'PDU-B']);
+
+export const trainingAssetLabel = assetDisplayId;
 
 export const builtInScenarios = [
   {
@@ -10,7 +13,7 @@ export const builtInScenarios = [
     name: '서버 CPU 과부하 대응',
     goal: 'Linux 서버를 관제하며 이상을 발견하고, SSH로 접속해 프로세스를 분석한 뒤 서비스를 복구하는 방법을 익힙니다.',
     faults: [
-      'SRV-04에 제어된 CPU 부하 발생',
+      'WEB-01에 제어된 CPU 부하 발생',
       '부하로 인한 서버 지표 변화',
       '필요 시 웹 서비스 응답 지연',
     ],
@@ -34,7 +37,7 @@ export const builtInScenarios = [
     twin: { status: '장애', level: '높음', mode: 'thermal', temp: 9.5, power: 1.4 },
     mock: {
       field: '서버·Linux',
-      target: 'SRV-04',
+      target: 'WEB-01',
       implementation: '실제 환경 (Docker Linux)',
       action: 'SSH 접속 → 프로세스 분석 → 비정상 프로세스 조치',
       completion: '부하 해소, CPU 정상 범위 복귀, 서비스 정상 응답',
@@ -69,7 +72,7 @@ export const builtInScenarios = [
     twin: { status: '장애', level: '높음', mode: 'normal', temp: 0, power: 0 },
     mock: {
       field: '정보보안',
-      target: 'SRV-04, 격리된 보안 실습 환경',
+      target: 'WEB-01, 격리된 보안 실습 환경',
       implementation: '실제 소프트웨어 (OpenSSH, Fail2ban)',
       action: '인증 로그 확인 → 설정 수정 → 테스트 이벤트로 차단 검증',
       completion: '탐지 정책 동작, 테스트 대상 차단, 정상 관리 접속 유지',
@@ -81,17 +84,17 @@ export const builtInScenarios = [
     code: 'SC-03',
     name: 'UPS 출력 장애 및 전력 이중화 복구',
     goal: 'UPS 상태를 점검하고 전력 계통을 이해하며, UPS 장애에 대응해 전력 이중화를 복구하는 방법을 익힙니다.',
-    faults: ['UPS-01 출력 장애 발생', '전력 이중화 상실 경고', 'UPS-02를 통해 서비스 정상 유지'],
+    faults: ['UPS-A01 출력 장애 발생', '전력 이중화 상실 경고', 'UPS-B01을 통해 서비스 정상 유지'],
     steps: [
       '전력 경보 확인',
-      'UPS-01 선택',
+      'UPS-A01 선택',
       '상태·출력 확인',
       'A/B 계통 확인',
       '가상 복구 수행',
       '이중화 확인',
       '서비스 상태 확인',
     ],
-    recovery: ['UPS-01 출력 정상화', '전력 이중화 상태 복구', '연결된 서비스 정상 운영'],
+    recovery: ['UPS-A01 출력 정상화', '전력 이중화 상태 복구', '연결된 서비스 정상 운영'],
     description: [
       'UPS 한 대의 출력이 끊겨 남은 UPS가 서비스에 필요한 전력을 모두 공급합니다.\n이때 서비스는 단일 전력 계통에만 의존합니다.',
       '교육생은 A·B 전력 계통의 상태를 점검하고 가상 복구를 진행합니다.\n복구 후 두 계통이 모두 정상인지 확인합니다.',
@@ -108,10 +111,10 @@ export const builtInScenarios = [
     },
     mock: {
       field: '전력',
-      target: 'UPS-01, UPS-02',
+      target: 'UPS-A01, UPS-B01',
       implementation: '소프트웨어 시뮬레이터',
       action: 'UPS 패널 확인 → A/B 계통 확인 → 가상 복구 절차 수행',
-      completion: 'UPS-01 출력 정상화, 이중화 복구, 서비스 정상',
+      completion: 'UPS-A01 출력 정상화, 이중화 복구, 서비스 정상',
       stage: '3단계',
     },
   },

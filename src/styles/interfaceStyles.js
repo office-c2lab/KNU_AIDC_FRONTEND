@@ -161,7 +161,7 @@ const styles = {
   'equipment-catalog':
     'min-w-[0] pt-[16px] pr-[18px] pb-[24px] pl-[18px] max-[1100px]:[padding-inline:12px]',
   'equipment-catalog-asset':
-    'flex flex-col items-stretch min-w-[0] pt-[10px] pr-[8px] pb-[10px] pl-[8px] [border:1px_solid_transparent] rounded-[6px] [background:transparent] text-[color:#dce9f8] text-left [transition:border-color_0.15s,_background_0.15s] [button&:hover]:[border-color:#527aa5] [button&:hover]:[background:#172e49] [&:focus-visible]:[outline:2px_solid_#60d8fa] [&:focus-visible]:[outline-offset:2px] [&.fault]:[background:#ff818805]',
+    'flex flex-col items-stretch min-w-[0] pt-[10px] pr-[8px] pb-[10px] pl-[8px] [border:1px_solid_transparent] rounded-[6px] [background:transparent] text-[color:#dce9f8] text-left [transition:border-color_0.15s,_background_0.15s] [:is(button,a)&:hover]:[border-color:#527aa5] [:is(button,a)&:hover]:[background:#172e49] [&:focus-visible]:[outline:2px_solid_#60d8fa] [&:focus-visible]:[outline-offset:2px] [&.fault]:[background:#ff818805]',
   'equipment-catalog-asset-name':
     '[&_strong]:block [&_strong]:text-[length:12px] [&_strong]:font-semibold [&_small]:block [&_small]:mt-[4px] [&_small]:text-[color:#a5bad2] [&_small]:text-[length:10px] [&_small]:leading-[1.5] [&_small]:[overflow-wrap:anywhere]',
   'equipment-catalog-assets':
@@ -325,7 +325,7 @@ const styles = {
   'rack-terminal-backdrop':
     'absolute top-[0] right-[0] bottom-[0] left-[0] [background:#010713d9] [backdrop-filter:blur(7px)]',
   'rack-terminal-body':
-    '[flex:1] min-h-[0] min-w-[0] pt-[18px] pr-[18px] pb-[18px] pl-[18px] [background:#070e19] overflow-hidden max-[600px]:pt-[10px] max-[600px]:pr-[10px] max-[600px]:pb-[10px] max-[600px]:pl-[10px] [&_.xterm]:h-full',
+    '[flex:1] min-h-[0] min-w-[0] pt-[18px] pr-[18px] pb-[18px] pl-[18px] [background:#070e19] overflow-hidden max-[600px]:pt-[10px] max-[600px]:pr-[10px] max-[600px]:pb-[10px] max-[600px]:pl-[10px] [&_.xterm]:h-full [&_.xterm-viewport]:[background:#070e19]!',
   'rack-terminal-footer':
     'flex justify-between gap-[12px] pt-[12px] pr-[22px] pb-[12px] pl-[22px] text-[color:#8baac0] text-[length:11px] [border-top:1px_solid_#2b435b] max-[600px]:pt-[12px] max-[600px]:pr-[12px] max-[600px]:pb-[12px] max-[600px]:pl-[12px] max-[600px]:[&_span]:whitespace-nowrap',
   'rack-terminal-header':

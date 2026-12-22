@@ -1,8 +1,10 @@
+import { Link } from 'react-router-dom';
 import { uiClass } from '../../styles/interfaceStyles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
 import { equipmentStatusLabels } from './equipmentStatus.js';
+import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
 import { thumbnailCache } from '../digital-twin/scene/modelLibrary.js';
 const scenarioById = SCENARIO_BY_ID;
 export default function EquipmentCatalog({
@@ -16,6 +18,10 @@ export default function EquipmentCatalog({
   statusFilter = 'all',
   activeTargetIds,
   highlightedAssetId,
+  // Optional per-device link, e.g. to the scenario running on it; other cards stay inert.
+  getAssetLink,
+  // Optional per-device click handler (e.g. open its terminal); other cards stay inert.
+  getAssetPress,
   // Shows the heading and empty facilities, as the full equipment view does.
   browse = Boolean(onSelectAsset),
 }) {
@@ -54,7 +60,7 @@ export default function EquipmentCatalog({
       asset =>
         group.matches(asset) &&
         (!query ||
-          [asset.id, asset.name, asset.type].some(value =>
+          [asset.id, assetDisplayId(asset.id), asset.name, asset.type].some(value =>
             String(value ?? '')
               .toLocaleLowerCase()
               .includes(query)
@@ -153,10 +159,14 @@ export default function EquipmentCatalog({
                     : status === '주의' || inProgress
                       ? 'warning'
                       : 'fault';
-                const displayId = asset.displayId ?? asset.id;
+                const displayId = asset.displayId ?? assetDisplayId(asset.id);
+                const link = getAssetLink?.(asset);
+                const press = link ? null : getAssetPress?.(asset);
+                const CardTag = link ? Link : press ? 'button' : Card;
                 return (
-                  <Card
-                    type={clickable ? 'button' : undefined}
+                  <CardTag
+                    to={link || undefined}
+                    type={press || (clickable && !link) ? 'button' : undefined}
                     key={asset.id}
                     data-asset-id={asset.id}
                     data-mock-active={inProgress || undefined}
@@ -164,9 +174,18 @@ export default function EquipmentCatalog({
                     className={uiClass(
                       `equipment-catalog-asset ${tone}${highlightedAssetId === asset.id ? ' outline-2 outline-offset-2 outline-[#8dd4ff]' : ''}`
                     )}
-                    onClick={clickable ? () => onSelectAsset(group.id, asset) : undefined}
+                    onClick={
+                      press ??
+                      (clickable && !link ? () => onSelectAsset(group.id, asset) : undefined)
+                    }
                     aria-label={
-                      clickable ? `${displayId}, ${asset.name}, ${status}, 상세 보기` : undefined
+                      link
+                        ? `${displayId}, ${asset.name}, ${status}, 시나리오 자세히 보기`
+                        : press
+                          ? `${displayId}, ${asset.name}, ${status}, 터미널 열기`
+                          : clickable
+                            ? `${displayId}, ${asset.name}, ${status}, 상세 보기`
+                            : undefined
                     }
                   >
                     <div className={uiClass('equipment-catalog-asset-name')}>
@@ -194,7 +213,7 @@ export default function EquipmentCatalog({
                       <i />
                       {status}
                     </span>
-                  </Card>
+                  </CardTag>
                 );
               })}
               {!group.assets.length && (

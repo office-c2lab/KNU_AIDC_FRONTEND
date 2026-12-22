@@ -1,16 +1,25 @@
 import { uiClass } from '../../styles/interfaceStyles.js';
 import { useEffect, useRef, useState } from 'react';
-export default function EquipmentModelPreview({ asset, onLayout }) {
+import { openRackTerminalById } from '../digital-twin/openRackTerminalById.js';
+// onCapabilities tells the page what this device supports (a rack KVM terminal, for one).
+export default function EquipmentModelPreview({ asset, onLayout, onCapabilities }) {
   const canvasRef = useRef(null);
   const viewerRef = useRef(null);
   const assetIdRef = useRef(asset.id);
+  const onCapabilitiesRef = useRef(onCapabilities);
+  useEffect(() => {
+    onCapabilitiesRef.current = onCapabilities;
+  });
   const [state, setState] = useState('loading');
+  const [operable, setOperable] = useState(false);
   useEffect(() => {
     assetIdRef.current = asset.id;
     const frame = requestAnimationFrame(() => {
       if (!viewerRef.current) return;
       try {
-        viewerRef.current.setAsset(asset.id);
+        const capabilities = viewerRef.current.setAsset(asset.id);
+        setOperable(capabilities.operable);
+        onCapabilitiesRef.current?.(capabilities);
         setState('ready');
       } catch {
         setState('error');
@@ -23,10 +32,14 @@ export default function EquipmentModelPreview({ asset, onLayout }) {
     import('./createEquipmentPreview.js')
       .then(({ createEquipmentPreview }) => {
         if (cancelled) return;
-        const viewer = createEquipmentPreview(canvasRef.current);
+        const viewer = createEquipmentPreview(canvasRef.current, {
+          onOpenTerminal: openRackTerminalById,
+        });
         viewerRef.current = viewer;
         onLayout?.(viewer.modelSource);
-        viewer.setAsset(assetIdRef.current);
+        const capabilities = viewer.setAsset(assetIdRef.current);
+        setOperable(capabilities.operable);
+        onCapabilitiesRef.current?.(capabilities);
         setState('ready');
       })
       .catch(error => {
@@ -55,7 +68,9 @@ export default function EquipmentModelPreview({ asset, onLayout }) {
           {state === 'loading' ? '3D 모델 준비 중…' : '3D 모델을 표시할 수 없습니다.'}
         </p>
       )}
-      {state === 'ready' && <small>드래그 회전 · 휠 확대</small>}
+      {state === 'ready' && (
+        <small>{operable ? '클릭 문 열기·닫기 · 드래그 회전' : '드래그 회전 · 휠 확대'}</small>
+      )}
     </div>
   );
 }

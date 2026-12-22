@@ -11,7 +11,7 @@ export default function TwinViewSwitch({ paths }) {
     // A div with the navigation role: the sidebar pads every <nav> on narrow screens.
     <div role="navigation" className="twin-view-switch" aria-label="디지털 트윈 보기 방식">
       {views.map(({ to, label, Icon }) => (
-        <NavLink key={to} to={to} end>
+        <NavLink key={to} to={to} end={to === paths.twin}>
           <Icon size={16} aria-hidden="true" />
           <span>{label}</span>
         </NavLink>

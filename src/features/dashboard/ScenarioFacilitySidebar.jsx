@@ -8,6 +8,7 @@ import {
   panelScroll,
   subTitle,
 } from '../digital-twin/components/uiStyles.js';
+import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
 import './ScenarioFacilitySidebar.css';
 export default function ScenarioFacilitySidebar({
   id,
@@ -39,7 +40,7 @@ export default function ScenarioFacilitySidebar({
         asset =>
           group.matches(asset) &&
           (!query ||
-            [asset.id, asset.name, asset.type].some(value =>
+            [asset.id, assetDisplayId(asset.id), asset.name, asset.type].some(value =>
               String(value ?? '')
                 .toLocaleLowerCase()
                 .includes(query)
@@ -189,7 +190,7 @@ export default function ScenarioFacilitySidebar({
                         >
                           <i aria-label={status} />
                           <span>
-                            <strong>{asset.id}</strong>
+                            <strong>{assetDisplayId(asset.id)}</strong>
                             <small>{asset.name || asset.type}</small>
                           </span>
                         </button>

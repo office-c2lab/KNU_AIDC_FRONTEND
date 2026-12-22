@@ -1,9 +1,14 @@
-const displayCopy = {
-  'CDU-01': { name: '냉각수 분배 장치', summary: '액체냉각 서버에 냉각수를 공급합니다.' },
-  'SRV-04': { name: '웹 서버', summary: '웹 서비스를 운영하는 서버입니다.' },
+// The ID a person sees, as the 3D view shows it. Code keeps the internal IDs (scene objects,
+// terminal targets, stored runs), so only what reaches the screen goes through this.
+export const ASSET_DISPLAY_IDS = {
+  'SRV-04': 'WEB-01',
+  'UPS-01': 'UPS-A01',
+  'UPS-02': 'UPS-B01',
 };
 
-export const getAssetDisplayCopy = asset => displayCopy[asset?.id] ?? asset;
+export const assetDisplayId = id => ASSET_DISPLAY_IDS[id] ?? id;
+
+export const getAssetDisplayCopy = asset => asset;
 
 const asset = (id, name, type, floor, zone, space, temp, power, capacity, summary) => {
   const facility = floor ? `본관 ${floor}` : '본관';
@@ -87,7 +92,7 @@ export const DEFAULT_ASSET_CATALOG = [
   ),
   asset(
     'SRV-04',
-    '웹 서버 실습 랙',
+    '웹 서버',
     'SERVER RACK',
     '2F',
     'general',
@@ -95,7 +100,7 @@ export const DEFAULT_ASSET_CATALOG = [
     22.4,
     3.6,
     62,
-    '웹 및 데이터베이스 실습용 논리 장비가 배정된 랙.'
+    '웹 서비스를 운영하는 서버입니다.'
   ),
   asset(
     'STO-01',
@@ -173,7 +178,7 @@ export const DEFAULT_ASSET_CATALOG = [
   ),
   asset(
     'CDU-01',
-    '냉각 분배 장치',
+    '냉각수 분배 장치',
     'COOLANT DISTRIBUTION UNIT',
     '2F',
     'gpu',
@@ -181,7 +186,7 @@ export const DEFAULT_ASSET_CATALOG = [
     21.7,
     2.1,
     77,
-    '1차 냉수 회로와 액체냉각 GPU 랙의 2차 냉각수 회로를 연결하는 장치.'
+    '액체냉각 서버에 냉각수를 공급합니다.'
   ),
   asset(
     'CRAC-03',

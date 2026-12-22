@@ -42,8 +42,7 @@ export default function AppLayout({ admin = false }) {
   const paths = admin ? adminPaths : studentPaths;
   const pathname = location.pathname.replace(/\/+$/, '') || '/';
   const twinMode = pathname === paths.twin;
-  // The twin's equipment list uses the scrolling dashboard styling.
-  const dashboardMode = pathname === paths.equipment;
+  const dashboardMode = pathname === paths.equipment || pathname.startsWith(`${paths.equipment}/`);
   const advanceSimulation = useDigitalTwinStore(state => state.advanceSimulation);
   // Scenario alerts are raised by the admin and shown to trainees only.
   const scenarioAlerts = useScenarioAlerts(!admin);

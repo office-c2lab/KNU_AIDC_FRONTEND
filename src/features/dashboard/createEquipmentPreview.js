@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { cloneEquipmentModel, getModelLibrary } from '../digital-twin/scene/modelLibrary.js';
+import { animateRackMechanism } from '../digital-twin/scene/systems/rackMechanism.js';
 
-export function createEquipmentPreview(host) {
+// Racks can be worked on here (and only here): click the door to open or close it, click a
+// tray behind an open door to slide it out, and click the raised KVM screen to connect.
+export function createEquipmentPreview(host, { onOpenTerminal } = {}) {
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   canvas.setAttribute('aria-label', '설비 3D 모델. 드래그로 회전, 휠로 확대');
@@ -35,6 +38,9 @@ export function createEquipmentPreview(host) {
   edge.position.set(-8, 5, -9);
   scene.add(edge);
   let model;
+  let rack = null; // { hinge, drawers, open }
+  const clock = new THREE.Clock();
+  const raycaster = new THREE.Raycaster();
   let radius = 1;
   let disposed = false;
   let frame;
@@ -81,8 +87,47 @@ export function createEquipmentPreview(host) {
     if (model) fit();
   });
   observer.observe(canvas);
+  const findRackControl = event => {
+    if (!rack) return null;
+    const rect = canvas.getBoundingClientRect();
+    raycaster.setFromCamera(
+      new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      ),
+      camera
+    );
+    const hit = raycaster.intersectObject(model, true)[0];
+    for (let node = hit?.object; node && node !== model; node = node.parent) {
+      if (node.userData.terminalRackId && Math.abs(node.rotation.x) < 0.2)
+        return { terminal: node.userData.terminalRackId };
+      const drawer = rack.drawers.find(entry => entry.group === node && !entry.screenPivot);
+      if (drawer && rack.open) return { drawer };
+    }
+    return hit ? { door: true } : null;
+  };
+  let downAt = null;
+  const pointerDown = event => {
+    if (event.button === 0) downAt = { x: event.clientX, y: event.clientY };
+  };
+  const pointerUp = event => {
+    const start = downAt;
+    downAt = null;
+    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
+    const control = findRackControl(event);
+    if (control?.terminal) onOpenTerminal?.(control.terminal);
+    else if (control?.drawer) control.drawer.open = !control.drawer.open;
+    else if (control?.door) {
+      rack.open = !rack.open;
+      if (!rack.open) rack.drawers.forEach(entry => (entry.open = false));
+    }
+  };
+  canvas.addEventListener('pointerdown', pointerDown);
+  canvas.addEventListener('pointerup', pointerUp);
   const render = () => {
     if (disposed) return;
+    const dt = clock.getDelta();
+    if (rack) animateRackMechanism(rack.hinge, rack.drawers, rack.open, dt);
     controls.update();
     renderer.render(scene, camera);
     frame = requestAnimationFrame(render);
@@ -100,14 +145,31 @@ export function createEquipmentPreview(host) {
       const center = bounds.getCenter(new THREE.Vector3());
       radius = Math.max(bounds.getSize(new THREE.Vector3()).length() / 2, 0.35);
       model.position.sub(center);
+      rack = null;
+      model.traverse(node => {
+        if (node.userData.rackHinge) rack = { hinge: node, drawers: [], open: false };
+      });
+      if (rack)
+        model.traverse(node => {
+          if (!node.userData.rackDrawer) return;
+          const screenPivot = node.children.find(child => child.userData.terminalRackId);
+          rack.drawers.push({ group: node, screenPivot, open: false });
+        });
+      canvas.style.cursor = rack ? 'pointer' : '';
       scene.add(model);
       resize();
       fit();
+      return {
+        operable: Boolean(rack),
+        terminal: Boolean(rack?.drawers.some(entry => entry.screenPivot)),
+      };
     },
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      canvas.removeEventListener('pointerdown', pointerDown);
+      canvas.removeEventListener('pointerup', pointerUp);
       controls.dispose();
       scene.clear();
       renderer.dispose();

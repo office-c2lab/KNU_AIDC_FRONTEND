@@ -655,3 +655,8 @@
     inset-inline-end: 9px;
   }
 }
+
+/* Without the admin's sticky run bar, the detail needs its own room at the bottom. */
+.admin-scenario-detail-body:not(:has(.admin-scenario-run)) {
+  padding-bottom: clamp(48px, 8vh, 96px);
+}

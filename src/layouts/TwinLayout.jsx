@@ -5,9 +5,9 @@ import { facilityGroups, useFacilityEquipment } from '../features/dashboard/faci
 import TwinViewSwitch from '../features/twin/TwinViewSwitch.jsx';
 import { TwinSidebarContext } from '../features/twin/twinSidebar.js';
 import DigitalTwinPage from '../pages/DigitalTwinPage.jsx';
+import RackTerminalModal from '../features/digital-twin/components/RackTerminalModal.jsx';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
-
 const sidebarLayout =
   'top-[var(--header-h)]! bottom-0! left-0 z-[19]! w-[320px] max-w-[52%] rounded-none! border-y-0! border-l-0!';
 // The 3D view keeps the sidebar over the scene; its dock sits under the sidebar's end.
@@ -19,7 +19,7 @@ const listSidebar = `${sidebarLayout} max-[760px]:relative! max-[760px]:top-auto
 export default function TwinLayout({ admin = false }) {
   const paths = admin ? adminPaths : studentPaths;
   const { pathname } = useLocation();
-  const listView = pathname.replace(/\/+$/, '') === paths.equipment;
+  const sceneActive = (pathname.replace(/\/+$/, '') || '/') === paths.twin;
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const incidents = useDigitalTwinStore(state => state.incidents);
   const [search, setSearch] = useState('');
@@ -32,10 +32,10 @@ export default function TwinLayout({ admin = false }) {
   });
   const handlersRef = useRef({});
   const equipment = useFacilityEquipment(assets, incidents, statusFilter);
-  // The 3D view is built the first time it is shown, then kept: the list view only pauses
+  // The 3D view is built the first time it is shown, then kept: other views only pause
   // it, so switching back is instant and keeps the camera where it was.
-  const [sceneShown, setSceneShown] = useState(!listView);
-  if (!listView && !sceneShown) setSceneShown(true);
+  const [sceneShown, setSceneShown] = useState(sceneActive);
+  if (sceneActive && !sceneShown) setSceneShown(true);
   const context = {
     admin,
     setSelection,
@@ -48,12 +48,13 @@ export default function TwinLayout({ admin = false }) {
     setExpandedFacilityId,
     ...equipment,
   };
+
   return (
     <TwinSidebarContext.Provider value={context}>
       <ScenarioFacilitySidebar
         id="equipment-explorer"
         header={<TwinViewSwitch paths={paths} />}
-        layoutClassName={listView ? listSidebar : sceneSidebar}
+        layoutClassName={sceneActive ? sceneSidebar : listSidebar}
         facilityGroups={facilityGroups}
         assetCatalog={equipment.statusFilteredAssets}
         summary={equipment.liveSummary}
@@ -76,8 +77,10 @@ export default function TwinLayout({ admin = false }) {
         onSelectAsset={(...args) => handlersRef.current.onSelectAsset?.(...args)}
         onSelectFacility={(...args) => handlersRef.current.onSelectFacility?.(...args)}
       />
-      {sceneShown && <DigitalTwinPage active={!listView} />}
+      {sceneShown && <DigitalTwinPage active={sceneActive} />}
       <Outlet />
+      {/* Opened from the trainee's alert popup or fault cards. */}
+      <RackTerminalModal />
     </TwinSidebarContext.Provider>
   );
 }

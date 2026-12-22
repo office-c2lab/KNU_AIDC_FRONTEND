@@ -1,6 +1,5 @@
 import { uiClass } from '../styles/interfaceStyles.js';
 import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
-import RackTerminalModal from '../features/digital-twin/components/RackTerminalModal.jsx';
 import OperationsSidebar from '../features/digital-twin/components/OperationsSidebar.jsx';
 import SceneControls from '../features/digital-twin/components/SceneControls.jsx';
 import SceneViewport from '../features/digital-twin/components/SceneViewport.jsx';
@@ -48,7 +47,6 @@ export default function DigitalTwinPage({ active = true }) {
       <OperationsSidebar open={false} />
       <SceneControls />
       <ControlTooltip rootRef={rootRef} />
-      <RackTerminalModal />
     </div>
   );
 }

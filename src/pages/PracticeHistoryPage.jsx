@@ -8,6 +8,7 @@ import {
 import { panelSurface, panelTab } from '../features/digital-twin/components/uiStyles.js';
 import { SCENARIOS, SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
+import { assetDisplayId } from '../features/digital-twin/scene/config/assetCatalog.js';
 
 const pageSize = 10;
 const scenarioById = SCENARIO_BY_ID;
@@ -72,7 +73,7 @@ export default function PracticeHistoryPage() {
             type,
             action: formatScenarioAuditAction(event.action),
             title: scenario?.title ?? (event.scenarioId || '전체 시나리오'),
-            asset: scenario?.asset ?? '—',
+            asset: scenario ? assetDisplayId(scenario.asset) : '—',
             category: scenario?.category,
           };
         })

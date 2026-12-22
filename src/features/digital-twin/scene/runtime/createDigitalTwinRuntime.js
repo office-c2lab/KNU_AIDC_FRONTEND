@@ -17,7 +17,7 @@ import { createFloorIncidentLabels } from '../systems/createFloorIncidentLabels.
 import { animateRackMechanism } from '../systems/rackMechanism.js';
 import { createAssetFactories } from '../assets/createAssetFactories.js';
 import { digitalTwinStore } from '../../../../stores/digitalTwinStore.js';
-import { DEFAULT_ASSET_CATALOG } from '../config/assetCatalog.js';
+import { DEFAULT_ASSET_CATALOG, assetDisplayId } from '../config/assetCatalog.js';
 import { coolingTypes } from '../config/operatingProfiles.js';
 import { FLOOR_INFO, FLOOR_Y, zones } from '../config/facilityConfig.js';
 import { SCENARIOS, SCENARIO_BY_ID } from '../config/scenarioConfig.js';
@@ -771,6 +771,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     );
     indicator.material = indicator.material.clone(); // independent status material (glowStrip normally shares a colour cache)
     engineeringDetails.push({ group: assembly, root, id, kind: 'drawer' });
+    assembly.userData.rackDrawer = true; // found again in the device detail's model copy
     const rec = { group: assembly, door, id, indicator, open: false };
     engineeringDrawers.push(rec);
   }
@@ -856,6 +857,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     );
     indicator.material = indicator.material.clone(); // independent status material (glowStrip normally shares a colour cache)
     engineeringDetails.push({ group: assembly, root, id, kind: 'kvm-console' });
+    assembly.userData.rackDrawer = true;
     const rec = { group: assembly, screenPivot, screenLed, door, id, indicator };
     engineeringDrawers.push(rec);
   }
@@ -2653,8 +2655,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     if (!activeIncidents.has(id)) {
       activeIncidents.set(id, { id, stage: 0, started: new Date() });
       twinActions.addAuditEvent({ scenarioId: id, action: `${s.status} 발생`, kind: 'danger' });
-      writeEvent(`${s.title} · ${s.asset}에서 ${s.status} 발생`, 'danger');
-      s.related.forEach(a => writeEvent(`${a.id} · ${a.why}`, 'warning'));
+      writeEvent(`${s.title} · ${assetDisplayId(s.asset)}에서 ${s.status} 발생`, 'danger');
+      s.related.forEach(a => writeEvent(`${assetDisplayId(a.id)} · ${a.why}`, 'warning'));
     } else writeEvent(`${s.title} · 이미 진행 중인 장애로 이동`);
     syncIncidentStore();
     refreshIncidents();
@@ -2793,7 +2795,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const works = relatedIssues.length
       ? relatedIssues.map(x => [
           x.primary ? x.scenario.title : x.reason,
-          `${x.scenario.asset} · ${incidentSteps[x.incident.stage]} 단계 · ${x.primary ? '발생 설비' : '연관 설비'}`,
+          `${assetDisplayId(x.scenario.asset)} · ${incidentSteps[x.incident.stage]} 단계 · ${x.primary ? '발생 설비' : '연관 설비'}`,
           severityRank(x.state) > 0 ? 'warning' : '',
         ])
       : [
@@ -2802,7 +2804,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         ];
     return `<div class="inspect-media"><span class="media-code">${asset.type.includes('GPU') ? 'GPU' : asset.type.includes('COOL') ? 'CDU' : 'DC'}</span><span class="media-text">KNU AIDC / 설비 점검</span></div>
  <button class="inspect-back" data-focus-zone="${asset.floor ? 'f' + asset.floor[0] : asset.zone}">${iconMarkup('ArrowLeft')} ${asset.floor ? asset.floor + ' 층별 정보' : '시설 정보'}로 돌아가기</button>
- <div class="section-overline">${assetTypeLabel(asset.type)} / ${asset.id}</div><h3 class="detail-title">${asset.name}</h3><p class="detail-summary">${asset.summary || ''}</p>${statusHtml(state)}
+ <div class="section-overline">${assetTypeLabel(asset.type)} / ${assetDisplayId(asset.id)}</div><h3 class="detail-title">${asset.name}</h3><p class="detail-summary">${asset.summary || ''}</p>${statusHtml(state)}
  <div class="section-label">장비 정보</div>
  ${infoRow('자산 ID', asset.id)}${infoRow('설치 층', asset.floor || '별도 지원 시설')}${infoRow('설치 위치', asset.location)}${infoRow('운영 상태', state)}
  <div class="section-label">센서 모니터링</div><div class="metric-grid">
@@ -2831,7 +2833,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       .map(v => SCENARIO_BY_ID.get(v.id))
       .filter(s => s && ids.some(a => a.id === s.asset));
     const statuses = activeHere.length
-      ? activeHere.map(s => `${s.title} · ${s.asset} 확인 필요`)
+      ? activeHere.map(s => `${s.title} · ${assetDisplayId(s.asset)} 확인 필요`)
       : faultCount
         ? ['연관 설비 상태 확인 필요']
         : ['시설 상태 모니터링 정상', '예정된 점검 작업 없음'];
@@ -2855,7 +2857,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
           .slice(0, 12)
           .map(
             a =>
-              `<button data-focus-id="${a.id}"><span class="asset-indicator ${getAssetStatus(a) !== '정상' ? 'fault' : ''}"></span><span><strong>${a.name}</strong><small>${a.floor ? `${a.floor} · ` : ''}${a.id}</small></span><b>${iconMarkup('ArrowUpRight')}</b></button>`
+              `<button data-focus-id="${a.id}"><span class="asset-indicator ${getAssetStatus(a) !== '정상' ? 'fault' : ''}"></span><span><strong>${a.name}</strong><small>${a.floor ? `${a.floor} · ` : ''}${assetDisplayId(a.id)}</small></span><b>${iconMarkup('ArrowUpRight')}</b></button>`
           )
           .join('')}</div>`
       : '';
@@ -2872,36 +2874,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  <div class="section-label">진행 중 업무</div>${statuses.map((x, i) => `<div class="work-item ${faultCount && i === 0 ? 'warning' : ''}"><i class="work-bullet"></i><div><strong>${x}</strong><small>${faultCount && i === 0 ? '이상 이벤트 · 확인 필요' : '시설 운영'}</small></div></div>`).join('')}`;
   }
 
-  // Hit the visible drawer itself, so dragging the model or clicking a closed
-  // rack door cannot accidentally open a compute tray behind it.
-  function pickComputeDrawer(event, viewCamera, canvas, mount, records) {
-    if (!viewCamera || !mount) return null;
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return null;
-    const picker = new THREE.Raycaster();
-    picker.setFromCamera(new THREE.Vector2(
-      ((event.clientX - rect.left) / rect.width) * 2 - 1,
-      -((event.clientY - rect.top) / rect.height) * 2 + 1
-    ), viewCamera);
-    mount.updateMatrixWorld(true);
-    const hit = picker.intersectObject(mount, true).find(item => isActuallyVisible(item.object));
-    if (!hit) return null;
-    let node = hit.object;
-    while (node) {
-      if (node.userData.terminalRackId && Math.abs(node.rotation.x) < 0.2)
-        return { terminalRackId: node.userData.terminalRackId };
-      const record = records.find(entry => entry.group === node && !entry.screenPivot);
-      if (record) return record.source || record;
-      node = node.parent;
-    }
-    return null;
-  }
-  function activateRackControl(record) {
-    if (record.terminalRackId) {
-      const rack = registry.get(record.terminalRackId);
-      if (rack) twinActions.openRackTerminal(rack);
-    } else if (record.door?.open) record.open = !record.open;
-  }
   function updateInspector() {
     const asset = selectedId ? registry.get(selectedId) : null;
     $('#detail-view').innerHTML = asset ? assetInspector(asset) : zoneInspector(activeZone);
@@ -3074,14 +3046,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       syncModeControls();
     }
   });
-  function toggleDoor(id) {
-    const door = doors.find(d => d.id === id);
-    if (door) {
-      door.open = !door.open;
-      if (!door.open)
-        engineeringDrawers.filter(entry => entry.door === door).forEach(entry => { entry.open = false; });
-    }
-  }
   // Full floor/annex outlines respect occlusion and follow their parent.
   const floorAlertOutlines = new Map();
   const reduceAlertMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3239,8 +3203,11 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       btn.type = 'button';
       btn.className = `world-alert ${isCritical ? 'critical' : 'warning'} ${primary ? 'primary' : ''}`;
       btn.style.display = 'none';
-      btn.setAttribute('aria-label', `${a.id}, ${getAssetStatus(a)}, 설비 상세 보기`);
-      btn.title = `${a.id} · ${getAssetStatus(a)} · ${main.scenario.title}`;
+      btn.setAttribute(
+        'aria-label',
+        `${assetDisplayId(a.id)}, ${getAssetStatus(a)}, 설비 상세 보기`
+      );
+      btn.title = `${assetDisplayId(a.id)} · ${getAssetStatus(a)} · ${main.scenario.title}`;
       btn.innerHTML = '<b class="world-alert-symbol" aria-hidden="true">!</b>';
       btn.addEventListener('click', e => {
         e.stopPropagation();
@@ -3455,7 +3422,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     $('#device-id-short').textContent = !hasSelection
       ? '—'
       : activeAsset
-        ? activeAsset.id
+        ? assetDisplayId(activeAsset.id)
         : activeFloor || zone.code || '시설';
     const state = $('#device-state');
     state.hidden = !hasSelection;
@@ -3588,12 +3555,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       lastEquipmentTap = null;
       return;
     }
-    const drawer = pickComputeDrawer(e, camera, renderer.domElement, scene, engineeringDrawers);
-    if (drawer) {
-      if (e.detail < 2) activateRackControl(drawer);
-      lastEquipmentTap = null;
-      return;
-    }
     const now = performance.now();
     const repeated =
       lastEquipmentTap &&
@@ -3623,7 +3584,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   });
   renderer.domElement.addEventListener('dblclick', e => {
     e.preventDefault();
-    if (pickComputeDrawer(e, camera, renderer.domElement, scene, engineeringDrawers)) return;
     const hit = hitTest(e);
     const last = lastEquipmentTap;
     const fromFirstTap =
@@ -3632,8 +3592,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24;
     const id = (fromFirstTap ? last.id : null) || hit?.id || null;
     if (id && registry.has(id)) {
+      // Doors, drawers and the KVM terminal are operated in the device detail page only.
       if (selectedId !== id) focusAsset(id);
-      if (doors.some(door => door.id === id)) toggleDoor(id);
     } else if (hit?.isFloor && activeFloor !== hit.floor) {
       setZone('f' + hit.floor[0]);
     }
