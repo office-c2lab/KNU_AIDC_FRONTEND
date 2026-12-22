@@ -229,15 +229,25 @@ export default function RackTerminalModal() {
                 <Plus size={16} aria-hidden="true" />
               </button>
             )}
-            {['closed', 'error'].includes(activeStatus.status) && !activeStatus.loadError && (
-              <button
-                type="button"
-                className="rack-terminal-reconnect"
-                onClick={() => controls.current[active.key]?.connect()}
-              >
-                다시 접속
-              </button>
-            )}
+            {/* One button per state: end a live session, or reconnect an ended one. */}
+            {!activeStatus.loadError &&
+              (['closed', 'error'].includes(activeStatus.status) ? (
+                <button
+                  type="button"
+                  className="rack-terminal-reconnect"
+                  onClick={() => controls.current[active.key]?.connect()}
+                >
+                  다시 연결
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="rack-terminal-reconnect"
+                  onClick={() => controls.current[active.key]?.disconnect()}
+                >
+                  연결 끊기
+                </button>
+              ))}
           </div>
           {tabs.map(tab => (
             <TerminalPane
