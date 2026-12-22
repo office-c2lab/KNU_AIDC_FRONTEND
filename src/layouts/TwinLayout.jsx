@@ -6,6 +6,7 @@ import TwinViewSwitch from '../features/twin/TwinViewSwitch.jsx';
 import { TwinSidebarContext } from '../features/twin/twinSidebar.js';
 import DigitalTwinPage from '../pages/DigitalTwinPage.jsx';
 import RackTerminalModal from '../features/digital-twin/components/RackTerminalModal.jsx';
+import UpsRecoveryModal from '../features/digital-twin/components/UpsRecoveryModal.jsx';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 const sidebarLayout =
@@ -81,6 +82,7 @@ export default function TwinLayout({ admin = false }) {
       <Outlet />
       {/* Opened from the trainee's alert popup or fault cards. */}
       <RackTerminalModal />
+      {!admin && <UpsRecoveryModal />}
     </TwinSidebarContext.Provider>
   );
 }

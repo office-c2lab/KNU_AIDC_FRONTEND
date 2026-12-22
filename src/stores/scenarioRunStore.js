@@ -23,6 +23,18 @@ export const useScenarioRunStore = create(
             },
           };
         }),
+      // The trainee finished the recovery: the run stops and records when.
+      completeRun: id =>
+        set(state => {
+          const run = state.runs[id];
+          if (!run?.active) return state;
+          return {
+            runs: {
+              ...state.runs,
+              [id]: { ...run, active: false, recoveredAt: new Date().toISOString() },
+            },
+          };
+        }),
       // Ends runs on the given devices in one update; a run stops with its last device.
       endRunTargets: targets =>
         set(state => {

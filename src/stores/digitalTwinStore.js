@@ -45,10 +45,31 @@ const initialState = {
   auditEvents: readAuditEvents(),
   notificationsOpen: false,
   focusRequestId: null,
-  terminalRack: null,
+  terminalTabs: [],
+  activeTerminalKey: null,
+  terminalMinimized: false,
   simulationTime: 0,
   energyKwhByAsset: {},
 };
+
+export const MAX_TERMINAL_TABS = 3;
+
+// Tabs are numbered per rack, e.g. WEB-01 (1) and WEB-01 (2).
+function openTerminalTab(state, rack, forceNew) {
+  const sameRack = state.terminalTabs.filter(tab => tab.rackId === rack.id);
+  if ((!forceNew && sameRack.length) || state.terminalTabs.length >= MAX_TERMINAL_TABS)
+    return {
+      activeTerminalKey: (forceNew ? null : sameRack[0]?.key) ?? state.activeTerminalKey,
+      terminalMinimized: false,
+    };
+  const number = Math.max(0, ...sameRack.map(tab => tab.number)) + 1;
+  const tab = { key: `${rack.id}:${number}`, rackId: rack.id, name: rack.name, number };
+  return {
+    terminalTabs: [...state.terminalTabs, tab],
+    activeTerminalKey: tab.key,
+    terminalMinimized: false,
+  };
+}
 
 export const useDigitalTwinStore = create(set => ({
   ...initialState,
@@ -75,9 +96,29 @@ export const useDigitalTwinStore = create(set => ({
   // Asks the 3D scene to select a device; the scene clears it once handled.
   requestAssetFocus: focusRequestId => set({ focusRequestId }),
   clearAssetFocusRequest: () => set({ focusRequestId: null }),
-  openRackTerminal: rack =>
-    set({ terminalRack: { id: rack.id, name: rack.name, type: rack.type } }),
-  closeRackTerminal: () => set({ terminalRack: null }),
+  // Shows the rack's terminal, opening a tab for it if none is open yet.
+  openRackTerminal: rack => set(state => openTerminalTab(state, rack, false)),
+  // Opens one more session to the rack, up to MAX_TERMINAL_TABS.
+  addTerminalTab: rack => set(state => openTerminalTab(state, rack, true)),
+  selectTerminalTab: activeTerminalKey => set({ activeTerminalKey }),
+  closeTerminalTab: key =>
+    set(state => {
+      const index = state.terminalTabs.findIndex(tab => tab.key === key);
+      if (index < 0) return state;
+      const terminalTabs = state.terminalTabs.filter(tab => tab.key !== key);
+      const activeTerminalKey =
+        state.activeTerminalKey === key
+          ? (terminalTabs[Math.min(index, terminalTabs.length - 1)]?.key ?? null)
+          : state.activeTerminalKey;
+      return {
+        terminalTabs,
+        activeTerminalKey,
+        terminalMinimized: terminalTabs.length ? state.terminalMinimized : false,
+      };
+    }),
+  closeRackTerminal: () =>
+    set({ terminalTabs: [], activeTerminalKey: null, terminalMinimized: false }),
+  setTerminalMinimized: terminalMinimized => set({ terminalMinimized }),
   setSplitLevel: splitLevel =>
     set({ splitLevel: Math.max(0, Math.min(2, Math.trunc(splitLevel))) }),
   selectVisualization: (mode, forceOn = false) =>

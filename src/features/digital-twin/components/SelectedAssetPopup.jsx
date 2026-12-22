@@ -10,6 +10,8 @@ import {
 } from '../../scenario/scenarioCatalog.js';
 import { getAssetDisplayCopy } from '../scene/config/assetCatalog.js';
 import useAssetTelemetry from '../useAssetTelemetry.js';
+import { canRecoverUps } from '../../scenario/upsRecovery.js';
+import { useUpsRecoveryStore } from '../../../stores/upsRecoveryStore.js';
 import { panelTab } from './uiStyles.js';
 import { EquipmentIcon } from './equipmentIcons.js';
 import './SelectedAssetPopup.css';
@@ -35,6 +37,8 @@ export default function SelectedAssetPopup({ admin = false }) {
   const status = data?.status ?? '정상';
   const tone = status === '정상' ? '#69cfb8' : status === '주의' ? '#edc879' : '#ff92a4';
   const issues = data?.issues.filter(issue => issue.state !== '정상') ?? [];
+  const incidentIds = new Set(useDigitalTwinStore(state => state.incidents).map(item => item.id));
+  const openUpsRecovery = useUpsRecoveryStore(state => state.open);
 
   return (
     <section
@@ -97,6 +101,18 @@ export default function SelectedAssetPopup({ admin = false }) {
                 시나리오 자세히 보기
                 <ChevronRight size={16} aria-hidden="true" />
               </Link>
+            )}
+            {/* SC-03: the trainee recovers the A feed in the UPS panel. */}
+            {training && !admin && canRecoverUps(asset, incidentIds) && (
+              <button
+                type="button"
+                className={`${panelTab} selected-asset-scenario`}
+                onClick={() => openUpsRecovery(asset.id)}
+                aria-label={`${trainingAssetLabel(asset.id)} UPS 점검`}
+              >
+                UPS 점검
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
             )}
             {/* Trainees go straight to the device's terminal. */}
             {training && !admin && rackHasTerminal(asset) && (

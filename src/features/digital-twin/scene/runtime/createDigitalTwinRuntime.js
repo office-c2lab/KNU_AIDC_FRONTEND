@@ -12,7 +12,10 @@ import { createBlueprintGround } from '../core/createBlueprintGround.js';
 import { createRenderingCore } from '../core/createRenderingCore.js';
 import { createIncidentSelectors } from '../systems/createIncidentSelectors.js';
 import { placeAssetPopup } from '../systems/placeAssetPopup.js';
-import { createFacilityAlertOutline, getFacilityLocalBounds } from '../systems/createFacilityAlertOutline.js';
+import {
+  createFacilityAlertOutline,
+  getFacilityLocalBounds,
+} from '../systems/createFacilityAlertOutline.js';
 import { createFloorIncidentLabels } from '../systems/createFloorIncidentLabels.js';
 import { animateRackMechanism } from '../systems/rackMechanism.js';
 import { createAssetFactories } from '../assets/createAssetFactories.js';
@@ -125,20 +128,22 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     twinActions.setScenarioState({ chosenScenarioId, selectedIncidentId });
     twinActions.setIncidents([...activeIncidents.values()]);
   };
-  const { renderer, scene, camera, controls, applyRenderQuality } = modelsOnly ? {
-    renderer: { capabilities: { getMaxAnisotropy: () => 1 } },
-    scene: new THREE.Scene(),
-    camera: new THREE.PerspectiveCamera(),
-    controls: null,
-    applyRenderQuality: () => {},
-  } : createRenderingCore({
-    THREE,
-    OrbitControls,
-    host,
-    root,
-    zones,
-    getHighQuality: () => highQuality,
-  });
+  const { renderer, scene, camera, controls, applyRenderQuality } = modelsOnly
+    ? {
+        renderer: { capabilities: { getMaxAnisotropy: () => 1 } },
+        scene: new THREE.Scene(),
+        camera: new THREE.PerspectiveCamera(),
+        controls: null,
+        applyRenderQuality: () => {},
+      }
+    : createRenderingCore({
+        THREE,
+        OrbitControls,
+        host,
+        root,
+        zones,
+        getHighQuality: () => highQuality,
+      });
 
   const {
     mat,
@@ -317,8 +322,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     for (const x of [-11.65, 11.65])
       box(parent, 0.085, 0.085, 18.6, x, 0.339, 0, trimMaterials.powder, { cast: false });
     // Floor technical perimeter and keep-clear paths, without obstructing equipment.
-    const accent =
-      key === '3F' ? 0x75c9c0 : key === '1F' ? 0xdab87d : 0x6ed4eb;
+    const accent = key === '3F' ? 0x75c9c0 : key === '1F' ? 0xdab87d : 0x6ed4eb;
     for (const z of [-8.94, 8.94]) glowStrip(parent, 21.4, 0.014, 0.035, 0, 0.414, z, accent);
     // Visible floor-section identifier at the front/right corner.
     floorDecal(
@@ -338,8 +342,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         : key === '2F'
           ? mat(0x617b91, 0.43, 0.52)
           : mat(0x5b7892, 0.35, 0.62);
-    const accent =
-      key === '1F' ? 0xe8bd73 : key === '2F' ? 0x68c9ec : 0x77e1cf;
+    const accent = key === '1F' ? 0xe8bd73 : key === '2F' ? 0x68c9ec : 0x77e1cf;
     // Segmented powder-coated architectural cassette wall behind equipment.
     for (let i = 0; i < 10; i++) {
       const x = -10.54 + i * 2.34;
@@ -368,8 +371,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     }
   }
   function finishServices(parent, key) {
-    const accent =
-      key === '1F' ? 0xe5c37e : key === '2F' ? 0x70cdec : 0x79d9c9;
+    const accent = key === '1F' ? 0xe5c37e : key === '2F' ? 0x70cdec : 0x79d9c9;
     // Industrial modular LED fixtures suspended inside the open-roof cutaway.
     for (const x of [-8.4, -2.7, 2.7, 8.4]) {
       for (const z of [-5.9, 0.4, 6.5]) {
@@ -682,7 +684,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     root.add(assembly);
     // Two vacant U slots used by a slide-out service sled; telescopic steel guide rails.
     for (const sx of [-0.47, 0.47]) {
-      box(root, 0.035, 0.025, 0.85, sx, height - 0.132, 0.14, engineeringMats.silver, { cast: false });
+      box(root, 0.035, 0.025, 0.85, sx, height - 0.132, 0.14, engineeringMats.silver, {
+        cast: false,
+      });
       box(assembly, 0.039, 0.06, 0.77, sx, -0.03, 0.15, engineeringMats.titanium, { cast: false });
     }
     box(assembly, 1.04, 0.056, 0.82, 0, -0.086, 0.16, engineeringMats.blackAnodized, {
@@ -1433,14 +1437,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       shell[face] = section;
     }
     detailShells[key] = shell;
-    platform(
-      g,
-      0,
-      0,
-      24,
-      19,
-      key === '3F' ? 0x82d6c1 : key === '2F' ? 0x5ec2e4 : 0xd8b673
-    );
+    platform(g, 0, 0, 24, 19, key === '3F' ? 0x82d6c1 : key === '2F' ? 0x5ec2e4 : 0xd8b673);
     finishFloor(g, key);
     // Separate roof-height fixtures and architectural wall faces for camera-aware section view.
     box(shell.back, 23.85, 0.15, 0.2, 0, 0.28, -9.33, M.brushed);
@@ -1902,11 +1899,46 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     glowStrip(fg, 0.06, 2.4, 0.06, -11.0, 1.85, 8.74, 0x6cc9e5);
   }
   for (const [id, title, detail, world, zone, floor] of [
-    ['power', '1F · 전력실', 'UPS · 배전 · 배터리', () => new THREE.Vector3(-5.5, f1.position.y + 3.85, -4.2), 'power', '1F'],
-    ['cooling', '1F · 냉각실', '냉동기 · 펌프', () => new THREE.Vector3(5.7, f1.position.y + 3.85, -4.2), 'cooling', '1F'],
-    ['mdf', '네트워크·보안 존', '외부 회선 · 방화벽 · 코어', () => new THREE.Vector3(-7.9, f2.position.y + 3.85, -3.0), 'network', '2F'],
-    ['gpuhall', 'GPU 존', '공랭 · 액체냉각', () => new THREE.Vector3(-0.5, f2.position.y + 3.9, -3.0), 'gpu', '2F'],
-    ['datahall', '서버 존', '서버 · 스토리지', () => new THREE.Vector3(7.4, f2.position.y + 3.9, -3.0), 'general', '2F'],
+    [
+      'power',
+      '1F · 전력실',
+      'UPS · 배전 · 배터리',
+      () => new THREE.Vector3(-5.5, f1.position.y + 3.85, -4.2),
+      'power',
+      '1F',
+    ],
+    [
+      'cooling',
+      '1F · 냉각실',
+      '냉동기 · 펌프',
+      () => new THREE.Vector3(5.7, f1.position.y + 3.85, -4.2),
+      'cooling',
+      '1F',
+    ],
+    [
+      'mdf',
+      '네트워크·보안 존',
+      '외부 회선 · 방화벽 · 코어',
+      () => new THREE.Vector3(-7.9, f2.position.y + 3.85, -3.0),
+      'network',
+      '2F',
+    ],
+    [
+      'gpuhall',
+      'GPU 존',
+      '공랭 · 액체냉각',
+      () => new THREE.Vector3(-0.5, f2.position.y + 3.9, -3.0),
+      'gpu',
+      '2F',
+    ],
+    [
+      'datahall',
+      '서버 존',
+      '서버 · 스토리지',
+      () => new THREE.Vector3(7.4, f2.position.y + 3.9, -3.0),
+      'general',
+      '2F',
+    ],
   ])
     labelAnchors.push(labelAnchor(id, title, detail, world, zone, floor));
 
@@ -1934,20 +1966,28 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     // simulation, DOM controls, store writes or animation loop.
     const models = new Map([...registry].map(([id, asset]) => [id, asset.root]));
     const locations = new Map(
-      Object.entries(floorGroups)
-        .map(([id, group]) => [id, group.clone(true)])
+      Object.entries(floorGroups).map(([id, group]) => [id, group.clone(true)])
     );
     scene.updateMatrixWorld(true);
     const layout = [...registry.values()].map(asset => {
       const bounds = new THREE.Box3().setFromObject(asset.root, true);
       const center = bounds.getCenter(new THREE.Vector3());
       const size = bounds.getSize(new THREE.Vector3());
-      return { id: asset.id, floor: asset.floor, zone: asset.zone,
-        x: center.x, z: center.z, width: size.x, depth: size.z };
+      return {
+        id: asset.id,
+        floor: asset.floor,
+        zone: asset.zone,
+        x: center.x,
+        z: center.z,
+        width: size.x,
+        depth: size.z,
+      };
     });
     const retained = new Set();
-    for (const model of models.values()) for (const resource of resources(model)) retained.add(resource);
-    for (const location of locations.values()) for (const resource of resources(location)) retained.add(resource);
+    for (const model of models.values())
+      for (const resource of resources(model)) retained.add(resource);
+    for (const location of locations.values())
+      for (const resource of resources(location)) retained.add(resource);
     for (const resource of resources(scene)) if (!retained.has(resource)) resource.dispose();
     for (const model of models.values()) {
       model.removeFromParent();
@@ -1958,7 +1998,14 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     }
     scene.clear();
     labelsHost.replaceChildren();
-    return { models, locations, layout, dispose: () => { for (const resource of retained) resource.dispose(); } };
+    return {
+      models,
+      locations,
+      layout,
+      dispose: () => {
+        for (const resource of retained) resource.dispose();
+      },
+    };
   }
 
   // V29. Floor-accurate utility network. These are physical cable/pipe models,
@@ -2627,7 +2674,11 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   }
   const { getAssetIssues, severityRank, getAssetStatus, getSensor, getOperatingData, statusHtml } =
     createIncidentSelectors({
-      clock: { get elapsedTime() { return digitalTwinStore.getState().simulationTime; } },
+      clock: {
+        get elapsedTime() {
+          return digitalTwinStore.getState().simulationTime;
+        },
+      },
       activeIncidents,
       scenarioById: SCENARIO_BY_ID,
       getEnergyKwh: id => digitalTwinStore.getState().energyKwhByAsset[id] ?? 0,
@@ -2675,7 +2726,11 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       selectedIncidentId = activeIncidents.size ? [...activeIncidents.keys()][0] : null;
     } else {
       item.stage++;
-      twinActions.addAuditEvent({ scenarioId: id, action: `${incidentSteps[item.stage]} 단계 완료`, kind: 'info' });
+      twinActions.addAuditEvent({
+        scenarioId: id,
+        action: `${incidentSteps[item.stage]} 단계 완료`,
+        kind: 'info',
+      });
       writeEvent(`${s.title} · ${incidentSteps[item.stage]} 단계 완료`, 'info');
     }
     syncIncidentStore();
@@ -2683,7 +2738,10 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   }
   function resetAllIncidents() {
     if (activeIncidents.size) {
-      twinActions.addAuditEvent({ action: `모든 시나리오 종료 (${activeIncidents.size}건)`, kind: 'success' });
+      twinActions.addAuditEvent({
+        action: `모든 시나리오 종료 (${activeIncidents.size}건)`,
+        kind: 'success',
+      });
       writeEvent(`전체 시나리오 초기화 · ${activeIncidents.size}건 정리`, 'success');
     }
     activeIncidents.clear();
@@ -2874,6 +2932,39 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  <div class="section-label">진행 중 업무</div>${statuses.map((x, i) => `<div class="work-item ${faultCount && i === 0 ? 'warning' : ''}"><i class="work-bullet"></i><div><strong>${x}</strong><small>${faultCount && i === 0 ? '이상 이벤트 · 확인 필요' : '시설 운영'}</small></div></div>`).join('')}`;
   }
 
+  // Hit the visible drawer itself, so dragging the model or clicking a closed
+  // rack door cannot accidentally open a compute tray behind it.
+  function pickComputeDrawer(event, viewCamera, canvas, mount, records) {
+    if (!viewCamera || !mount) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const picker = new THREE.Raycaster();
+    picker.setFromCamera(
+      new THREE.Vector2(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      ),
+      viewCamera
+    );
+    mount.updateMatrixWorld(true);
+    const hit = picker.intersectObject(mount, true).find(item => isActuallyVisible(item.object));
+    if (!hit) return null;
+    let node = hit.object;
+    while (node) {
+      if (node.userData.terminalRackId && Math.abs(node.rotation.x) < 0.2)
+        return { terminalRackId: node.userData.terminalRackId };
+      const record = records.find(entry => entry.group === node && !entry.screenPivot);
+      if (record) return record.source || record;
+      node = node.parent;
+    }
+    return null;
+  }
+  function activateRackControl(record) {
+    if (record.terminalRackId) {
+      const rack = registry.get(record.terminalRackId);
+      if (rack) twinActions.openRackTerminal(rack);
+    } else if (record.door?.open) record.open = !record.open;
+  }
   function updateInspector() {
     const asset = selectedId ? registry.get(selectedId) : null;
     $('#detail-view').innerHTML = asset ? assetInspector(asset) : zoneInspector(activeZone);
@@ -3046,6 +3137,18 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       syncModeControls();
     }
   });
+  function toggleDoor(id) {
+    const door = doors.find(d => d.id === id);
+    if (door) {
+      door.open = !door.open;
+      if (!door.open)
+        engineeringDrawers
+          .filter(entry => entry.door === door)
+          .forEach(entry => {
+            entry.open = false;
+          });
+    }
+  }
   // Full floor/annex outlines respect occlusion and follow their parent.
   const floorAlertOutlines = new Map();
   const reduceAlertMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -3408,7 +3511,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       ? '대상 선택'
       : activeAsset
         ? assetTypeLabel(activeAsset.type)
-        : activeFloor ? '층 요약' : '시설 요약';
+        : activeFloor
+          ? '층 요약'
+          : '시설 요약';
     $('#device-title').textContent = !hasSelection
       ? '층 또는 설비를 선택하세요'
       : activeAsset
@@ -3555,6 +3660,12 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       lastEquipmentTap = null;
       return;
     }
+    const drawer = pickComputeDrawer(e, camera, renderer.domElement, scene, engineeringDrawers);
+    if (drawer) {
+      if (e.detail < 2) activateRackControl(drawer);
+      lastEquipmentTap = null;
+      return;
+    }
     const now = performance.now();
     const repeated =
       lastEquipmentTap &&
@@ -3584,6 +3695,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   });
   renderer.domElement.addEventListener('dblclick', e => {
     e.preventDefault();
+    if (pickComputeDrawer(e, camera, renderer.domElement, scene, engineeringDrawers)) return;
     const hit = hitTest(e);
     const last = lastEquipmentTap;
     const fromFirstTap =
@@ -3592,8 +3704,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24;
     const id = (fromFirstTap ? last.id : null) || hit?.id || null;
     if (id && registry.has(id)) {
-      // Doors, drawers and the KVM terminal are operated in the device detail page only.
       if (selectedId !== id) focusAsset(id);
+      if (doors.some(door => door.id === id)) toggleDoor(id);
     } else if (hit?.isFloor && activeFloor !== hit.floor) {
       setZone('f' + hit.floor[0]);
     }
@@ -3619,17 +3731,21 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       tip.style.display = 'block';
       const rect = host.getBoundingClientRect();
       const description = hit.id
-        ? (selectedId === hit.id ? '한 번 더 클릭해 상세 보기' : '클릭해서 이동 · 더블클릭 상세')
+        ? selectedId === hit.id
+          ? '한 번 더 클릭해 상세 보기'
+          : '클릭해서 이동 · 더블클릭 상세'
         : null;
       tip.textContent = description ? `${name} · ${description}` : name;
-      const pointerX = (e.clientX - rect.left) * host.clientWidth / rect.width;
-      const pointerY = (e.clientY - rect.top) * host.clientHeight / rect.height;
-      const x = pointerX + 16 + tip.offsetWidth > host.clientWidth - 12
-        ? pointerX - tip.offsetWidth - 16
-        : pointerX + 16;
-      const y = pointerY + 20 + tip.offsetHeight > host.clientHeight - 12
-        ? pointerY - tip.offsetHeight - 20
-        : pointerY + 20;
+      const pointerX = ((e.clientX - rect.left) * host.clientWidth) / rect.width;
+      const pointerY = ((e.clientY - rect.top) * host.clientHeight) / rect.height;
+      const x =
+        pointerX + 16 + tip.offsetWidth > host.clientWidth - 12
+          ? pointerX - tip.offsetWidth - 16
+          : pointerX + 16;
+      const y =
+        pointerY + 20 + tip.offsetHeight > host.clientHeight - 12
+          ? pointerY - tip.offsetHeight - 20
+          : pointerY + 20;
       tip.style.left = `${Math.max(12, x)}px`;
       tip.style.top = `${Math.max(12, y)}px`;
       renderer.domElement.style.cursor = 'pointer';
@@ -3643,11 +3759,15 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   });
   zoneButtons.forEach(btn => btn.addEventListener('click', () => setZone(btn.dataset.zone)));
   const explorerEvents = new AbortController();
-  root.addEventListener('scene-navigation', event => {
-    const { assetId, zone } = event.detail;
-    if (assetId) focusAsset(assetId);
-    else if (zone) setZone(zone);
-  }, { signal: explorerEvents.signal });
+  root.addEventListener(
+    'scene-navigation',
+    event => {
+      const { assetId, zone } = event.detail;
+      if (assetId) focusAsset(assetId);
+      else if (zone) setZone(zone);
+    },
+    { signal: explorerEvents.signal }
+  );
   // A request made before the scene finished loading (e.g. from an alert) is handled now.
   {
     const pending = digitalTwinStore.getState().focusRequestId;
@@ -3715,7 +3835,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   });
   const handleGlobalKeydown = e => {
     if (paused) return; // Hidden behind the list view.
-    if (digitalTwinStore.getState().terminalRack) return;
+    const { terminalTabs, terminalMinimized } = digitalTwinStore.getState();
+    if (terminalTabs.length && !terminalMinimized) return;
     if (digitalTwinStore.getState().notificationsOpen || e.defaultPrevented) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === '0' || e.key.toLowerCase() === 'r' || e.key === 'Escape') setZone('overview');
@@ -3765,7 +3886,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const point = assetWorldPoint(asset);
     point.y += 1.4;
     point.project(camera);
-    const w = host.clientWidth, h = host.clientHeight;
+    const w = host.clientWidth,
+      h = host.clientHeight;
     if (point.z < -1 || point.z > 1 || Math.abs(point.x) > 1 || Math.abs(point.y) > 1) {
       selectedPopup.style.visibility = 'hidden';
       selectedConnector.style.visibility = 'hidden';
@@ -3773,7 +3895,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     }
     const x = (point.x * 0.5 + 0.5) * w;
     const y = (-point.y * 0.5 + 0.5) * h;
-    const width = selectedPopup.offsetWidth, height = selectedPopup.offsetHeight;
+    const width = selectedPopup.offsetWidth,
+      height = selectedPopup.offsetHeight;
     const bounds = { left: x, right: x, top: y, bottom: y };
     const localBounds = pickBounds.get(asset.id);
     if (localBounds) {
@@ -3783,7 +3906,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       for (const bx of [localBounds.min.x, localBounds.max.x])
         for (const by of [localBounds.min.y, localBounds.max.y])
           for (const bz of [localBounds.min.z, localBounds.max.z]) {
-            const corner = new THREE.Vector3(bx, by, bz).applyMatrix4(asset.root.matrixWorld).project(camera);
+            const corner = new THREE.Vector3(bx, by, bz)
+              .applyMatrix4(asset.root.matrixWorld)
+              .project(camera);
             const sx = (corner.x * 0.5 + 0.5) * w;
             const sy = (-corner.y * 0.5 + 0.5) * h;
             bounds.left = Math.min(bounds.left, sx);
@@ -3792,12 +3917,16 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
             bounds.bottom = Math.max(bounds.bottom, sy);
           }
     }
-    const placement = placeAssetPopup(bounds, { width, height }, {
-      width: w,
-      height: h,
-      leftInset: getExplorerInset(),
-      bottomInset: popupBottomInset,
-    });
+    const placement = placeAssetPopup(
+      bounds,
+      { width, height },
+      {
+        width: w,
+        height: h,
+        leftInset: getExplorerInset(),
+        bottomInset: popupBottomInset,
+      }
+    );
     if (!placement) {
       selectedPopup.style.left = `${w - width - 16}px`;
       selectedPopup.style.top = `${Math.max(104, h - height - popupBottomInset)}px`;
@@ -3812,15 +3941,34 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     selectedConnector.setAttribute('viewBox', `0 0 ${w} ${h}`);
     selectedConnector.style.visibility = 'visible';
     const horizontal = side === 'right' || side === 'left';
-    const startX = horizontal ? (side === 'right' ? left : left + width) : clamp(x, left + 20, left + width - 20);
-    const startY = horizontal ? clamp(y, top + 20, top + height - 20) : (side === 'top' ? top + height : top);
-    const endX = horizontal ? (side === 'right' ? bounds.right : bounds.left) : clamp(x, bounds.left, bounds.right);
-    const endY = horizontal ? clamp(y, bounds.top, bounds.bottom) : (side === 'top' ? bounds.top : bounds.bottom);
+    const startX = horizontal
+      ? side === 'right'
+        ? left
+        : left + width
+      : clamp(x, left + 20, left + width - 20);
+    const startY = horizontal
+      ? clamp(y, top + 20, top + height - 20)
+      : side === 'top'
+        ? top + height
+        : top;
+    const endX = horizontal
+      ? side === 'right'
+        ? bounds.right
+        : bounds.left
+      : clamp(x, bounds.left, bounds.right);
+    const endY = horizontal
+      ? clamp(y, bounds.top, bounds.bottom)
+      : side === 'top'
+        ? bounds.top
+        : bounds.bottom;
     const tone = '#68ceef';
     const line = selectedConnector.querySelector('path');
-    line.setAttribute('d', horizontal
-      ? `M${startX},${startY} H${(startX + endX) / 2} V${endY} H${endX}`
-      : `M${startX},${startY} V${(startY + endY) / 2} H${endX} V${endY}`);
+    line.setAttribute(
+      'd',
+      horizontal
+        ? `M${startX},${startY} H${(startX + endX) / 2} V${endY} H${endX}`
+        : `M${startX},${startY} V${(startY + endY) / 2} H${endX} V${endY}`
+    );
     line.setAttribute('stroke', tone);
     const dot = selectedConnector.querySelector('circle');
     dot.setAttribute('cx', endX);
@@ -3883,14 +4031,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         case 'gpuRack':
           {
             fx.statusLeds?.forEach((led, i) => {
-              setFxColor(
-                led,
-                active
-                  ? activeColor
-                  : fx.kind === 'gpuRack'
-                    ? 0x9ca7ff
-                    : 0x64e6c3
-              );
+              setFxColor(led, active ? activeColor : fx.kind === 'gpuRack' ? 0x9ca7ff : 0x64e6c3);
               led.material.opacity = active
                 ? pulseOpacity(0.35, 0.55, t, critical ? 8 : 5, i)
                 : 0.96;
@@ -3972,10 +4113,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
           {
             const criticalC = critical;
             fx.flowLeds?.forEach((led, i) => {
-              setFxColor(
-                led,
-                active ? activeColor : 0x6ce2ef
-              );
+              setFxColor(led, active ? activeColor : 0x6ce2ef);
               led.material.opacity = active ? pulseOpacity(0.22, 0.65, t, 7, i * 0.2) : 0.92;
             });
             if (fx.panelGlow) {

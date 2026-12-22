@@ -175,14 +175,14 @@ export default function EquipmentCatalog({
                       `equipment-catalog-asset ${tone}${highlightedAssetId === asset.id ? ' outline-2 outline-offset-2 outline-[#8dd4ff]' : ''}`
                     )}
                     onClick={
-                      press ??
+                      press?.onPress ??
                       (clickable && !link ? () => onSelectAsset(group.id, asset) : undefined)
                     }
                     aria-label={
                       link
                         ? `${displayId}, ${asset.name}, ${status}, 시나리오 자세히 보기`
                         : press
-                          ? `${displayId}, ${asset.name}, ${status}, 터미널 열기`
+                          ? `${displayId}, ${asset.name}, ${status}, ${press.label}`
                           : clickable
                             ? `${displayId}, ${asset.name}, ${status}, 상세 보기`
                             : undefined

@@ -7,10 +7,14 @@ import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
 import { useTwinSidebar } from '../features/twin/twinSidebar.js';
 import { builtInScenarios, trainingIncidentId } from '../features/scenario/scenarioCatalog.js';
 import { adminPaths } from '../router/appPaths.js';
+import { canRecoverUps } from '../features/scenario/upsRecovery.js';
+import { useUpsRecoveryStore } from '../stores/upsRecoveryStore.js';
 import {
   openRackTerminalById,
   rackHasTerminal,
 } from '../features/digital-twin/openRackTerminalById.js';
+
+const openUpsRecovery = upsId => useUpsRecoveryStore.getState().open(upsId);
 
 // Room for the shared twin sidebar (320px, at most 52% wide) on the left.
 const listMain = 'ml-[calc(min(320px,52vw)+22px)]! max-[760px]:ml-3! max-[760px]:pt-3!';
@@ -74,12 +78,15 @@ export default function EquipmentListPage() {
     );
     return training && admin ? `${adminPaths.scenario}/${training.id}` : null;
   };
-  const getAssetPress = asset =>
-    !admin &&
-    rackHasTerminal(asset) &&
-    builtInScenarios.some(item => incidentIds.has(trainingIncidentId(item, asset.id)))
-      ? () => openRackTerminalById(asset.id)
+  const getAssetPress = asset => {
+    if (admin) return null;
+    if (canRecoverUps(asset, incidentIds))
+      return { onPress: () => openUpsRecovery(asset.id), label: 'UPS 점검' };
+    return rackHasTerminal(asset) &&
+      builtInScenarios.some(item => incidentIds.has(trainingIncidentId(item, asset.id)))
+      ? { onPress: () => openRackTerminalById(asset.id), label: '터미널 열기' }
       : null;
+  };
   return (
     <main className={uiClass(`dashboard-main ${listMain}`)}>
       <section
