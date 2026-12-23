@@ -37,6 +37,13 @@ const router = createBrowserRouter([
       return { element: <LoginPage admin /> };
     },
   },
+  // The rack terminals, opened in their own small window from the digital twin.
+  {
+    path: '/terminal',
+    lazy: async () => ({
+      Component: (await import('../pages/TerminalPage.jsx')).default,
+    }),
+  },
   // Old address of the admin equipment list.
   {
     path: '/scenario-control',

@@ -121,7 +121,7 @@ export function buildFloor2(context) {
 
   // --- Server zone: servers in front, storage behind, precision cooling at the rear wall.
   rack(f2, 'SRV-01', srvX - 0.85, row1Z, false);
-  rack(f2, 'SRV-04', srvX + 0.85, row1Z, false);
+  rack(f2, 'WEB-01', srvX + 0.85, row1Z, false);
   storageRack(f2, srvX - 0.85, row2Z, 'STO-01');
   storageRack(f2, srvX + 0.85, row2Z, 'BAK-01');
   crac(f2, srvX, rearZ, 'CRAC-01');

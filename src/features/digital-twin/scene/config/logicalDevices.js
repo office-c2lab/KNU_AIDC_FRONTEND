@@ -4,8 +4,8 @@ export const LOGICAL_DEVICES_BY_RACK = {
     { id: 'SIEM-01', name: '보안 이벤트 분석' },
     { id: 'LOG-01', name: '로그 수집' },
   ],
-  'SRV-04': [
-    { id: 'WEB-01', name: '웹 서버' },
+  'WEB-01': [
+    { id: 'WEB-SVC-01', name: '웹 서비스' },
     { id: 'DB-01', name: '데이터베이스' },
   ],
   'GPU-01': [{ id: 'AI-INF-01', name: 'AI 추론' }],

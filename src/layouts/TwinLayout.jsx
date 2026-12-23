@@ -5,7 +5,6 @@ import { facilityGroups, useFacilityEquipment } from '../features/dashboard/faci
 import TwinViewSwitch from '../features/twin/TwinViewSwitch.jsx';
 import { TwinSidebarContext } from '../features/twin/twinSidebar.js';
 import DigitalTwinPage from '../pages/DigitalTwinPage.jsx';
-import RackTerminalModal from '../features/digital-twin/components/RackTerminalModal.jsx';
 import UpsRecoveryModal from '../features/digital-twin/components/UpsRecoveryModal.jsx';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
@@ -80,8 +79,6 @@ export default function TwinLayout({ admin = false }) {
       />
       {sceneShown && <DigitalTwinPage active={sceneActive} />}
       <Outlet />
-      {/* Opened from the trainee's alert popup or fault cards. */}
-      <RackTerminalModal />
       {!admin && <UpsRecoveryModal />}
     </TwinSidebarContext.Provider>
   );

@@ -35,9 +35,9 @@ test('SC-03 interrupts only the A-side output and PDU supply', () => {
     activeIncidents: new Map(getTrainingIncidents(runs).map(incident => [incident.id, incident])),
     scenarioById: SCENARIO_BY_ID,
   });
-  for (const id of ['UPS-01', 'PDU-A', 'UPS-02', 'PDU-B']) {
+  for (const id of ['UPS-A01', 'PDU-A', 'UPS-B01', 'PDU-B']) {
     const asset = DEFAULT_ASSET_CATALOG.find(item => item.id === id);
-    const interrupted = id === 'UPS-01' || id === 'PDU-A';
+    const interrupted = id === 'UPS-A01' || id === 'PDU-A';
     assert.equal(selectors.getAssetStatus(asset), interrupted ? '장애' : '정상');
     assert.equal(selectors.getSensor(asset).power, interrupted ? 0 : asset.power);
   }
@@ -45,14 +45,14 @@ test('SC-03 interrupts only the A-side output and PDU supply', () => {
 
 test('a running scenario puts its target devices into the scenario state', () => {
   const runs = {
-    [cpu.id]: { active: true, startedAt, targetIds: ['SRV-04'] },
-    [login.id]: { active: false, startedAt, targetIds: ['SRV-04'] },
-    [ups.id]: { active: true, startedAt, targetIds: ['UPS-01'] },
+    [cpu.id]: { active: true, startedAt, targetIds: ['WEB-01'] },
+    [login.id]: { active: false, startedAt, targetIds: ['WEB-01'] },
+    [ups.id]: { active: true, startedAt, targetIds: ['UPS-A01'] },
   };
   const incidents = getTrainingIncidents(runs);
   assert.deepEqual(
     incidents.map(item => SCENARIO_BY_ID.get(item.id).asset),
-    ['SRV-04', 'UPS-01']
+    ['WEB-01', 'UPS-A01']
   );
   const selectors = createIncidentSelectors({
     clock: { elapsedTime: 0 },
@@ -60,19 +60,19 @@ test('a running scenario puts its target devices into the scenario state', () =>
     scenarioById: SCENARIO_BY_ID,
   });
   const asset = id => DEFAULT_ASSET_CATALOG.find(item => item.id === id);
-  assert.equal(selectors.getAssetStatus(asset('SRV-04')), '장애');
-  assert.equal(selectors.getAssetStatus(asset('UPS-01')), '장애');
-  assert.equal(selectors.getAssetStatus(asset('UPS-02')), '정상');
+  assert.equal(selectors.getAssetStatus(asset('WEB-01')), '장애');
+  assert.equal(selectors.getAssetStatus(asset('UPS-A01')), '장애');
+  assert.equal(selectors.getAssetStatus(asset('UPS-B01')), '정상');
   assert.equal(selectors.getAssetStatus(asset('GPU-01')), '정상');
 });
 
 test('the store follows the runs and keeps other incidents and progress', () => {
   const store = digitalTwinStore;
   store.setState({ incidents: [{ id: 'gpu', stage: 1, started: new Date() }] });
-  const running = { [cpu.id]: { active: true, startedAt, targetIds: ['SRV-04'] } };
+  const running = { [cpu.id]: { active: true, startedAt, targetIds: ['WEB-01'] } };
   store.getState().syncTrainingIncidents(getTrainingIncidents(running));
   const [, training] = store.getState().incidents;
-  assert.equal(SCENARIO_BY_ID.get(training.id).asset, 'SRV-04');
+  assert.equal(SCENARIO_BY_ID.get(training.id).asset, 'WEB-01');
   assert.equal(training.started.toISOString(), startedAt);
 
   store.setState({
@@ -90,12 +90,12 @@ test('the store follows the runs and keeps other incidents and progress', () => 
 });
 
 test('ending a device incident ends that part of the run', () => {
-  const runs = { [ups.id]: { active: true, startedAt, targetIds: ['UPS-01', 'UPS-02'] } };
-  const one = withoutRunTarget(runs, ups.id, 'UPS-01');
-  assert.deepEqual(one[ups.id], { active: true, startedAt, targetIds: ['UPS-02'] });
-  const none = withoutRunTarget(one, ups.id, 'UPS-02');
+  const runs = { [ups.id]: { active: true, startedAt, targetIds: ['UPS-A01', 'UPS-B01'] } };
+  const one = withoutRunTarget(runs, ups.id, 'UPS-A01');
+  assert.deepEqual(one[ups.id], { active: true, startedAt, targetIds: ['UPS-B01'] });
+  const none = withoutRunTarget(one, ups.id, 'UPS-B01');
   assert.equal(none[ups.id].active, false);
-  assert.equal(withoutRunTarget(none, ups.id, 'UPS-02'), none);
+  assert.equal(withoutRunTarget(none, ups.id, 'UPS-B01'), none);
 });
 
 test('the run store starts, stops and ends runs device by device', async () => {
@@ -103,10 +103,10 @@ test('the run store starts, stops and ends runs device by device', async () => {
   const store = scenarioRunStore.getState();
   store.toggleRun(ups.id, []);
   assert.equal(scenarioRunStore.getState().runs[ups.id], undefined, 'no devices, no run');
-  store.toggleRun(ups.id, ['UPS-01', 'UPS-02']);
+  store.toggleRun(ups.id, ['UPS-A01', 'UPS-B01']);
   assert.equal(scenarioRunStore.getState().runs[ups.id].active, true);
-  store.endRunTargets([{ scenarioId: ups.id, assetId: 'UPS-01' }]);
-  assert.deepEqual(scenarioRunStore.getState().runs[ups.id].targetIds, ['UPS-02']);
+  store.endRunTargets([{ scenarioId: ups.id, assetId: 'UPS-A01' }]);
+  assert.deepEqual(scenarioRunStore.getState().runs[ups.id].targetIds, ['UPS-B01']);
   store.toggleRun(ups.id);
   assert.equal(scenarioRunStore.getState().runs[ups.id].active, false);
 });
@@ -117,8 +117,8 @@ test('ending every training incident at once ends every run', async () => {
   assert.equal(typeof useTrainingIncidentSync, 'function');
   scenarioRunStore.setState({
     runs: {
-      [cpu.id]: { active: true, startedAt, targetIds: ['SRV-04'] },
-      [ups.id]: { active: true, startedAt, targetIds: ['UPS-01', 'UPS-02'] },
+      [cpu.id]: { active: true, startedAt, targetIds: ['WEB-01'] },
+      [ups.id]: { active: true, startedAt, targetIds: ['UPS-A01', 'UPS-B01'] },
     },
   });
   digitalTwinStore.setState({ incidents: [] });

@@ -13,16 +13,16 @@ test('every scenario raises an alert that selects one of its target devices', ()
 test('only running scenarios raise alerts, newest first, with both UPS messages', () => {
   const [first, second, third] = builtInScenarios;
   const runs = {
-    [first.id]: { active: true, startedAt: '2026-12-22T01:00:00.000Z', targetIds: ['SRV-04'] },
-    [second.id]: { active: false, startedAt: '2026-12-22T03:00:00.000Z', targetIds: ['SRV-04'] },
-    [third.id]: { active: true, startedAt: '2026-12-22T02:00:00.000Z', targetIds: ['UPS-01'] },
+    [first.id]: { active: true, startedAt: '2026-12-22T01:00:00.000Z', targetIds: ['WEB-01'] },
+    [second.id]: { active: false, startedAt: '2026-12-22T03:00:00.000Z', targetIds: ['WEB-01'] },
+    [third.id]: { active: true, startedAt: '2026-12-22T02:00:00.000Z', targetIds: ['UPS-A01'] },
   };
   const alerts = getScenarioAlerts(runs);
   assert.deepEqual(
     alerts.map(alert => alert.scenario.code),
     ['SC-03', 'SC-03', 'SC-01']
   );
-  assert.equal(alerts[0].assetId, 'UPS-01');
+  assert.equal(alerts[0].assetId, 'UPS-A01');
   assert.equal(alerts[1].message, '전력 이중화 상실');
   const restarted = getScenarioAlerts({
     ...runs,
@@ -33,9 +33,9 @@ test('only running scenarios raise alerts, newest first, with both UPS messages'
 
 test('older runs keep only fixed targets and include the matching PDU for each UPS', () => {
   const runs = sanitizeRuns({
-    'mvp-cpu-overload': { active: true, targetIds: ['SRV-01', 'SRV-04'] },
-    'mvp-ups-output': { active: true, targetIds: ['UPS-01', 'UPS-02'] },
+    'mvp-cpu-overload': { active: true, targetIds: ['SRV-01', 'WEB-01'] },
+    'mvp-ups-output': { active: true, targetIds: ['UPS-A01', 'UPS-B01'] },
   });
-  assert.deepEqual(runs['mvp-cpu-overload'].targetIds, ['SRV-04']);
-  assert.deepEqual(runs['mvp-ups-output'].targetIds, ['UPS-01', 'UPS-02', 'PDU-A', 'PDU-B']);
+  assert.deepEqual(runs['mvp-cpu-overload'].targetIds, ['WEB-01']);
+  assert.deepEqual(runs['mvp-ups-output'].targetIds, ['UPS-A01', 'UPS-B01', 'PDU-A', 'PDU-B']);
 });

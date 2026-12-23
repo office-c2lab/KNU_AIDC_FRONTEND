@@ -1,8 +1,8 @@
 import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
 
 const labelsFor = ids => Object.fromEntries(ids.map(id => [id, assetDisplayId(id)]));
-const serverLabels = labelsFor(['SRV-04']);
-const upsLabels = labelsFor(['UPS-01', 'UPS-02', 'PDU-A', 'PDU-B']);
+const serverLabels = labelsFor(['WEB-01']);
+const upsLabels = labelsFor(['UPS-A01', 'UPS-B01', 'PDU-A', 'PDU-B']);
 
 export const trainingAssetLabel = assetDisplayId;
 
@@ -32,7 +32,7 @@ export const builtInScenarios = [
       '교육생은 SSH로 서버에 접속해 원인 프로세스를 찾아 조치합니다.\n이후 CPU 사용률과 웹 서비스 응답이 정상으로 돌아왔는지 확인합니다.',
     ],
     equipmentLabels: serverLabels,
-    alert: { level: 'danger', message: 'WEB-01 CPU 사용률 이상', assetId: 'SRV-04' },
+    alert: { level: 'danger', message: 'WEB-01 CPU 사용률 이상', assetId: 'WEB-01' },
     // How the run shows on its device in the 3D view and the equipment list.
     twin: { status: '장애', level: '높음', mode: 'thermal', temp: 9.5, power: 1.4 },
     mock: {
@@ -68,7 +68,7 @@ export const builtInScenarios = [
       '교육생은 인증 로그를 확인하고 차단 설정을 바로잡습니다.\n반복 실패 시 정상적으로 차단되는지, 정상 사용자는 계속 접속할 수 있는지 확인합니다.',
     ],
     equipmentLabels: serverLabels,
-    alert: { level: 'danger', message: 'WEB-01 로그인 실패 반복 발생', assetId: 'SRV-04' },
+    alert: { level: 'danger', message: 'WEB-01 로그인 실패 반복 발생', assetId: 'WEB-01' },
     twin: { status: '장애', level: '높음', mode: 'normal', temp: 0, power: 0 },
     mock: {
       field: '정보보안',
@@ -100,12 +100,12 @@ export const builtInScenarios = [
       '교육생은 A·B 전력 계통의 상태를 점검하고 가상 복구를 진행합니다.\n복구 후 두 계통이 모두 정상인지 확인합니다.',
     ],
     equipmentLabels: upsLabels,
-    alert: { level: 'danger', message: 'UPS-A01 출력 이상', assetId: 'UPS-01' },
-    additionalAlert: { level: 'danger', message: '전력 이중화 상실', assetId: 'UPS-01' },
+    alert: { level: 'danger', message: 'UPS-A01 출력 이상', assetId: 'UPS-A01' },
+    additionalAlert: { level: 'danger', message: '전력 이중화 상실', assetId: 'UPS-A01' },
     twin: { status: '장애', level: '긴급', mode: 'power', temp: 8.8, power: 0.65 },
     equipmentEffects: {
-      'UPS-01': { temp: 0, power: -1.5 },
-      'UPS-02': { status: '정상', temp: 0, power: 0 },
+      'UPS-A01': { temp: 0, power: -1.5 },
+      'UPS-B01': { status: '정상', temp: 0, power: 0 },
       'PDU-A': { temp: 0, power: -0.05 },
       'PDU-B': { status: '정상', temp: 0, power: 0 },
     },
@@ -128,8 +128,8 @@ export function sanitizeRuns(saved) {
     if (!Array.isArray(run?.targetIds) || !run.targetIds.length) continue;
     const targetIds = run.targetIds.filter(targetId => Object.hasOwn(equipmentLabels, targetId));
     if (id === 'mvp-ups-output' && targetIds.every(targetId => targetId.startsWith('UPS-'))) {
-      if (targetIds.includes('UPS-01')) targetIds.push('PDU-A');
-      if (targetIds.includes('UPS-02')) targetIds.push('PDU-B');
+      if (targetIds.includes('UPS-A01')) targetIds.push('PDU-A');
+      if (targetIds.includes('UPS-B01')) targetIds.push('PDU-B');
     }
     if (targetIds.length) runs[id] = { ...run, targetIds };
   }

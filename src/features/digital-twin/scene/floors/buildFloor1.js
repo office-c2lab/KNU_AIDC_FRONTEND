@@ -67,9 +67,9 @@ export function buildFloor1(context) {
 
   // --- Power room -------------------------------------------------------
   // Rear row: UPS A · battery · UPS B. Front row: transfer switch · switchgear.
-  upsCabinet(powerZone, -8.9, -6.2, 'UPS-01');
+  upsCabinet(powerZone, -8.9, -6.2, 'UPS-A01');
   upsCabinet(powerZone, -6.3, -6.2, 'BAT-01', 'BATTERY');
-  upsCabinet(powerZone, -3.7, -6.2, 'UPS-02');
+  upsCabinet(powerZone, -3.7, -6.2, 'UPS-B01');
   upsCabinet(powerZone, -8.0, -2.1, 'ATS-01', 'SWITCHGEAR');
   upsCabinet(powerZone, -4.6, -2.1, 'SWGR-01', 'SWITCHGEAR');
   upsCabinet(powerZone, -1.6, -6.2, 'PDU-A', 'SWITCHGEAR');

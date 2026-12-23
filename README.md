@@ -15,8 +15,10 @@ npm ci
 npm run dev
 ```
 
-백엔드가 다른 서버에서 실행되는 경우 `.env.local` 또는 실행 환경에
-`SSH_BACKEND_URL=http://backend.example.internal:8000`을 설정하고 Vite를 다시 시작합니다.
+백엔드가 다른 서버에서 실행되는 경우 프로젝트 루트의 `.env`에
+`SSH_BACKEND_URL=http://backend.example.internal:8000`을 설정합니다.
+배포 nginx를 통해 연결하려면 `SSH_BACKEND_URL`에 배포 주소를 넣고
+같은 `.env`에 `SSH_BACKEND_NGINX=true`를 추가합니다. 설정을 바꾼 뒤 Vite를 다시 시작합니다.
 프론트엔드 주소는 `http://localhost:5173`입니다. 랙 상세 화면에서 `터미널 열기`를 누르면
 같은 출처의 `GET /ssh/check`로 SSH 상태를 확인한 다음 `/ws/ssh`에 연결합니다.
 창을 닫거나 연결을 종료하면 브라우저 연결도 종료됩니다. 다시 접속하면 새 연결을 엽니다.

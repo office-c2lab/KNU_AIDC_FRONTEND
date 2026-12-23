@@ -133,3 +133,7 @@
   font-size: 14px;
   font-weight: 500;
 }
+
+.selected-asset-popup .selected-asset-terminal {
+  margin-top: 12px;
+}

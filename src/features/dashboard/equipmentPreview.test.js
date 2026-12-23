@@ -49,8 +49,8 @@ test('preview builds every real equipment model without changing application sta
     );
     const expected = {
       '1F': [
-        'UPS-01',
-        'UPS-02',
+        'UPS-A01',
+        'UPS-B01',
         'BAT-01',
         'PDU-A',
         'PDU-B',
@@ -68,7 +68,7 @@ test('preview builds every real equipment model without changing application sta
         'WAN-01',
         'SEC-SW-01',
         'SRV-01',
-        'SRV-04',
+        'WEB-01',
         'STO-01',
         'BAK-01',
         'CRAC-01',

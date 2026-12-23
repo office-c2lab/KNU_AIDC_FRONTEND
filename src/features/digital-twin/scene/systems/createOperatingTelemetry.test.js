@@ -46,7 +46,7 @@ test('all registered equipment exposes type-appropriate, finite, bounded virtual
 });
 
 test('virtual specifications and values are deterministic but change with simulation time', () => {
-  for (const id of ['SRV-01', 'STO-01', 'CORE-01', 'GPU-03', 'UPS-01', 'CH-01']) {
+  for (const id of ['SRV-01', 'STO-01', 'CORE-01', 'GPU-03', 'UPS-A01', 'CH-01']) {
     assert.deepEqual(snapshot(id, 10), snapshot(id, 10));
     assert.notDeepEqual(snapshot(id, 10).values, snapshot(id, 12).values, id);
   }
@@ -68,7 +68,7 @@ test('GPU overheating changes chip temperature, allocation, service and status t
 });
 
 test('server power, storage IO, network links, UPS load and cooling faults affect their own metrics', () => {
-  assert.equal(snapshot('SRV-04', 10, ['server']).values.operatingState, '정지');
+  assert.equal(snapshot('WEB-01', 10, ['server']).values.operatingState, '정지');
   const storageIncident = SCENARIOS.find(item => item.asset === 'STO-01').id;
   assert.ok(
     snapshot('STO-01', 10, [storageIncident]).values.readMiBps <
@@ -79,8 +79,8 @@ test('server power, storage IO, network links, UPS load and cooling faults affec
   assert.equal(network.receiveMbps, 0);
   assert.ok(network.portsUp < network.portsTotal);
   assert.ok(
-    snapshot('UPS-01', 10, ['ups']).values.upsLoadPercent >
-      snapshot('UPS-01', 10).values.upsLoadPercent
+    snapshot('UPS-A01', 10, ['ups']).values.upsLoadPercent >
+      snapshot('UPS-A01', 10).values.upsLoadPercent
   );
   assert.ok(
     snapshot('CH-01', 10, ['chiller']).values.coolingCop < snapshot('CH-01', 10).values.coolingCop

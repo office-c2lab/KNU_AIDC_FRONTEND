@@ -1,12 +1,5 @@
-// The ID a person sees, as the 3D view shows it. Code keeps the internal IDs (scene objects,
-// terminal targets, stored runs), so only what reaches the screen goes through this.
-export const ASSET_DISPLAY_IDS = {
-  'SRV-04': 'WEB-01',
-  'UPS-01': 'UPS-A01',
-  'UPS-02': 'UPS-B01',
-};
-
-export const assetDisplayId = id => ASSET_DISPLAY_IDS[id] ?? id;
+// Device IDs are shown as they are; there is no separate display ID any more.
+export const assetDisplayId = id => id;
 
 export const getAssetDisplayCopy = asset => asset;
 
@@ -91,7 +84,7 @@ export const DEFAULT_ASSET_CATALOG = [
     '공통 서비스와 보안 이벤트 수집 교육용 논리 장비가 배정된 랙.'
   ),
   asset(
-    'SRV-04',
+    'WEB-01',
     '웹 서버',
     'SERVER RACK',
     '2F',
@@ -253,7 +246,7 @@ export const DEFAULT_ASSET_CATALOG = [
 
   // 본관 1층 · 전력실
   asset(
-    'UPS-01',
+    'UPS-A01',
     'A계통 UPS',
     'UPS',
     '1F',
@@ -265,7 +258,7 @@ export const DEFAULT_ASSET_CATALOG = [
     'A계통 부하에 무정전 전원을 공급하는 장치.'
   ),
   asset(
-    'UPS-02',
+    'UPS-B01',
     'B계통 UPS',
     'UPS',
     '1F',

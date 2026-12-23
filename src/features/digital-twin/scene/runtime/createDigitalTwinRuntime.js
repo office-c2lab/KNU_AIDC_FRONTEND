@@ -25,6 +25,7 @@ import { coolingTypes } from '../config/operatingProfiles.js';
 import { FLOOR_INFO, FLOOR_Y, zones } from '../config/facilityConfig.js';
 import { SCENARIOS, SCENARIO_BY_ID } from '../config/scenarioConfig.js';
 import { assetTypeLabel } from '../config/assetTypeLabel.js';
+import { openRackTerminalById } from '../../openRackTerminalById.js';
 
 const catalogById = new Map(DEFAULT_ASSET_CATALOG.map(asset => [asset.id, asset]));
 const thermalRackTypes = new Set(['SERVER RACK', 'GPU SERVER RACK', 'STORAGE RACK']);
@@ -2213,14 +2214,14 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     );
   }
   // Cross-aisle runs share the service aisle between the two cabinet rows.
-  const powerAisleZ = (equipmentPosition('SWGR-01')[1] + equipmentPosition('UPS-01')[1]) / 2;
+  const powerAisleZ = (equipmentPosition('SWGR-01')[1] + equipmentPosition('UPS-A01')[1]) / 2;
   cabinetFeed(['ATS-01', 1], ['SWGR-01', -1], 'pa', 0.052);
-  cabinetFeed(['SWGR-01', 0], ['UPS-01', 0], 'pa', 0.052, { crossZ: powerAisleZ });
-  cabinetFeed(['SWGR-01', 1], ['UPS-02', 0], 'pb', 0.052, { crossZ: powerAisleZ });
-  cabinetFeed(['BAT-01', -1], ['UPS-01', 1], 'pa', 0.045, { showFlow: false });
+  cabinetFeed(['SWGR-01', 0], ['UPS-A01', 0], 'pa', 0.052, { crossZ: powerAisleZ });
+  cabinetFeed(['SWGR-01', 1], ['UPS-B01', 0], 'pb', 0.052, { crossZ: powerAisleZ });
+  cabinetFeed(['BAT-01', -1], ['UPS-A01', 1], 'pa', 0.045, { showFlow: false });
   for (const [feed, ups, post] of [
-    ['pa', 'UPS-01', -1],
-    ['pb', 'UPS-02', 1],
+    ['pa', 'UPS-A01', -1],
+    ['pb', 'UPS-B01', 1],
   ]) {
     const [x, z] = powerPost(ups, post);
     const riser = FEED_CONFIG[feed];
@@ -2528,8 +2529,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const powerInputDown = failed('ATS-01') || failed('SWGR-01');
     const coolantDegraded = failed('CH-01') || failed('PUMP-01') || failed('HEX-01');
     const feedFault = {
-      pa: powerInputDown || failed('UPS-01'),
-      pb: powerInputDown || failed('UPS-02'),
+      pa: powerInputDown || failed('UPS-A01'),
+      pb: powerInputDown || failed('UPS-B01'),
       cs: coolantDegraded,
       cr: coolantDegraded,
     };
@@ -2832,7 +2833,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       ],
       ups: [
         ['UPS 출력', 'A계통 이상'],
-        ['이중화', 'UPS-02 정상'],
+        ['이중화', 'UPS-B01 정상'],
       ],
       cdu: [
         ['냉각수 유량', '41%'],
@@ -2962,7 +2963,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   function activateRackControl(record) {
     if (record.terminalRackId) {
       const rack = registry.get(record.terminalRackId);
-      if (rack) twinActions.openRackTerminal(rack);
+      // Still inside the click, so the browser lets the terminal window open.
+      if (rack) openRackTerminalById(rack.id);
     } else if (record.door?.open) record.open = !record.open;
   }
   function updateInspector() {
@@ -3461,7 +3463,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       sec.classList.toggle('is-focused', chosen);
     }
     const hasFault = ids => ids.some(id => rank(id) >= 3);
-    const upsFault = hasFault(['UPS-01', 'UPS-02']),
+    const upsFault = hasFault(['UPS-A01', 'UPS-B01']),
       batteryFault = hasFault(['BAT-01']),
       cduFault = hasFault(['CDU-01']),
       chillerFault = hasFault(['CH-01', 'CH-02']),
@@ -3474,7 +3476,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const coolingLoad = chillerFault ? 87 : pumpFault ? 82 : cduFault ? 78 : 61;
     const upsLabel = r => (r >= 3 ? '이상' : r === 2 ? '주의' : '정상');
     document.getElementById('infra-ups-status').textContent =
-      upsLabel(rank('UPS-01')) + ' / ' + upsLabel(rank('UPS-02'));
+      upsLabel(rank('UPS-A01')) + ' / ' + upsLabel(rank('UPS-B01'));
     document.getElementById('infra-battery').innerHTML = battery + '<em>%</em>';
     document.getElementById('infra-power-pct').textContent = powerLoad + '%';
     document.getElementById('infra-power-bar').style.width = powerLoad + '%';
@@ -3835,8 +3837,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   });
   const handleGlobalKeydown = e => {
     if (paused) return; // Hidden behind the list view.
-    const { terminalTabs, terminalMinimized } = digitalTwinStore.getState();
-    if (terminalTabs.length && !terminalMinimized) return;
     if (digitalTwinStore.getState().notificationsOpen || e.defaultPrevented) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     if (e.key === '0' || e.key.toLowerCase() === 'r' || e.key === 'Escape') setZone('overview');

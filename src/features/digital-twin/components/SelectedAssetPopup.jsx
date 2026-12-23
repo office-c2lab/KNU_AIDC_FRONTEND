@@ -114,21 +114,21 @@ export default function SelectedAssetPopup({ admin = false }) {
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
             )}
-            {/* Trainees go straight to the device's terminal. */}
-            {training && !admin && rackHasTerminal(asset) && (
-              <button
-                type="button"
-                className={`${panelTab} selected-asset-scenario`}
-                onClick={() => openRackTerminalById(asset.id)}
-                aria-label={`${trainingAssetLabel(asset.id)} 터미널 열기`}
-              >
-                터미널 열기
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            )}
           </div>
         );
       })}
+      {/* Every rack with a KVM console opens its terminal, fault or not. */}
+      {rackHasTerminal(asset) && (
+        <button
+          type="button"
+          className={`${panelTab} selected-asset-scenario selected-asset-terminal`}
+          onClick={() => openRackTerminalById(asset.id)}
+          aria-label={`${trainingAssetLabel(asset.id)} 터미널 열기`}
+        >
+          터미널 열기
+          <ChevronRight size={16} aria-hidden="true" />
+        </button>
+      )}
     </section>
   );
 }

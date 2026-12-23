@@ -4,7 +4,7 @@ export const UPS_SCENARIO_ID = 'mvp-ups-output';
 const upsScenario = builtInScenarios.find(item => item.id === UPS_SCENARIO_ID);
 
 // Devices of the A feed that open the recovery panel while SC-03 runs on them.
-const RECOVERY_DEVICES = new Set(['UPS-01', 'PDU-A']);
+const RECOVERY_DEVICES = new Set(['UPS-A01', 'PDU-A']);
 
 export const canRecoverUps = (asset, incidentIds) =>
   RECOVERY_DEVICES.has(asset?.id) && incidentIds.has(trainingIncidentId(upsScenario, asset.id));

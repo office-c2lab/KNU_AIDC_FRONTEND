@@ -7,12 +7,12 @@ const scenario = builtInScenarios.find(item => item.id === UPS_SCENARIO_ID);
 
 test('only the A feed opens the UPS recovery, and only while SC-03 runs on it', () => {
   const running = new Set([
-    trainingIncidentId(scenario, 'UPS-01'),
-    trainingIncidentId(scenario, 'UPS-02'),
+    trainingIncidentId(scenario, 'UPS-A01'),
+    trainingIncidentId(scenario, 'UPS-B01'),
   ]);
-  assert.equal(canRecoverUps({ id: 'UPS-01' }, running), true);
-  assert.equal(canRecoverUps({ id: 'UPS-02' }, running), false);
-  assert.equal(canRecoverUps({ id: 'UPS-01' }, new Set()), false);
+  assert.equal(canRecoverUps({ id: 'UPS-A01' }, running), true);
+  assert.equal(canRecoverUps({ id: 'UPS-B01' }, running), false);
+  assert.equal(canRecoverUps({ id: 'UPS-A01' }, new Set()), false);
 });
 
 test('redundancy is restored only after every recovery step', () => {

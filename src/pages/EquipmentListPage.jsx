@@ -78,12 +78,11 @@ export default function EquipmentListPage() {
     );
     return training && admin ? `${adminPaths.scenario}/${training.id}` : null;
   };
+  // Cards without a scenario link: the trainee's UPS recovery, else any rack's terminal.
   const getAssetPress = asset => {
-    if (admin) return null;
-    if (canRecoverUps(asset, incidentIds))
+    if (!admin && canRecoverUps(asset, incidentIds))
       return { onPress: () => openUpsRecovery(asset.id), label: 'UPS 점검' };
-    return rackHasTerminal(asset) &&
-      builtInScenarios.some(item => incidentIds.has(trainingIncidentId(item, asset.id)))
+    return rackHasTerminal(asset)
       ? { onPress: () => openRackTerminalById(asset.id), label: '터미널 열기' }
       : null;
   };
