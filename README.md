@@ -20,7 +20,9 @@ npm run dev
 배포 nginx를 통해 연결하려면 `SSH_BACKEND_URL`에 배포 주소를 넣고
 같은 `.env`에 `SSH_BACKEND_NGINX=true`를 추가합니다. 설정을 바꾼 뒤 Vite를 다시 시작합니다.
 프론트엔드 주소는 `http://localhost:5173`입니다. 랙 상세 화면에서 `터미널 열기`를 누르면
-같은 출처의 `GET /ssh/check`로 SSH 상태를 확인한 다음 `/ws/ssh`에 연결합니다.
+같은 출처의 `GET /ssh/check/{device_id}`로 선택한 장비의 SSH 상태를 확인한 다음
+`/ws/ssh/{device_id}`에 연결합니다. WEB-01을 선택하면 `GET /ssh/check/WEB-01`을 호출한 뒤
+`/ws/ssh/WEB-01`에 연결합니다.
 창을 닫거나 연결을 종료하면 브라우저 연결도 종료됩니다. 다시 접속하면 새 연결을 엽니다.
 
 프론트엔드는 80열 × 24행으로 표시하고 터미널 문자열을 그대로 전송합니다.
@@ -34,11 +36,11 @@ SSH 대상과 계정 및 키를 관리합니다.
 해당 백엔드 주소로 바꿉니다.
 
 ```nginx
-location /ssh/ {
+location /ssh/check/ {
     proxy_pass http://127.0.0.1:8000;
 }
 
-location /ws/ssh {
+location /ws/ssh/ {
     proxy_pass http://127.0.0.1:8000;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;

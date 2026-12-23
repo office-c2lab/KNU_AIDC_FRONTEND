@@ -1,7 +1,7 @@
 const connectionTimeout = 15_000;
 
 // The FastAPI contract uses text frames and keeps its PTY at 80 columns × 24 rows.
-export function connectSshTerminal(terminal, onStatus, location = window.location) {
+export function connectSshTerminal(terminal, deviceId, onStatus, location = window.location) {
   const abort = new AbortController();
   let socket;
   let input;
@@ -41,19 +41,39 @@ export function connectSshTerminal(terminal, onStatus, location = window.locatio
 
   async function open() {
     try {
-      const response = await fetch('/ssh/check', { signal: abort.signal, cache: 'no-store' });
+      const devicePath = encodeURIComponent(deviceId);
+      const response = await fetch(`/ssh/check/${devicePath}`, {
+        signal: abort.signal,
+        cache: 'no-store',
+      });
       if (response.status === 401 || response.status === 403) {
         finish('error', 'SSH 터미널 접속 권한을 확인해 주세요.');
         return;
       }
-      if (!response.ok || (await response.json()).connected !== true) {
+      if (!response.ok) {
+        finish('error', `SSH 접속 확인 요청에 실패했습니다. (HTTP ${response.status})`);
+        return;
+      }
+      if (response.headers.get('content-type')?.includes('text/html')) {
+        finish(
+          'error',
+          'SSH 접속 확인 API가 HTML을 반환했습니다. 서버의 프록시 경로를 확인해 주세요.'
+        );
+        return;
+      }
+      const result = await response.json().catch(() => null);
+      if (typeof result?.connected !== 'boolean') {
+        finish('error', 'SSH 접속 확인 API의 응답 형식이 올바르지 않습니다.');
+        return;
+      }
+      if (!result.connected) {
         finish('error', '백엔드가 SSH 접속을 확인하지 못했습니다.');
         return;
       }
       if (disposed) return;
 
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      socket = new WebSocket(`${protocol}//${location.host}/ws/ssh`);
+      socket = new WebSocket(`${protocol}//${location.host}/ws/ssh/${devicePath}`);
       socket.onopen = () => {
         opened = true;
         clearTimeout(timeout);

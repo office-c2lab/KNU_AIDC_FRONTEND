@@ -17,6 +17,7 @@ export default function EquipmentCatalog({
   visibleAssets = assets,
   statusFilter = 'all',
   showScenarioProgress = false,
+  showIpAddress = false,
   activeTargetIds,
   highlightedAssetId,
   // Optional per-device link, e.g. to the scenario running on it; other cards stay inert.
@@ -160,6 +161,10 @@ export default function EquipmentCatalog({
                 const tone = equipmentStatusKey(status);
                 const displayId = asset.displayId ?? assetDisplayId(asset.id);
                 const statusLabel = inProgress ? `${status}, 시나리오 진행 중` : status;
+                const ipAddress = showIpAddress ? asset.ipAddress : undefined;
+                const cardLabel = [displayId, asset.name, ipAddress, statusLabel]
+                  .filter(Boolean)
+                  .join(', ');
                 const link = getAssetLink?.(asset);
                 const press = link ? null : getAssetPress?.(asset);
                 const CardTag = link ? Link : press ? 'button' : Card;
@@ -180,17 +185,18 @@ export default function EquipmentCatalog({
                     }
                     aria-label={
                       link
-                        ? `${displayId}, ${asset.name}, ${statusLabel}, 시나리오 자세히 보기`
+                        ? `${cardLabel}, 시나리오 자세히 보기`
                         : press
-                          ? `${displayId}, ${asset.name}, ${statusLabel}, ${press.label}`
+                          ? `${cardLabel}, ${press.label}`
                           : clickable
-                            ? `${displayId}, ${asset.name}, ${statusLabel}, 상세 보기`
+                            ? `${cardLabel}, 상세 보기`
                             : undefined
                     }
                   >
                     <div className={uiClass('equipment-catalog-asset-name')}>
                       <strong>{displayId}</strong>
                       <small>{asset.name.replace(asset.id, '').trim() || asset.type}</small>
+                      {ipAddress && <small>IP {ipAddress}</small>}
                     </div>
                     <div className={uiClass('equipment-catalog-model')}>
                       {thumbnails[asset.id] ? (

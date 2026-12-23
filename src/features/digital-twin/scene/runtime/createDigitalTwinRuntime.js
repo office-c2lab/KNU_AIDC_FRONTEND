@@ -16,7 +16,6 @@ import {
   createFacilityAlertOutline,
   getFacilityLocalBounds,
 } from '../systems/createFacilityAlertOutline.js';
-import { createFloorIncidentLabels } from '../systems/createFloorIncidentLabels.js';
 import { animateRackMechanism } from '../systems/rackMechanism.js';
 import { createAssetFactories } from '../assets/createAssetFactories.js';
 import { digitalTwinStore } from '../../../../stores/digitalTwinStore.js';
@@ -535,6 +534,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     titanium: mat(0x5e7889, 0.81, 0.31),
     pcb: mat(0x153b3f, 0.21, 0.55),
     copper: mat(0xbc7650, 0.82, 0.25),
+    firewall: mat(0xb66a3a, 0.42, 0.4),
     nickel: mat(0x8ea9b5, 0.8, 0.29),
     plastic: mat(0x2c4252, 0.15, 0.65),
     insulation: mat(0x132230, 0.05, 0.78),
@@ -678,11 +678,13 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     ctx.fillRect(26, 232, 460 * (bad ? 0.25 : warn ? 0.62 : 0.88), 7);
     texture.needsUpdate = true;
   }
-  function serviceDrawer(root, id, gpu, door) {
+  function serviceDrawer(root, id, door, { gpu = false, firewall = false } = {}) {
     const assembly = new THREE.Group();
-    const height = gpu ? 1.7085 : 1.9085;
+    const height = firewall ? 1.68 : gpu ? 1.7085 : 1.9085;
+    if (firewall) assembly.name = 'firewall-drawer';
     assembly.position.set(0, height, 0);
     root.add(assembly);
+    const chassis = firewall ? engineeringMats.firewall : engineeringMats.blackAnodized;
     // Two vacant U slots used by a slide-out service sled; telescopic steel guide rails.
     for (const sx of [-0.47, 0.47]) {
       box(root, 0.035, 0.025, 0.85, sx, height - 0.132, 0.14, engineeringMats.silver, {
@@ -690,7 +692,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       });
       box(assembly, 0.039, 0.06, 0.77, sx, -0.03, 0.15, engineeringMats.titanium, { cast: false });
     }
-    box(assembly, 1.04, 0.056, 0.82, 0, -0.086, 0.16, engineeringMats.blackAnodized, {
+    box(assembly, 1.04, 0.056, 0.82, 0, -0.086, 0.16, chassis, {
       cast: false,
     });
     box(assembly, 0.93, 0.024, 0.68, 0, -0.046, 0.13, engineeringMats.pcb, { cast: false });
@@ -748,21 +750,34 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         blade.rotation.y = -theta;
       }
     }
-    box(assembly, 1.08, 0.18, 0.065, 0, -0.003, 0.605, engineeringMats.titanium, { cast: false });
+    const face = firewall ? engineeringMats.firewall : engineeringMats.titanium;
+    box(assembly, 1.08, 0.18, 0.065, 0, -0.003, 0.605, face, { cast: false });
     for (const x of [-0.46, 0.46]) {
       box(assembly, 0.12, 0.07, 0.09, x, 0, 0.666, engineeringMats.silver, { cast: false });
       tubeCylinder(assembly, 0.019, 0.027, x, 0, 0.715, engineeringMats.graphite, 'z', 8);
     }
+    if (firewall) {
+      const ports = Array.from({ length: 6 }, (_, index) => [-0.23 + index * 0.092, 0.047, 0.643]);
+      instanceBoxes(assembly, 0.073, 0.04, 0.018, ports, engineeringMats.graphite);
+      instanceBoxes(
+        assembly,
+        0.027,
+        0.008,
+        0.006,
+        ports.map(([x, y, z]) => [x, y + 0.008, z + 0.011]),
+        engineeringMats.warm
+      );
+    }
     textPlate(
       assembly,
-      gpu ? 'GPU SLED / 2U' : 'SERVER / 2U',
+      firewall ? 'FIREWALL / 2U' : gpu ? 'GPU SLED / 2U' : 'SERVER / 2U',
       0,
-      0,
+      firewall ? -0.032 : 0,
       0.646,
       0.66,
-      0.1,
-      '#c8eff6',
-      '#1b354a'
+      firewall ? 0.067 : 0.1,
+      firewall ? '#ffe0b7' : '#c8eff6',
+      firewall ? '#623a29' : '#1b354a'
     );
     const indicator = glowStrip(
       assembly,
@@ -866,7 +881,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const rec = { group: assembly, screenPivot, screenLed, door, id, indicator };
     engineeringDrawers.push(rec);
   }
-  function engineeringRack(root, id, gpu, door) {
+  function engineeringRack(root, id, gpu, door, hasFirewall) {
     const detail = new THREE.Group();
     detail.name = 'internal-machinery:' + id;
     root.add(detail);
@@ -953,8 +968,9 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
       textPlate(detail, 'LC IN / OUT', 0.19, 2.2, -0.651, 0.65, 0.13, '#b8effe', '#174153');
     }
     engineeringDetails.push({ group: detail, root, id, kind: 'rack' });
-    serviceDrawer(root, id, gpu, door);
-    if (gpu) serviceDrawer(root, id, false, door);
+    serviceDrawer(root, id, door, { gpu });
+    if (gpu) serviceDrawer(root, id, door);
+    if (hasFirewall) serviceDrawer(root, id, door, { firewall: true });
     kvmConsoleDrawer(root, id, gpu, door);
   }
   function engineeringCdu(root, id) {
@@ -3161,22 +3177,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     const bounds = getFacilityLocalBounds(group);
     floorAlertOutlines.set(key, createFacilityAlertOutline(group, key, bounds));
   }
-  const floorIncidentLabels = createFloorIncidentLabels({
-    host,
-    getLeftInset: getExplorerInset,
-    container: $('#floor-incident-labels'),
-    groups: { ...floorGroups },
-    outlines: floorAlertOutlines,
-    getScenario: id => SCENARIO_BY_ID.get(id),
-    getAsset: id => registry.get(id),
-    onSelect: scenario => {
-      chosenScenarioId = scenario.id;
-      selectedIncidentId = scenario.id;
-      twinActions.setScenarioState({ chosenScenarioId, selectedIncidentId });
-      focusAsset(scenario.asset);
-      setInspectorTab('asset');
-    },
-  });
   function updateZoneIncidentCounts() {
     const incidents = [...activeIncidents.values()];
     root.querySelectorAll('.zone-nav [data-zone]').forEach(b => {
@@ -3255,7 +3255,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     issueLinks.length = 0;
   }
   function updateIssueVisuals() {
-    floorIncidentLabels.sync(activeIncidents.values());
     clearIssueMeshes();
     const impacted = [...registry.values()].filter(a => getAssetStatus(a) !== '정상');
     for (const a of impacted) {
@@ -3365,7 +3364,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     updateNocWall();
   }
   function updateAlertLabels() {
-    floorIncidentLabels.update(camera, activeFloor);
     for (const [id, btn] of issueLabels) {
       const a = registry.get(id),
         issue = issueMeshes.get(id);
@@ -4285,7 +4283,6 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     resizeObserver.disconnect();
     explorerEvents.abort();
     unsubscribeTwinStore();
-    floorIncidentLabels.dispose();
     clearIssueMeshes();
     for (const outline of floorAlertOutlines.values()) {
       outline.removeFromParent();

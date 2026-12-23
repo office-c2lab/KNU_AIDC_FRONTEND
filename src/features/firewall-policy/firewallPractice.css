@@ -1,0 +1,319 @@
+.firewall-practice-page {
+  height: 100dvh;
+  overflow: auto;
+  padding: clamp(18px, 4vw, 44px) clamp(12px, 4vw, 36px);
+  background: radial-gradient(ellipse at top, #152c43 0%, #0b1525 62%);
+  color: var(--color-dashboard-text);
+  color-scheme: dark;
+  font-family: var(--font-interface);
+}
+
+.firewall-practice-content {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 980px);
+  margin-inline: auto;
+  --firewall-gutter: clamp(14px, 3vw, 24px);
+}
+
+.firewall-settings-header {
+  padding: 21px var(--firewall-gutter);
+  border-radius: var(--radius-dashboard-panel);
+}
+
+.firewall-settings-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.firewall-settings-icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid #386382;
+  border-radius: var(--radius-dashboard-instrument);
+  background: #142d45;
+  color: #91d7f6;
+}
+
+.firewall-settings-header h1 {
+  margin: 0;
+  color: var(--color-dashboard-heading);
+  font-size: clamp(18px, 3vw, 25px);
+  font-weight: 750;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.firewall-settings-header p,
+.firewall-rules-toolbar p {
+  margin: 5px 0 0;
+  color: var(--color-dashboard-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.firewall-rules-panel {
+  min-width: 0;
+  border-radius: var(--radius-dashboard-panel);
+}
+
+.firewall-rules-section {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.firewall-rules-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px var(--firewall-gutter);
+}
+
+.firewall-rules-toolbar h2 {
+  margin: 0;
+  color: var(--color-dashboard-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.firewall-rules-toolbar h2 span {
+  color: var(--color-dashboard-muted);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.firewall-rule-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.firewall-button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid #4687ac;
+  border-radius: 6px;
+  background: #173650;
+  color: #e4f3ff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.firewall-button:hover {
+  background: #214963;
+}
+
+.firewall-button-secondary {
+  border-color: #345775;
+  background: transparent;
+  color: #bed3e8;
+}
+
+.firewall-button:focus-visible,
+.firewall-rules-panel input:focus-visible {
+  outline: 2px solid #76ddff;
+  outline-offset: 2px;
+}
+
+.firewall-rules-panel table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.firewall-rules-panel :is(th, td) {
+  padding: 13px var(--firewall-gutter);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+.firewall-rules-panel th {
+  padding-block: 10px;
+  border-block: 1px solid var(--color-dashboard-divider);
+  background: #132940;
+  color: #afc7de;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.firewall-rules-panel th:first-child {
+  width: 22%;
+}
+
+.firewall-rules-panel th:nth-child(2) {
+  width: 39%;
+}
+
+.firewall-rules-panel td {
+  border-bottom: 1px solid var(--color-dashboard-row-divider);
+}
+
+.firewall-rules-panel tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.firewall-rules-panel tbody tr:nth-child(even) {
+  background: #14294138;
+}
+
+.firewall-port,
+.firewall-source,
+.firewall-rules-panel input {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.firewall-port {
+  display: inline-block;
+  min-width: 44px;
+  padding: 4px 7px;
+  border: 1px solid #335572;
+  border-radius: 4px;
+  background: #11263d;
+  color: #a9d9f5;
+  text-align: center;
+}
+
+.firewall-source {
+  color: #d6e9fc;
+}
+
+.firewall-rules-panel[data-editing='true'] td {
+  padding-block: 9px;
+}
+
+.firewall-rules-panel input {
+  width: 100%;
+  min-width: 0;
+  max-width: 260px;
+  min-height: 37px;
+  padding: 6px 9px;
+  border: 1px solid #426587;
+  border-radius: 5px;
+  background: #081426;
+  color: #edf6ff;
+  font-size: 14px;
+}
+
+.firewall-rules-panel input[aria-invalid='true'] {
+  border-color: var(--color-dashboard-fault);
+}
+
+.firewall-rules-panel input::placeholder {
+  color: var(--color-dashboard-muted);
+}
+
+.firewall-toast p svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.firewall-toast {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px var(--firewall-gutter);
+  border: 1px solid #337b6c;
+  border-radius: var(--radius-dashboard-instrument);
+  background: #102d30;
+  box-shadow: var(--shadow-dashboard-panel);
+  color: var(--color-dashboard-normal);
+}
+
+.firewall-toast[data-tone='warning'] {
+  border-color: #86683e;
+  background: #30291f;
+  color: var(--color-dashboard-warning);
+}
+
+.firewall-toast[data-tone='error'] {
+  border-color: #8d4856;
+  background: #31212d;
+  color: #ffabb2;
+}
+
+.firewall-toast p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.firewall-toast button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -2px -4px 0 0;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.firewall-toast button:hover {
+  background: #ffffff1a;
+}
+
+@media (max-width: 490px) {
+  .firewall-practice-content {
+    gap: 14px;
+  }
+
+  .firewall-settings-header {
+    padding-block: 16px;
+  }
+
+  .firewall-settings-identity {
+    gap: 10px;
+  }
+
+  .firewall-settings-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .firewall-settings-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .firewall-rules-panel :is(th, td) {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  .firewall-rules-panel :is(th, td):first-child {
+    padding-inline-start: var(--firewall-gutter);
+  }
+
+  .firewall-rules-panel :is(th, td):last-child {
+    padding-inline-end: var(--firewall-gutter);
+  }
+
+  .firewall-rules-panel th:nth-child(2) {
+    width: 45%;
+  }
+
+  .firewall-rules-panel input {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+}

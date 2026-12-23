@@ -5,9 +5,14 @@ import { uiClass } from '../styles/interfaceStyles.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 import { useDemoSessionStore } from '../stores/demoSessionStore.js';
 import { connectSshTerminal } from '../features/digital-twin/connectSshTerminal.js';
+import { enableTerminalSelectionCopy } from '../features/digital-twin/copyTerminalSelection.js';
 import { rackHasTerminal } from '../features/digital-twin/openRackTerminalById.js';
-import { assetDisplayId } from '../features/digital-twin/scene/config/assetCatalog.js';
+import {
+  assetDisplayId,
+  rackHasFirewall,
+} from '../features/digital-twin/scene/config/assetCatalog.js';
 import { studentPaths } from '../router/appPaths.js';
+import FirewallSettingsPage from '../features/firewall-policy/FirewallSettingsPage.jsx';
 import '@xterm/xterm/css/xterm.css';
 import './TerminalPage.css';
 
@@ -42,6 +47,7 @@ function TerminalPane({ tab, active, controls, onStatus }) {
     let terminal;
     let session;
     let observer;
+    let disableSelectionCopy;
     const registry = controls.current;
     import('@xterm/xterm')
       .then(({ Terminal }) => {
@@ -68,6 +74,7 @@ function TerminalPane({ tab, active, controls, onStatus }) {
         });
         const host = hostRef.current;
         terminal.open(host);
+        disableSelectionCopy = enableTerminalSelectionCopy(terminal);
         fitTerminal(terminal, host);
         observer = new ResizeObserver(() => fitTerminal(terminal, host));
         observer.observe(host);
@@ -76,7 +83,7 @@ function TerminalPane({ tab, active, controls, onStatus }) {
         terminal.writeln('');
         const connect = () => {
           if (session) return;
-          session = connectSshTerminal(terminal, next => {
+          session = connectSshTerminal(terminal, tab.rackId, next => {
             if (next === 'closed' || next === 'error') session = null;
             onStatus(tab.key, next);
           });
@@ -96,6 +103,7 @@ function TerminalPane({ tab, active, controls, onStatus }) {
       delete registry[tab.key];
       observer?.disconnect();
       session?.dispose();
+      disableSelectionCopy?.();
       terminal?.dispose();
     };
     // A tab is one session for its whole life.
@@ -250,7 +258,13 @@ function TerminalWindow() {
 
 export default function TerminalPage() {
   const hasEntered = useDemoSessionStore(state => state.hasEntered);
+  const [params] = useSearchParams();
   if (!hasEntered) return <Navigate to={studentPaths.login} replace />;
+  const rackId = params.get('rack');
+  const purpose = params.get('purpose');
+  if ((purpose === 'firewall' || purpose === 'firewall-practice') && rackHasFirewall(rackId)) {
+    return <FirewallSettingsPage rackId={rackId} />;
+  }
   return (
     <div className="terminal-page">
       <TerminalWindow />

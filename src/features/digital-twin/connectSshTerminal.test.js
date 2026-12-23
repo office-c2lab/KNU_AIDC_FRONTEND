@@ -63,8 +63,8 @@ function mockConnection(t, fetchResponse = async () => Response.json({ connected
     get inputDisposals() {
       return inputDisposals;
     },
-    start: (target = location) =>
-      connectSshTerminal(terminal, status => statuses.push(status), target),
+    start: (target = location, deviceId = 'WEB-01') =>
+      connectSshTerminal(terminal, deviceId, status => statuses.push(status), target),
   };
 }
 
@@ -77,11 +77,11 @@ test('checks SSH and sends terminal text unchanged over one same-origin WebSocke
   await flush();
 
   const [[checkUrl, options]] = mock.fetch.mock.calls.map(call => call.arguments);
-  assert.equal(checkUrl, '/ssh/check');
+  assert.equal(checkUrl, '/ssh/check/WEB-01');
   assert.equal(options.cache, 'no-store');
   assert.equal(mock.sockets.length, 1);
   const [socket] = mock.sockets;
-  assert.equal(socket.url, 'wss://lab.example.test:8443/ws/ssh');
+  assert.equal(socket.url, 'wss://lab.example.test:8443/ws/ssh/WEB-01');
   assert.equal(mock.terminal.options.disableStdin, true);
 
   socket.open();
@@ -101,6 +101,17 @@ test('checks SSH and sends terminal text unchanged over one same-origin WebSocke
   assert.equal(socket.onmessage, null);
 });
 
+test('encodes the same device ID in the check and WebSocket paths', async t => {
+  const mock = mockConnection(t);
+  const session = mock.start(location, 'SRV/01 #2');
+  t.after(session.dispose);
+  await flush();
+
+  const [checkUrl] = mock.fetch.mock.calls[0].arguments;
+  assert.equal(checkUrl, '/ssh/check/SRV%2F01%20%232');
+  assert.equal(mock.sockets[0].url, 'wss://lab.example.test:8443/ws/ssh/SRV%2F01%20%232');
+});
+
 test('blocks session creation when the check is refused or SSH is unavailable', async t => {
   for (const [name, response] of [
     ['access refused', new Response(null, { status: 403 })],
@@ -116,6 +127,23 @@ test('blocks session creation when the check is refused or SSH is unavailable', 
       assert.equal(mock.terminal.options.disableStdin, true);
     });
   }
+});
+
+test('reports an HTML response from the proxy before opening a WebSocket', async t => {
+  const mock = mockConnection(
+    t,
+    async () =>
+      new Response('<!doctype html><title>Digital Twin</title>', {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      })
+  );
+  const session = mock.start();
+  t.after(session.dispose);
+  await flush();
+
+  assert.match(mock.output.at(-1), /API가 HTML을 반환했습니다/);
+  assert.deepEqual(mock.statuses, ['connecting', 'error']);
+  assert.equal(mock.sockets.length, 0);
 });
 
 test('cancelled checks cannot create a socket after the window closes', async t => {
@@ -137,7 +165,7 @@ test('disconnect and reconnect manage independent sockets and dispose input hand
   const first = mock.start(origin);
   await flush();
   const [socket] = mock.sockets;
-  assert.equal(socket.url, 'ws://localhost:5173/ws/ssh');
+  assert.equal(socket.url, 'ws://localhost:5173/ws/ssh/WEB-01');
   socket.open();
   first.disconnect();
   assert.equal(socket.closed, true);

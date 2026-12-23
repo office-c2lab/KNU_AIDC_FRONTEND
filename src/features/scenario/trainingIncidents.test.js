@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_ASSET_CATALOG } from '../digital-twin/scene/config/assetCatalog.js';
+import {
+  DEFAULT_ASSET_CATALOG,
+  SRV_01_PRACTICE_IP,
+} from '../digital-twin/scene/config/assetCatalog.js';
 import {
   getTrainingRuns,
   SCENARIO_BY_ID,
@@ -9,14 +12,27 @@ import {
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
 import { digitalTwinStore } from '../../stores/digitalTwinStore.js';
 import {
+  saveFirewallPracticeSources,
+  startFirewallPractice,
+  stopFirewallPractice,
+  useFirewallSettingsStore,
+} from '../firewall-policy/firewallStore.js';
+import {
+  FIREWALL_PRACTICE_RULES,
+  FIREWALL_RULES_BY_RACK,
+  isFirewallPracticeRecovered,
+  normalizeFirewallSource,
+} from '../firewall-policy/firewallRules.js';
+import {
   builtInScenarios,
   getScenarioAlerts,
   getTrainingIncidents,
   scenarioIncidentAssetIds,
+  WEB_FIREWALL_SCENARIO_ID,
 } from './scenarioCatalog.js';
 import { rackHasTerminal } from '../digital-twin/openRackTerminalById.js';
 
-const [cpu, login, communication] = builtInScenarios;
+const [cpu, login, communication, firewall] = builtInScenarios;
 const startedAt = '2026-12-22T01:00:00.000Z';
 
 test('each target device of each scenario has a complete twin scenario', () => {
@@ -123,6 +139,75 @@ test('scenario management and device incidents share the same Zustand state', ()
   assert.deepEqual(store.getState().incidents, []);
 });
 
+test('SC-04 starts and stops only its own WEB-01 firewall practice in the shared store', () => {
+  const store = digitalTwinStore;
+  store.getState().resetTwinState();
+  useFirewallSettingsStore.setState({ sourcesByRack: {} });
+  const normalSources = ['10.10.0.0/24', '0.0.0.0/0', '192.0.2.0/24', '10.10.0.30/32'];
+  assert.equal(useFirewallSettingsStore.getState().saveSources('WEB-01', normalSources), true);
+  store.getState().toggleTrainingScenario(cpu.id, ['WEB-01']);
+  const unrelatedIncidents = store.getState().incidents;
+  startFirewallPractice();
+  stopFirewallPractice();
+  assert.equal(store.getState().incidents, unrelatedIncidents);
+  store.getState().toggleTrainingScenario(cpu.id);
+
+  startFirewallPractice();
+  const incidents = store.getState().incidents;
+  assert.deepEqual(getTrainingRuns(incidents)[WEB_FIREWALL_SCENARIO_ID]?.targetIds, ['WEB-01']);
+  const { getAssetIssues, getAssetStatus, getOperatingData } = createIncidentSelectors({
+    clock: { elapsedTime: 0 },
+    activeIncidents: new Map(incidents.map(incident => [incident.id, incident])),
+    scenarioById: SCENARIO_BY_ID,
+  });
+  const web = DEFAULT_ASSET_CATALOG.find(asset => asset.id === 'WEB-01');
+  const srv = DEFAULT_ASSET_CATALOG.find(asset => asset.id === 'SRV-01');
+  assert.deepEqual(Object.keys(firewall.equipmentLabels), ['WEB-01', 'SRV-01']);
+  assert.equal(web.ipAddress, '10.10.0.11');
+  assert.equal(srv.ipAddress, '10.10.0.12');
+  assert.equal(getAssetStatus(web), '장애');
+  assert.equal(getAssetStatus(srv), '주의');
+  assert.equal(getAssetIssues(srv.id)[0].reason, 'WEB-01 접속 실패');
+  assert.notEqual(getOperatingData(srv).values.operatingState, '정지');
+  assert.notEqual(getOperatingData(web).values.operatingState, '정지');
+  startFirewallPractice();
+  assert.equal(store.getState().incidents, incidents);
+  const [{ started }] = incidents;
+  assert.deepEqual(
+    FIREWALL_RULES_BY_RACK['WEB-01'].map(rule => rule.port),
+    [22, 443, 8080, 9090]
+  );
+  const sources = FIREWALL_RULES_BY_RACK['WEB-01'].map(rule => rule.source);
+  const initialSources = FIREWALL_PRACTICE_RULES.map(rule => rule.source);
+  assert.deepEqual(sources, ['10.10.0.0/24', '0.0.0.0/0', '10.10.0.12/32', '10.10.0.30/32']);
+  assert.equal(normalizeFirewallSource(SRV_01_PRACTICE_IP), sources[2]);
+  assert.deepEqual(initialSources, ['10.10.0.0/24', '0.0.0.0/0', '10.10.0.21/32', '10.10.0.30/32']);
+  assert.equal(isFirewallPracticeRecovered(initialSources), false);
+  assert.equal(isFirewallPracticeRecovered(sources), true);
+  for (const index of sources.keys()) {
+    const changed = sources.map((source, i) => (i === index ? '192.0.2.1/32' : source));
+    assert.equal(isFirewallPracticeRecovered(changed), false);
+  }
+  assert.equal(
+    saveFirewallPracticeSources(started, [
+      '10.10.0.0/24',
+      '0.0.0.0/0',
+      '256.0.0.0/0',
+      '10.10.0.30/32',
+    ]),
+    false
+  );
+  assert.equal(saveFirewallPracticeSources(new Date(+started - 1000), sources), false);
+  assert.equal(store.getState().incidents, incidents);
+  assert.equal(saveFirewallPracticeSources(started, sources), true);
+  assert.deepEqual(store.getState().incidents[0].firewallSources, sources);
+  stopFirewallPractice();
+  stopFirewallPractice();
+  assert.deepEqual(store.getState().incidents, []);
+  assert.equal(saveFirewallPracticeSources(started, sources), false);
+  assert.deepEqual(useFirewallSettingsStore.getState().sourcesByRack['WEB-01'], normalSources);
+});
+
 test('a second tab restores and follows both kinds of incidents without writing them back', async t => {
   const storageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const listenerDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'addEventListener');
@@ -191,7 +276,7 @@ test('a second tab restores and follows both kinds of incidents without writing 
   admin.getState().toggleTrainingScenario(communication.id, ['WEB-01', 'SRV-01']);
   notify();
   const runs = getTrainingRuns(student.getState().incidents);
-  assert.equal(getScenarioAlerts(runs)[0].message, 'WEB-01 데이터 조회 실패');
+  assert.equal(getScenarioAlerts(runs)[0].message, 'WEB-01 서비스 오류 발생');
   const selectors = createIncidentSelectors({
     clock: { elapsedTime: 0 },
     activeIncidents: new Map(student.getState().incidents.map(item => [item.id, item])),
@@ -207,4 +292,11 @@ test('a second tab restores and follows both kinds of incidents without writing 
     );
   }
   assert.equal(writes, 5);
+
+  admin.getState().resetIncidents();
+  admin.getState().toggleTrainingScenario(WEB_FIREWALL_SCENARIO_ID, ['WEB-01']);
+  const firewallSources = FIREWALL_RULES_BY_RACK['WEB-01'].map(rule => rule.source);
+  admin.getState().setIncidents([{ ...admin.getState().incidents[0], firewallSources }]);
+  notify();
+  assert.deepEqual(student.getState().incidents[0].firewallSources, firewallSources);
 });

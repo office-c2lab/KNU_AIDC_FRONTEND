@@ -3,7 +3,6 @@ import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import EquipmentCatalog from '../dashboard/EquipmentCatalog.jsx';
 import { facilityGroups } from '../dashboard/facilityEquipment.js';
-import { openRackTerminalById, rackHasTerminal } from '../digital-twin/openRackTerminalById.js';
 import { useDigitalTwinStore } from '../../stores/digitalTwinStore.js';
 import ScenarioResponse from './ScenarioResponse.jsx';
 import './scenario.css';
@@ -20,16 +19,17 @@ export default function ScenarioDetail({
   selected,
   run,
   onToggleRun,
-  runBlocked = false,
+  runBlockedMessage = '',
   incidents,
   listTo,
 }) {
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const eligibleAssets = useMemo(
     () =>
-      assets
-        .filter(asset => Object.hasOwn(selected.equipmentLabels, asset.id))
-        .map(asset => ({ ...asset, displayId: selected.equipmentLabels[asset.id] })),
+      Object.entries(selected.equipmentLabels).flatMap(([id, displayId]) => {
+        const asset = assets.find(item => item.id === id);
+        return asset ? [{ ...asset, displayId, ...selected.equipmentDetails?.[id] }] : [];
+      }),
     [assets, selected]
   );
   const active = Boolean(run?.active);
@@ -84,14 +84,6 @@ export default function ScenarioDetail({
               incidents={incidents}
               activeTargetIds={activeTargetIds}
               showScenarioProgress
-              getAssetPress={
-                selected.incidentAssetIds
-                  ? asset =>
-                      rackHasTerminal(asset)
-                        ? { onPress: () => openRackTerminalById(asset.id), label: '터미널 열기' }
-                        : null
-                  : undefined
-              }
             />
           ) : (
             <p className="admin-scenario-empty admin-scenario-empty-box">
@@ -104,14 +96,20 @@ export default function ScenarioDetail({
 
         {onToggleRun && (
           <div className="admin-scenario-run">
+            {runBlockedMessage && (
+              <p className="admin-scenario-run-notice" id="scenario-run-blocked" role="status">
+                {runBlockedMessage}
+              </p>
+            )}
             <button
               type="button"
               className="admin-scenario-run-button"
               data-active={active}
-              disabled={!active && (runBlocked || eligibleAssets.length === 0)}
+              disabled={!active && (Boolean(runBlockedMessage) || eligibleAssets.length === 0)}
+              aria-describedby={runBlockedMessage ? 'scenario-run-blocked' : undefined}
               onClick={() => onToggleRun(eligibleAssets.map(asset => asset.id))}
             >
-              {active ? '시나리오 종료' : runBlocked ? '다른 시나리오 진행 중' : '시나리오 실행'}
+              {active ? '시나리오 종료' : '시나리오 실행'}
             </button>
           </div>
         )}

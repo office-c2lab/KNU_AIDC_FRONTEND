@@ -2,12 +2,14 @@ import { create } from 'zustand';
 import { DEFAULT_ASSET_CATALOG } from '../features/digital-twin/scene/config/assetCatalog.js';
 import { SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
+import { isFirewallSources } from '../features/firewall-policy/firewallRules.js';
 import {
   builtInScenarios,
   getTrainingIncidents,
   sanitizeRuns,
   scenarioIncidentAssetIds,
   trainingIncidentId,
+  WEB_FIREWALL_SCENARIO_ID,
 } from '../features/scenario/scenarioCatalog.js';
 
 const scenarioById = SCENARIO_BY_ID;
@@ -40,10 +42,14 @@ function readSharedIncidents() {
     if (Array.isArray(saved?.incidents)) {
       return saved.incidents
         .filter(item => scenarioById.has(item?.id) && Number.isFinite(Date.parse(item.started)))
-        .map(({ id, stage, started }) => ({
+        .map(({ id, stage, started, firewallSources }) => ({
           id,
           stage: Number.isInteger(stage) && stage >= 0 && stage <= 3 ? stage : 0,
           started: new Date(started),
+          ...(scenarioById.get(id)?.training === WEB_FIREWALL_SCENARIO_ID &&
+          isFirewallSources(firewallSources)
+            ? { firewallSources }
+            : {}),
         }));
     }
     // Earlier versions kept only the training runs under this storage key.

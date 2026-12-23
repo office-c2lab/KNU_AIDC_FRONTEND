@@ -4,6 +4,7 @@ const labelsFor = ids => Object.fromEntries(ids.map(id => [id, assetDisplayId(id
 const serverLabels = labelsFor(['WEB-01']);
 
 export const trainingAssetLabel = assetDisplayId;
+export const WEB_FIREWALL_SCENARIO_ID = 'mvp-web-firewall';
 
 export const builtInScenarios = [
   {
@@ -31,7 +32,9 @@ export const builtInScenarios = [
       '교육생은 SSH로 서버에 접속해 원인 프로세스를 찾아 조치합니다.\n이후 CPU 사용률과 웹 서비스 응답이 정상으로 돌아왔는지 확인합니다.',
     ],
     equipmentLabels: serverLabels,
-    alert: { level: 'danger', message: 'WEB-01 CPU 사용률 이상', assetId: 'WEB-01' },
+    // Notification text is "[twin.status] alert.message"; popupTitle is the 3D popup's line.
+    alert: { level: 'danger', message: 'WEB-01 서비스 성능 저하', assetId: 'WEB-01' },
+    popupTitle: '서비스 성능 저하',
     // How the run shows on its device in the 3D view and the equipment list.
     twin: {
       status: '장애',
@@ -74,7 +77,8 @@ export const builtInScenarios = [
       '교육생은 인증 로그를 확인하고 차단 설정을 바로잡습니다.\n반복 실패 시 정상적으로 차단되는지, 정상 사용자는 계속 접속할 수 있는지 확인합니다.',
     ],
     equipmentLabels: serverLabels,
-    alert: { level: 'danger', message: 'WEB-01 로그인 실패 반복 발생', assetId: 'WEB-01' },
+    alert: { level: 'danger', message: 'WEB-01 보안 이상 감지', assetId: 'WEB-01' },
+    popupTitle: '보안 이상 감지',
     twin: {
       status: '보안 경보',
       level: '높음',
@@ -123,7 +127,8 @@ export const builtInScenarios = [
     equipmentLabels: labelsFor(['WEB-01', 'SRV-01']),
     incidentAssetIds: ['WEB-01'],
     relatedEquipment: [{ id: 'SRV-01', state: '주의', why: '서버 간 통신 점검 필요' }],
-    alert: { level: 'danger', message: 'WEB-01 데이터 조회 실패', assetId: 'WEB-01' },
+    alert: { level: 'danger', message: 'WEB-01 서비스 오류 발생', assetId: 'WEB-01' },
+    popupTitle: '서비스 오류',
     traineeTitle: 'WEB-01 데이터 조회 이상',
     twin: {
       status: '장애',
@@ -135,6 +140,52 @@ export const builtInScenarios = [
     },
     mock: {
       field: '서버·네트워크',
+      target: 'WEB-01, SRV-01 (2F 통합 전산층)',
+    },
+  },
+  {
+    id: WEB_FIREWALL_SCENARIO_ID,
+    code: 'SC-04',
+    name: 'WEB-01 방화벽 설정 오류 대응',
+    goal: '방화벽 규칙을 점검하고, 필요한 서버에서만 서비스에 접속할 수 있도록 허용 출발지를 설정하는 방법을 익힙니다.',
+    faults: ['서버 연동 포트(8080)에 잘못된 출발지 IP 등록', 'SRV-01에서 WEB-01 접속 실패'],
+    steps: [
+      '장애 확인',
+      'SRV-01 IP 확인',
+      'WEB-01 방화벽 열기',
+      '규칙 점검',
+      '허용 출발지 수정',
+      '규칙 저장',
+      '접속 정상화 확인',
+    ],
+    recovery: [
+      'SRV-01에서만 WEB-01의 8080 포트 접속 허용',
+      '관리용 SSH 접속은 내부 네트워크로 제한',
+      '사용자 웹 접속(443)과 서버 상태 수집 규칙 유지',
+    ],
+    description: [
+      'WEB-01의 방화벽에서 서버 연동 포트(8080)의 허용 출발지가 잘못 등록되어 있습니다.',
+      '두 서버는 정상적으로 동작하지만, SRV-01에서 WEB-01에 접속하지 못합니다.',
+    ],
+    equipmentLabels: labelsFor(['WEB-01', 'SRV-01']),
+    equipmentDetails: {
+      'SRV-01': { name: '공통 서비스 서버' },
+    },
+    incidentAssetIds: ['WEB-01'],
+    relatedEquipment: [{ id: 'SRV-01', state: '주의', why: 'WEB-01 접속 실패' }],
+    alert: { level: 'danger', message: 'WEB-01 서비스 접속 실패', assetId: 'WEB-01' },
+    popupTitle: '서비스 접속 실패',
+    traineeTitle: 'WEB-01 서비스 접속 이상',
+    twin: {
+      status: '장애',
+      level: '높음',
+      mode: 'normal',
+      temp: 0,
+      power: 0,
+      keepsOperating: true,
+    },
+    mock: {
+      field: '서버·네트워크 보안',
       target: 'WEB-01, SRV-01 (2F 통합 전산층)',
     },
   },

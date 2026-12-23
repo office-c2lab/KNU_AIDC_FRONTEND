@@ -4,16 +4,12 @@ import { adminPaths } from '../../../router/appPaths.js';
 import { openRackTerminalById, rackHasTerminal } from '../openRackTerminalById.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import { builtInScenarios, trainingAssetLabel } from '../../scenario/scenarioCatalog.js';
-import { getAssetDisplayCopy } from '../scene/config/assetCatalog.js';
+import { getAssetDisplayCopy, rackHasFirewall } from '../scene/config/assetCatalog.js';
 import useAssetTelemetry from '../useAssetTelemetry.js';
 import { panelTab } from './uiStyles.js';
 import { EquipmentIcon } from './equipmentIcons.js';
 import './SelectedAssetPopup.css';
 
-const incidentTitles = {
-  'mvp-cpu-overload': '웹 서비스 응답 지연',
-  'mvp-login-anomaly': '로그인 실패 반복 발생',
-};
 const incidentClock = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   hour: '2-digit',
@@ -59,14 +55,13 @@ export default function SelectedAssetPopup({ admin = false }) {
       {asset && (
         <p className="selected-asset-id">
           {trainingAssetLabel(asset.id)} · {asset.location}
+          {asset.ipAddress && <> · IP {asset.ipAddress}</>}
         </p>
       )}
       {copy?.summary && <p className="selected-asset-summary">{copy.summary}</p>}
       {issues.map(({ scenario, incident, reason, primary, state }) => {
         const training = builtInScenarios.find(item => item.id === scenario.training);
-        const title = primary
-          ? (training?.traineeTitle ?? incidentTitles[training?.id] ?? scenario.title)
-          : reason;
+        const title = primary ? (training?.popupTitle ?? scenario.title) : reason;
         const started = incident.started == null ? null : new Date(incident.started);
         const hasTime = started && Number.isFinite(started.getTime());
         return (
@@ -93,15 +88,26 @@ export default function SelectedAssetPopup({ admin = false }) {
       })}
       {/* Every rack with a KVM console opens its terminal, fault or not. */}
       {rackHasTerminal(asset) && (
-        <button
-          type="button"
-          className={`${panelTab} selected-asset-scenario selected-asset-terminal`}
-          onClick={() => openRackTerminalById(asset.id)}
-          aria-label={`${trainingAssetLabel(asset.id)} 터미널 열기`}
-        >
-          터미널 열기
-          <ChevronRight size={16} aria-hidden="true" />
-        </button>
+        <div className="selected-asset-actions">
+          <button
+            type="button"
+            className={`${panelTab} selected-asset-scenario`}
+            onClick={() => openRackTerminalById(asset.id)}
+            aria-label={`${trainingAssetLabel(asset.id)} 터미널 열기`}
+          >
+            터미널 열기
+          </button>
+          {rackHasFirewall(asset.id) && (
+            <button
+              type="button"
+              className={`${panelTab} selected-asset-scenario`}
+              onClick={() => openRackTerminalById(asset.id, { purpose: 'firewall' })}
+              aria-label={`${trainingAssetLabel(asset.id)} 방화벽 설정`}
+            >
+              방화벽 설정
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

@@ -96,11 +96,12 @@ export default function EquipmentListPage() {
             visibleAssets={statusFilteredAssets}
             statusFilter={statusFilter}
             showScenarioProgress={admin}
+            showIpAddress={!admin}
             incidents={incidents}
             search={search}
             highlightedAssetId={highlightedAssetId}
             getAssetLink={getAssetLink}
-            getAssetPress={getAssetPress}
+            getAssetPress={admin ? undefined : getAssetPress}
             browse
           />
         </div>

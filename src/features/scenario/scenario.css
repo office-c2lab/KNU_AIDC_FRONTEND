@@ -276,7 +276,7 @@
   white-space: nowrap;
 }
 
-/* Scenario ID as quiet secondary text after the name. */
+/* Scenario code uses secondary text in the list and detail headings. */
 .admin-scenario-code {
   flex: none;
   color: #7f9bb8;
@@ -347,6 +347,12 @@
     inset 0 0 13px #eeb25c29,
     0 0 12px #d3933d25;
   color: #ffe0a5;
+  font-size: 14px;
+}
+
+.admin-scenario-run-notice {
+  margin: 0 0 8px;
+  color: #ffda8b;
   font-size: 14px;
 }
 

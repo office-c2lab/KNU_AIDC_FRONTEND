@@ -1,5 +1,6 @@
 /* eslint-disable no-unused-vars -- decorative meshes are created for side effects */
 import { assertContext } from '../core/assertContext.js';
+import { rackHasFirewall } from '../config/assetCatalog.js';
 
 export function createAssetFactories(context) {
   assertContext(
@@ -70,7 +71,16 @@ export function createAssetFactories(context) {
     box(rackRoot, 1.12, 2.06, 0.1, 0, 1.33, -0.63, mat(0x19293a, 0.3, 0.5));
     // Populate unused bays while leaving clearance around the moving trays.
     // GPU racks reserve the upper bay for their additional compute drawer.
-    const fixedServerHeights = [0.36, 0.523, 0.686, 1.17, 1.333, 1.496, ...(!gpu ? [1.659] : [])];
+    const hasFirewall = rackHasFirewall(id);
+    const fixedServerHeights = [
+      0.36,
+      0.523,
+      0.686,
+      1.17,
+      1.333,
+      1.496,
+      ...(!gpu && !hasFirewall ? [1.659] : []),
+    ];
     const frontSlits = [];
     const driveLights = [];
     for (const y of fixedServerHeights) {
@@ -143,7 +153,7 @@ export function createAssetFactories(context) {
     const rackDoor = { hinge, open: false, id };
     doors.push(rackDoor);
     finishRack(rackRoot, id, gpu);
-    engineeringRack(rackRoot, id, gpu, rackDoor);
+    engineeringRack(rackRoot, id, gpu, rackDoor, hasFirewall);
     register(rackRoot, id);
     const statusLeds = [];
     for (let i = 0; i < 4; i++)

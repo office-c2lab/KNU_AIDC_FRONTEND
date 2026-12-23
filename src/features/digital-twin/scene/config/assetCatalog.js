@@ -3,7 +3,10 @@ export const assetDisplayId = id => id;
 
 export const getAssetDisplayCopy = asset => asset;
 
-const asset = (id, name, type, floor, zone, space, temp, power, capacity, summary) => {
+export const rackHasFirewall = id => id === 'WEB-01' || id === 'SRV-01';
+export const SRV_01_PRACTICE_IP = '10.10.0.12';
+
+const asset = (id, name, type, floor, zone, space, temp, power, capacity, summary, ipAddress) => {
   const facility = floor ? `본관 ${floor}` : '본관';
   return {
     id,
@@ -16,6 +19,7 @@ const asset = (id, name, type, floor, zone, space, temp, power, capacity, summar
     power,
     capacity,
     summary,
+    ipAddress,
   };
 };
 
@@ -81,7 +85,8 @@ export const DEFAULT_ASSET_CATALOG = [
     22.4,
     3.6,
     62,
-    '공통 서비스와 보안 이벤트 수집 교육용 논리 장비가 배정된 랙.'
+    '공통 서비스와 보안 이벤트 수집 교육용 논리 장비가 배정된 랙.',
+    SRV_01_PRACTICE_IP
   ),
   asset(
     'WEB-01',
@@ -93,7 +98,8 @@ export const DEFAULT_ASSET_CATALOG = [
     22.4,
     3.6,
     62,
-    '웹 서비스를 운영하는 서버입니다.'
+    '웹 서비스를 운영하는 서버입니다.',
+    '10.10.0.11'
   ),
   asset(
     'STO-01',

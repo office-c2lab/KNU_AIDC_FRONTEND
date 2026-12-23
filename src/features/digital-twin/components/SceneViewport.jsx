@@ -36,12 +36,6 @@ export default function SceneViewport({ admin }) {
         id="world-alerts"
         aria-label="3D 설비 장애 위치"
       ></div>
-      <div
-        className={uiClass('floor-incident-labels')}
-        id="floor-incident-labels"
-        role="group"
-        aria-label="층별 발생 시나리오"
-      ></div>
     </div>
   );
 }

@@ -96,6 +96,27 @@ test('leaving an open detail and reopening it during closure preserves the curre
   assert.ok(Math.abs(source.console.screenPivot.rotation.x - Math.PI / 2) < 0.001);
 });
 
+test('the lower firewall drawer can slide independently of the server and KVM console', () => {
+  const source = rack();
+  const firewall = { group: new Group(), door: source.door, open: false };
+  source.drawers.push(firewall);
+  source.door.open = true;
+  source.compute.open = true;
+  advance(source, 120);
+
+  firewall.open = true;
+  advance(source, 120);
+  assert.ok(firewall.group.position.z > 0.6);
+  assert.ok(source.compute.group.position.z > 0.6);
+  assert.ok(source.console.group.position.z > 1.1);
+
+  firewall.open = false;
+  advance(source, 120);
+  assert.ok(firewall.group.position.z < 0.001);
+  assert.ok(source.compute.group.position.z > 0.6);
+  assert.ok(source.console.group.position.z > 1.1);
+});
+
 test('closing keeps the door open until drawers retract and the LCD folds before the console retracts', () => {
   const source = rack();
   source.door.open = true;

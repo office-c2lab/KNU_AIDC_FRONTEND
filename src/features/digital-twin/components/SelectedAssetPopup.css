@@ -134,6 +134,8 @@
   font-weight: 500;
 }
 
-.selected-asset-popup .selected-asset-terminal {
+.selected-asset-actions {
+  display: grid;
+  gap: 8px;
   margin-top: 12px;
 }

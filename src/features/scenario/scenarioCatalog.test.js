@@ -23,7 +23,7 @@ test('only running scenarios raise alerts, newest first, with a symptom-only SC-
     ['SC-03', 'SC-01']
   );
   assert.equal(alerts[0].assetId, 'WEB-01');
-  assert.equal(alerts[0].message, 'WEB-01 데이터 조회 실패');
+  assert.equal(alerts[0].message, 'WEB-01 서비스 오류 발생');
   assert.doesNotMatch(JSON.stringify(alerts[0]), /방화벽|8080/);
   const restarted = getScenarioAlerts({
     ...runs,

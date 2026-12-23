@@ -2,7 +2,6 @@ export const studentPaths = {
   login: '/login',
   twin: '/',
   equipment: '/equipment',
-  history: '/practice-history',
   profile: '/profile',
 };
 

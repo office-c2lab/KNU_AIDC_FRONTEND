@@ -3,7 +3,15 @@ import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import ScenarioStatusFilter from '../features/scenario/ScenarioStatusFilter.jsx';
 import ScenarioDetail, { ScenarioBackLink } from '../features/scenario/ScenarioDetail.jsx';
-import { builtInScenarios, matchesSearch } from '../features/scenario/scenarioCatalog.js';
+import {
+  builtInScenarios,
+  matchesSearch,
+  WEB_FIREWALL_SCENARIO_ID,
+} from '../features/scenario/scenarioCatalog.js';
+import {
+  startFirewallPractice,
+  stopFirewallPractice,
+} from '../features/firewall-policy/firewallStore.js';
 import { adminPaths } from '../router/appPaths.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 import { getTrainingRuns } from '../features/digital-twin/scene/config/scenarioConfig.js';
@@ -34,7 +42,11 @@ export default function ScenarioPage() {
   const toggleRun = useDigitalTwinStore(state => state.toggleTrainingScenario);
 
   const selected = builtInScenarios.find(item => item.id === scenarioId);
-  const runBlocked = incidents.length > 0;
+  const activeScenario = builtInScenarios.find(item => runs[item.id]?.active);
+  const runBlockedMessage =
+    incidents.length > 0 && !runs[scenarioId]?.active
+      ? `${activeScenario ? `${activeScenario.code} 시나리오` : '다른 시나리오'}가 진행 중입니다. 먼저 종료해 주세요.`
+      : '';
 
   const query = searchParams.get('q') ?? '';
   const requestedStatus = searchParams.get('status');
@@ -72,6 +84,16 @@ export default function ScenarioPage() {
     );
   }
 
+  function handleToggleRun(targetIds) {
+    if (scenarioId !== WEB_FIREWALL_SCENARIO_ID) {
+      toggleRun(scenarioId, targetIds);
+    } else if (!runs[scenarioId]?.active) {
+      startFirewallPractice();
+    } else if (window.confirm('SC-04 시나리오를 종료하시겠습니까?')) {
+      stopFirewallPractice();
+    }
+  }
+
   if (scenarioId) {
     return (
       <main key={scenarioId} className="admin-scenario-page" aria-label="시나리오 상세">
@@ -80,8 +102,8 @@ export default function ScenarioPage() {
             <ScenarioDetail
               selected={selected}
               run={runs[scenarioId]}
-              onToggleRun={targetIds => toggleRun(scenarioId, targetIds)}
-              runBlocked={runBlocked}
+              onToggleRun={handleToggleRun}
+              runBlockedMessage={runBlockedMessage}
               incidents={incidents}
               listTo={listLocation}
             />
@@ -129,8 +151,8 @@ export default function ScenarioPage() {
                 >
                   <div className="admin-scenario-row-text">
                     <strong className="admin-scenario-row-title admin-scenario-title">
-                      <span className="admin-scenario-row-name">{item.name}</span>
                       <span className="admin-scenario-code">{item.code}</span>
+                      <span className="admin-scenario-row-name">{item.name}</span>
                     </strong>
                     <p className="admin-scenario-row-goals">{item.goal}</p>
                   </div>

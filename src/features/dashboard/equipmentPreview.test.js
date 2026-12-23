@@ -47,6 +47,21 @@ test('preview builds every real equipment model without changing application sta
       [...library.models.keys()].sort(),
       DEFAULT_ASSET_CATALOG.map(asset => asset.id).sort()
     );
+    for (const id of ['SRV-01', 'WEB-01']) {
+      const rack = library.models.get(id);
+      const firewallDrawer = rack.getObjectByName('firewall-drawer');
+      assert.ok(firewallDrawer?.userData.rackDrawer, id);
+      const serverDrawer = rack.children.find(
+        child => child.userData.rackDrawer && child.position.y > firewallDrawer.position.y
+      );
+      assert.ok(serverDrawer, id);
+      assert.ok(
+        new THREE.Box3().setFromObject(firewallDrawer).max.y <
+          new THREE.Box3().setFromObject(serverDrawer).min.y,
+        `${id}: the firewall tray clears the upper server`
+      );
+    }
+    assert.equal(library.models.get('GPU-01').getObjectByName('firewall-drawer'), undefined);
     const expected = {
       '1F': [
         'UPS-A01',

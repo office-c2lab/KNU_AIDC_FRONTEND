@@ -8,20 +8,12 @@ const equipmentListRoute = async () => ({
   Component: (await import('../pages/EquipmentListPage.jsx')).default,
 });
 
-const sharedRoutes = paths => [
-  {
-    path: paths.profile,
-    lazy: async () => ({
-      Component: (await import('../pages/ProfilePage.jsx')).default,
-    }),
-  },
-  {
-    path: paths.history,
-    lazy: async () => ({
-      Component: (await import('../pages/PracticeHistoryPage.jsx')).default,
-    }),
-  },
-];
+const profileRoute = path => ({
+  path,
+  lazy: async () => ({
+    Component: (await import('../pages/ProfilePage.jsx')).default,
+  }),
+});
 
 const router = createBrowserRouter([
   {
@@ -69,7 +61,11 @@ const router = createBrowserRouter([
         path: '/scenario/:scenarioId?',
         element: <Navigate to={studentPaths.twin} replace />,
       },
-      ...sharedRoutes(studentPaths),
+      {
+        path: '/practice-history',
+        element: <Navigate to={studentPaths.twin} replace />,
+      },
+      profileRoute(studentPaths.profile),
     ],
   },
   {
@@ -102,7 +98,13 @@ const router = createBrowserRouter([
           { path: adminPaths.equipment, lazy: equipmentListRoute },
         ],
       },
-      ...sharedRoutes(adminPaths),
+      {
+        path: adminPaths.history,
+        lazy: async () => ({
+          Component: (await import('../pages/PracticeHistoryPage.jsx')).default,
+        }),
+      },
+      profileRoute(adminPaths.profile),
     ],
   },
 ]);
