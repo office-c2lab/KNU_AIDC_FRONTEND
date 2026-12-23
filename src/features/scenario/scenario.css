@@ -350,13 +350,33 @@
   font-size: 14px;
 }
 
+.admin-scenario-run-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(12px, 2vw, 20px);
+}
+.admin-scenario-reset-button {
+  min-height: 46px;
+  padding: 7px 18px;
+  border: 1px solid #3c5d76;
+  border-radius: 6px;
+  background: #172d43;
+  color: var(--scenario-text);
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 650;
+}
+.admin-scenario-reset-button:hover {
+  background: #214963;
+}
 .admin-scenario-run-notice {
   margin: 0 0 8px;
   color: #ffda8b;
   font-size: 14px;
 }
 
-.admin-scenario-run-button:hover:enabled {
+.admin-scenario-run-button[data-active='false']:hover:enabled {
   background: #684922;
 }
 .admin-scenario-run-button[data-active='true'] {
@@ -365,6 +385,140 @@
   background: #472a36;
   box-shadow: none;
 }
+.admin-scenario-run-button[data-active='true']:hover:enabled {
+  background: #603343;
+}
+
+.admin-scenario-stop-dialog {
+  --scenario-stop-padding: clamp(20px, 4vw, 32px);
+  position: fixed;
+  inset: 0;
+  width: min(560px, calc(100% - 32px));
+  height: min(280px, calc(100% - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid #426789;
+  border-radius: 12px;
+  background: #101f32;
+  color: var(--scenario-text);
+  box-shadow: 0 20px 60px #0009;
+}
+
+.admin-scenario-stop-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(48px, 1fr) auto;
+}
+
+.admin-scenario-stop-dialog::backdrop {
+  background: #020910b8;
+}
+
+.admin-scenario-stop-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px var(--scenario-stop-padding);
+  border-bottom: 1px solid #29415b;
+}
+
+.admin-scenario-stop-dialog h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.35;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.admin-scenario-stop-content {
+  display: grid;
+  align-content: center;
+  padding: 14px var(--scenario-stop-padding);
+  overflow-y: auto;
+}
+
+.admin-scenario-stop-dialog p {
+  margin: 0;
+  color: var(--scenario-muted);
+  font-size: 16px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.admin-scenario-stop-dialog .admin-scenario-stop-name {
+  color: var(--scenario-text);
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+.admin-scenario-stop-name span {
+  color: var(--scenario-muted);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.admin-scenario-stop-footer {
+  padding: 14px var(--scenario-stop-padding);
+  border-top: 1px solid #29415b;
+}
+
+.admin-scenario-stop-dialog form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.admin-scenario-stop-dialog button {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1px solid #3c5d76;
+  border-radius: 6px;
+  background: #172d43;
+  color: var(--scenario-text);
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.admin-scenario-stop-dialog button:hover {
+  background: #214963;
+}
+
+.admin-scenario-stop-dialog .admin-scenario-stop-confirm {
+  border-color: #a25e67;
+  background: #472a36;
+  color: #ffbdc4;
+}
+
+.admin-scenario-stop-dialog .admin-scenario-stop-confirm:hover {
+  background: #603343;
+}
+.admin-scenario-stop-dialog .admin-scenario-stop-confirm[data-tone='run'] {
+  border-color: #ad793e;
+  background: #553b24;
+  color: #ffe0a5;
+}
+.admin-scenario-stop-dialog .admin-scenario-stop-confirm[data-tone='run']:hover {
+  background: #684922;
+}
+
+.admin-scenario-stop-dialog .admin-scenario-stop-close {
+  display: grid;
+  flex: none;
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  place-items: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--scenario-muted);
+}
+
+.admin-scenario-stop-dialog .admin-scenario-stop-close:hover {
+  background: #214963;
+  color: var(--scenario-text);
+}
+
 .admin-scenario-empty {
   padding: 18px 8px;
   color: var(--scenario-muted);

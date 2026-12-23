@@ -45,6 +45,18 @@ export const useFirewallSettingsStore = create(set => ({
   },
 }));
 
+// Drops every saved rack setting so each rack falls back to its default rules.
+export function resetFirewallSettings() {
+  for (const rackId of Object.keys(FIREWALL_RULES_BY_RACK)) {
+    try {
+      globalThis.localStorage?.removeItem(settingsPrefix + rackId);
+    } catch {
+      // Storage may be unavailable; the in-memory reset below still applies.
+    }
+  }
+  useFirewallSettingsStore.setState({ sourcesByRack: readSourcesByRack() });
+}
+
 globalThis.addEventListener?.('storage', event => {
   if (event.key === null || event.key.startsWith(settingsPrefix)) {
     useFirewallSettingsStore.setState({ sourcesByRack: readSourcesByRack() });

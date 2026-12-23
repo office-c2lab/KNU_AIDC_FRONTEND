@@ -9,6 +9,7 @@ import {
   WEB_FIREWALL_SCENARIO_ID,
 } from '../features/scenario/scenarioCatalog.js';
 import {
+  resetFirewallSettings,
   startFirewallPractice,
   stopFirewallPractice,
 } from '../features/firewall-policy/firewallStore.js';
@@ -84,14 +85,33 @@ export default function ScenarioPage() {
     );
   }
 
-  function handleToggleRun(targetIds) {
-    if (scenarioId !== WEB_FIREWALL_SCENARIO_ID) {
-      toggleRun(scenarioId, targetIds);
-    } else if (!runs[scenarioId]?.active) {
+  function handleStartRun(targetIds) {
+    if (useDigitalTwinStore.getState().incidents.length) return;
+    if (scenarioId === WEB_FIREWALL_SCENARIO_ID) {
       startFirewallPractice();
-    } else if (window.confirm('SC-04 시나리오를 종료하시겠습니까?')) {
-      stopFirewallPractice();
+    } else {
+      toggleRun(scenarioId, targetIds);
     }
+  }
+
+  function handleStopRun(startedAt) {
+    const { incidents: currentIncidents } = useDigitalTwinStore.getState();
+    if (getTrainingRuns(currentIncidents)[scenarioId]?.startedAt !== startedAt) return;
+    if (scenarioId === WEB_FIREWALL_SCENARIO_ID) {
+      stopFirewallPractice();
+    } else {
+      toggleRun(scenarioId);
+    }
+  }
+
+  // Ends this scenario's run and puts back the settings trainees can change during practice.
+  function handleResetEnvironment() {
+    const { incidents: currentIncidents } = useDigitalTwinStore.getState();
+    if (getTrainingRuns(currentIncidents)[scenarioId]?.active) {
+      if (scenarioId === WEB_FIREWALL_SCENARIO_ID) stopFirewallPractice();
+      else toggleRun(scenarioId);
+    }
+    resetFirewallSettings();
   }
 
   if (scenarioId) {
@@ -102,7 +122,9 @@ export default function ScenarioPage() {
             <ScenarioDetail
               selected={selected}
               run={runs[scenarioId]}
-              onToggleRun={handleToggleRun}
+              onStartRun={handleStartRun}
+              onStopRun={handleStopRun}
+              onResetEnvironment={handleResetEnvironment}
               runBlockedMessage={runBlockedMessage}
               incidents={incidents}
               listTo={listLocation}
