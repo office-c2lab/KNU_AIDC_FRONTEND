@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Plus, TerminalSquare, X } from 'lucide-react';
+import { Copy, Plus, TerminalSquare, X } from 'lucide-react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { uiClass } from '../styles/interfaceStyles.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
@@ -42,12 +42,14 @@ function fitTerminal(terminal, host) {
 // One SSH session. It stays mounted while other tabs are shown, so it keeps running.
 function TerminalPane({ tab, active, controls, onStatus }) {
   const hostRef = useRef(null);
+  const [copyPosition, setCopyPosition] = useState(null);
   useEffect(() => {
     let cancelled = false;
     let terminal;
     let session;
     let observer;
     let disableSelectionCopy;
+    let copyTimer;
     const registry = controls.current;
     import('@xterm/xterm')
       .then(({ Terminal }) => {
@@ -74,7 +76,11 @@ function TerminalPane({ tab, active, controls, onStatus }) {
         });
         const host = hostRef.current;
         terminal.open(host);
-        disableSelectionCopy = enableTerminalSelectionCopy(terminal);
+        disableSelectionCopy = enableTerminalSelectionCopy(terminal, position => {
+          setCopyPosition(position);
+          clearTimeout(copyTimer);
+          copyTimer = setTimeout(() => setCopyPosition(null), 1100);
+        });
         fitTerminal(terminal, host);
         observer = new ResizeObserver(() => fitTerminal(terminal, host));
         observer.observe(host);
@@ -104,6 +110,7 @@ function TerminalPane({ tab, active, controls, onStatus }) {
       observer?.disconnect();
       session?.dispose();
       disableSelectionCopy?.();
+      clearTimeout(copyTimer);
       terminal?.dispose();
     };
     // A tab is one session for its whole life.
@@ -112,13 +119,26 @@ function TerminalPane({ tab, active, controls, onStatus }) {
   return (
     <div
       className={uiClass('rack-terminal-body')}
-      ref={hostRef}
       hidden={!active}
       role="tabpanel"
       id={`terminal-panel-${tab.key}`}
       aria-labelledby={`terminal-tab-${tab.key}`}
       aria-label={`${tabLabel(tab)} 터미널 화면`}
-    />
+    >
+      <div className="rack-terminal-content" ref={hostRef} />
+      {copyPosition && (
+        <span
+          className="rack-terminal-copy-feedback"
+          style={{ left: copyPosition.x, top: copyPosition.y }}
+          aria-hidden="true"
+        >
+          <Copy size={16} />
+        </span>
+      )}
+      <span className="sr-only" role="status">
+        {copyPosition && '클립보드에 복사했습니다.'}
+      </span>
+    </div>
   );
 }
 

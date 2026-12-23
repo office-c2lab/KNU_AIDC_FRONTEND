@@ -10,20 +10,21 @@ function copyWithTextarea(document, text) {
   try {
     textarea.focus({ preventScroll: true });
     textarea.select();
-    document.execCommand('copy');
+    return document.execCommand('copy');
   } finally {
     textarea.remove();
     previousFocus?.focus({ preventScroll: true });
   }
 }
 
-export function enableTerminalSelectionCopy(terminal) {
+export function enableTerminalSelectionCopy(terminal, onCopied) {
   const element = terminal.element;
   const document = element.ownerDocument;
   const view = document.defaultView;
   const screen = element.querySelector('.xterm-screen');
   let dragStart;
   let selectionChanged = false;
+  let disposed = false;
 
   const selectionListener = terminal.onSelectionChange(() => {
     if (dragStart) selectionChanged = true;
@@ -40,9 +41,10 @@ export function enableTerminalSelectionCopy(terminal) {
     selectionChanged = false;
   };
 
-  const handleMouseUp = event => {
+  const handleMouseUp = async event => {
     if (event.button !== 0 || !dragStart) return;
-    const distance = Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y);
+    const { x, y } = dragStart;
+    const distance = Math.hypot(event.clientX - x, event.clientY - y);
     const canCopy = terminal.modes.mouseTrackingMode === 'none' || selectionChanged;
     clearDrag();
     if (distance < 3 || !canCopy) return;
@@ -51,11 +53,31 @@ export function enableTerminalSelectionCopy(terminal) {
     if (!text) return;
 
     const clipboard = view.navigator.clipboard;
-    if (clipboard?.writeText) {
-      clipboard.writeText(text).catch(() => copyWithTextarea(document, text));
-    } else {
-      copyWithTextarea(document, text);
+    let copied = false;
+    try {
+      if (clipboard?.writeText) {
+        await clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {
+      // Try the legacy copy command if the Clipboard API rejects the write.
     }
+    if (disposed) return;
+    if (!copied) {
+      try {
+        copied = copyWithTextarea(document, text);
+      } catch {
+        return;
+      }
+    }
+    if (!copied) return;
+
+    const bounds = screen.getBoundingClientRect();
+    const inset = 18;
+    onCopied({
+      x: Math.max(bounds.left + inset, Math.min(bounds.right - inset, (x + event.clientX) / 2)),
+      y: Math.max(bounds.top + inset, Math.min(bounds.bottom - inset, (y + event.clientY) / 2)),
+    });
   };
 
   screen.addEventListener('mousedown', handleMouseDown, true);
@@ -64,6 +86,7 @@ export function enableTerminalSelectionCopy(terminal) {
   view.addEventListener('blur', clearDrag);
 
   return () => {
+    disposed = true;
     selectionListener.dispose();
     screen.removeEventListener('mousedown', handleMouseDown, true);
     view.removeEventListener('mouseup', handleMouseUp);

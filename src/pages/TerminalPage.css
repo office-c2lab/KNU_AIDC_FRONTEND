@@ -95,6 +95,24 @@
 .rack-terminal-body[hidden] {
   display: none;
 }
+.rack-terminal-content {
+  height: 100%;
+}
+.rack-terminal-copy-feedback {
+  position: fixed;
+  z-index: 5;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #527aa0;
+  border-radius: 6px;
+  background: #162c43;
+  color: #dcecf7;
+  box-shadow: 0 3px 12px #020813a8;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
 @media (max-width: 600px) {
   .rack-terminal-tabbar {
     flex-wrap: wrap;
