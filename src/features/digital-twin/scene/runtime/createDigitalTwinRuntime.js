@@ -2525,7 +2525,8 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   function updateUtilityRisers(t) {
     const powerMode = utilityEnabled.power,
       coolMode = utilityEnabled.coolant;
-    const failed = id => getAssetStatus(registry.get(id)) === '장애';
+    const failed = id =>
+      getAssetIssues(id).some(issue => issue.state === '장애' && !issue.scenario.keepsOperating);
     const powerInputDown = failed('ATS-01') || failed('SWGR-01');
     const coolantDegraded = failed('CH-01') || failed('PUMP-01') || failed('HEX-01');
     const feedFault = {
@@ -2701,16 +2702,17 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
   }
   function runScenario(id) {
     const s = SCENARIO_BY_ID.get(id);
-    if (!s) return;
+    if (!s || (activeIncidents.size && !activeIncidents.has(id))) return;
     chosenScenarioId = id;
     selectedIncidentId = id;
     if (!activeIncidents.has(id)) {
-      activeIncidents.set(id, { id, stage: 0, started: new Date() });
-      twinActions.addAuditEvent({ scenarioId: id, action: `${s.status} 발생`, kind: 'danger' });
+      twinActions.runIncident(id);
       writeEvent(`${s.title} · ${assetDisplayId(s.asset)}에서 ${s.status} 발생`, 'danger');
       s.related.forEach(a => writeEvent(`${assetDisplayId(a.id)} · ${a.why}`, 'warning'));
-    } else writeEvent(`${s.title} · 이미 진행 중인 장애로 이동`);
-    syncIncidentStore();
+    } else {
+      twinActions.setScenarioState({ chosenScenarioId, selectedIncidentId });
+      writeEvent(`${s.title} · 이미 진행 중인 장애로 이동`);
+    }
     refreshIncidents();
     if (s.mode === 'power' || s.mode === 'coolant' || s.mode === 'thermal') setMode(s.mode, true);
     focusAsset(s.asset);
@@ -2788,7 +2790,7 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
  ${
    caseInfo
      ? `<div class="incident-progress"><div class="incident-step-head"><b>대응 프로세스</b><span>${caseInfo.stage + 1} / 5</span></div><div class="step-line">${incidentSteps.map((step, i) => `<span class="${i <= caseInfo.stage ? 'done' : ''}">${step}</span>`).join('')}</div><div class="scenario-checks">${selected.checks.map((v, i) => `<div><span>${i + 1}</span>${esc(v)}</div>`).join('')}</div><button class="scenario-primary" data-case-advance="${selected.id}">${incidentActions[caseInfo.stage]}</button></div>`
-     : `<button class="scenario-primary" data-run-scenario="${selected.id}">이 장애 시나리오 실행</button>`
+     : `<button class="scenario-primary" data-run-scenario="${selected.id}" ${active.length ? 'disabled' : ''}>${active.length ? '다른 시나리오 진행 중' : '이 장애 시나리오 실행'}</button>`
  }
  </section>
  <div class="scenario-section-title">관제 이벤트 이력</div><div class="event-history">${

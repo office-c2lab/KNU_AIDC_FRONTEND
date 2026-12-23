@@ -2,7 +2,6 @@ import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
 
 const labelsFor = ids => Object.fromEntries(ids.map(id => [id, assetDisplayId(id)]));
 const serverLabels = labelsFor(['WEB-01']);
-const upsLabels = labelsFor(['UPS-A01', 'UPS-B01', 'PDU-A', 'PDU-B']);
 
 export const trainingAssetLabel = assetDisplayId;
 
@@ -34,7 +33,14 @@ export const builtInScenarios = [
     equipmentLabels: serverLabels,
     alert: { level: 'danger', message: 'WEB-01 CPU 사용률 이상', assetId: 'WEB-01' },
     // How the run shows on its device in the 3D view and the equipment list.
-    twin: { status: '장애', level: '높음', mode: 'thermal', temp: 9.5, power: 1.4 },
+    twin: {
+      status: '장애',
+      level: '높음',
+      mode: 'thermal',
+      temp: 9.5,
+      power: 1.4,
+      keepsOperating: true,
+    },
     mock: {
       field: '서버·Linux',
       target: 'WEB-01',
@@ -69,7 +75,14 @@ export const builtInScenarios = [
     ],
     equipmentLabels: serverLabels,
     alert: { level: 'danger', message: 'WEB-01 로그인 실패 반복 발생', assetId: 'WEB-01' },
-    twin: { status: '장애', level: '높음', mode: 'normal', temp: 0, power: 0 },
+    twin: {
+      status: '보안 경보',
+      level: '높음',
+      mode: 'normal',
+      temp: 0,
+      power: 0,
+      keepsOperating: true,
+    },
     mock: {
       field: '정보보안',
       target: 'WEB-01, 격리된 보안 실습 환경',
@@ -80,58 +93,65 @@ export const builtInScenarios = [
     },
   },
   {
-    id: 'mvp-ups-output',
+    id: 'mvp-interserver-communication',
     code: 'SC-03',
-    name: 'UPS 출력 장애 및 전력 이중화 복구',
-    goal: 'UPS 상태를 점검하고 전력 계통을 이해하며, UPS 장애에 대응해 전력 이중화를 복구하는 방법을 익힙니다.',
-    faults: ['UPS-A01 출력 장애 발생', '전력 이중화 상실 경고', 'UPS-B01을 통해 서비스 정상 유지'],
+    name: '서버 간 통신 장애 및 방화벽 정책 복구',
+    goal: '서버 간 통신을 구간별로 점검하고, 방화벽 규칙을 수정해 서비스를 복구하는 방법을 익힙니다.',
+    faults: [
+      'SRV-01 방화벽에 잘못된 차단 규칙 추가',
+      'WEB-01에서 SRV-01의 8080 포트 접속 실패',
+      '웹 페이지 데이터 조회 실패',
+    ],
     steps: [
-      '전력 경보 확인',
-      'UPS-A01 선택',
-      '상태·출력 확인',
-      'A/B 계통 확인',
-      '가상 복구 수행',
-      '이중화 확인',
-      '서비스 상태 확인',
+      '장애 경보 확인',
+      'WEB-01 접속',
+      '서버 간 통신 점검',
+      'SRV-01 접속',
+      '방화벽 규칙 점검',
+      '잘못된 규칙 수정',
+      '통신 정상화 확인',
     ],
-    recovery: ['UPS-A01 출력 정상화', '전력 이중화 상태 복구', '연결된 서비스 정상 운영'],
+    recovery: [
+      'WEB-01에서 SRV-01 데이터 조회 성공',
+      '허용하지 않은 포트 차단 유지',
+      '두 서버의 관리 접속 유지',
+    ],
     description: [
-      'UPS 한 대의 출력이 끊겨 남은 UPS가 서비스에 필요한 전력을 모두 공급합니다.\n이때 서비스는 단일 전력 계통에만 의존합니다.',
-      '교육생은 A·B 전력 계통의 상태를 점검하고 가상 복구를 진행합니다.\n복구 후 두 계통이 모두 정상인지 확인합니다.',
+      'SRV-01의 방화벽에 잘못된 차단 규칙이 추가되어 WEB-01이 데이터를 가져오지 못합니다.',
+      '두 서버는 모두 켜져 있지만, 웹 페이지에 데이터가 표시되지 않습니다.',
     ],
-    equipmentLabels: upsLabels,
-    alert: { level: 'danger', message: 'UPS-A01 출력 이상', assetId: 'UPS-A01' },
-    additionalAlert: { level: 'danger', message: '전력 이중화 상실', assetId: 'UPS-A01' },
-    twin: { status: '장애', level: '긴급', mode: 'power', temp: 8.8, power: 0.65 },
-    equipmentEffects: {
-      'UPS-A01': { temp: 0, power: -1.5 },
-      'UPS-B01': { status: '정상', temp: 0, power: 0 },
-      'PDU-A': { temp: 0, power: -0.05 },
-      'PDU-B': { status: '정상', temp: 0, power: 0 },
+    equipmentLabels: labelsFor(['WEB-01', 'SRV-01']),
+    incidentAssetIds: ['WEB-01'],
+    relatedEquipment: [{ id: 'SRV-01', state: '주의', why: '서버 간 통신 점검 필요' }],
+    alert: { level: 'danger', message: 'WEB-01 데이터 조회 실패', assetId: 'WEB-01' },
+    traineeTitle: 'WEB-01 데이터 조회 이상',
+    twin: {
+      status: '장애',
+      level: '높음',
+      mode: 'normal',
+      temp: 0,
+      power: 0,
+      keepsOperating: true,
     },
     mock: {
-      field: '전력',
-      target: 'UPS-A01, UPS-B01',
-      implementation: '소프트웨어 시뮬레이터',
-      action: 'UPS 패널 확인 → A/B 계통 확인 → 가상 복구 절차 수행',
-      completion: 'UPS-A01 출력 정상화, 이중화 복구, 서비스 정상',
-      stage: '3단계',
+      field: '서버·네트워크',
+      target: 'WEB-01, SRV-01 (2F 통합 전산층)',
     },
   },
 ];
 
-// Keeps only well-formed runs of known scenarios, e.g. from browser storage.
+export function scenarioIncidentAssetIds(scenario) {
+  return scenario.incidentAssetIds ?? Object.keys(scenario.equipmentLabels);
+}
+
+// Discards runs for retired scenarios and targets outside the affected devices.
 export function sanitizeRuns(saved) {
   const runs = {};
-  for (const { id, equipmentLabels } of builtInScenarios) {
-    const run = saved?.[id];
-    if (!Array.isArray(run?.targetIds) || !run.targetIds.length) continue;
-    const targetIds = run.targetIds.filter(targetId => Object.hasOwn(equipmentLabels, targetId));
-    if (id === 'mvp-ups-output' && targetIds.every(targetId => targetId.startsWith('UPS-'))) {
-      if (targetIds.includes('UPS-A01')) targetIds.push('PDU-A');
-      if (targetIds.includes('UPS-B01')) targetIds.push('PDU-B');
-    }
-    if (targetIds.length) runs[id] = { ...run, targetIds };
+  for (const scenario of builtInScenarios) {
+    const run = saved?.[scenario.id];
+    if (!Array.isArray(run?.targetIds)) continue;
+    const targetIds = scenarioIncidentAssetIds(scenario).filter(id => run.targetIds.includes(id));
+    if (targetIds.length) runs[scenario.id] = { ...run, targetIds };
   }
   return runs;
 }
@@ -140,17 +160,15 @@ export function sanitizeRuns(saved) {
 export function getScenarioAlerts(runs) {
   return builtInScenarios
     .filter(scenario => runs[scenario.id]?.active && runs[scenario.id].startedAt)
-    .flatMap(scenario => {
+    .map(scenario => {
       const issuedAt = runs[scenario.id].startedAt;
-      const alerts = scenario.additionalAlert
-        ? [scenario.alert, scenario.additionalAlert]
-        : [scenario.alert];
-      return alerts.map((alert, index) => ({
-        id: `${scenario.id}@${issuedAt}:${index}`,
-        scenario,
+      return {
+        id: `${scenario.id}@${issuedAt}:0`,
+        scenario: { code: scenario.code },
         issuedAt,
-        ...alert,
-      }));
+        status: scenario.twin.status,
+        ...scenario.alert,
+      };
     })
     .sort((a, b) => Date.parse(b.issuedAt) - Date.parse(a.issuedAt));
 }
@@ -166,19 +184,10 @@ export function getTrainingIncidents(runs) {
     const run = runs[scenario.id];
     if (!run?.active) return [];
     const started = Number.isFinite(Date.parse(run.startedAt)) ? run.startedAt : null;
-    return run.targetIds.map(assetId => ({ id: trainingIncidentId(scenario, assetId), started }));
+    return scenarioIncidentAssetIds(scenario)
+      .filter(assetId => run.targetIds.includes(assetId))
+      .map(assetId => ({ id: trainingIncidentId(scenario, assetId), started }));
   });
-}
-
-// Ends the part of a run that targets one device; the run stops with its last device.
-export function withoutRunTarget(runs, scenarioId, assetId) {
-  const run = runs[scenarioId];
-  if (!run?.active || !run.targetIds.includes(assetId)) return runs;
-  const targetIds = run.targetIds.filter(id => id !== assetId);
-  return {
-    ...runs,
-    [scenarioId]: targetIds.length ? { ...run, targetIds } : { ...run, active: false },
-  };
 }
 
 export function matchesSearch(query, ...fields) {

@@ -52,7 +52,7 @@
 }
 
 .twin-status-filters {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 3px;
 }
 
@@ -70,6 +70,10 @@
 
 .twin-status-filters button[data-status='normal'] {
   --status-count: #7ce2bb;
+}
+
+.twin-status-filters button[data-status='warning'] {
+  --status-count: #eac476;
 }
 
 .twin-status-filters button[data-status='fault'] {
@@ -99,6 +103,10 @@
   border-color: #577a9c;
 }
 
+.scenario-facility-assets button[data-status='warning'] > i {
+  color: #eac476;
+}
+
 @container (max-width: 220px) {
   .twin-view-switch svg {
     display: none;
@@ -114,5 +122,11 @@
 
   .twin-sidebar-search {
     padding-inline: 8px;
+  }
+}
+
+@container (max-width: 170px) {
+  .twin-status-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

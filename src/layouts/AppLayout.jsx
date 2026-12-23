@@ -7,7 +7,6 @@ import AppHeader from '../features/digital-twin/components/AppHeader.jsx';
 import NotificationsPanel from '../features/digital-twin/components/NotificationsPanel.jsx';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
 import { useScenarioAlerts } from '../features/scenario/useScenarioAlerts.js';
-import { useTrainingIncidentSync } from '../features/scenario/useTrainingIncidentSync.js';
 
 const seenAlertsKey = 'knu-aidc-seen-scenario-alerts';
 
@@ -47,7 +46,6 @@ export default function AppLayout({ admin = false }) {
   // Scenario alerts are raised by the admin and shown to trainees only.
   const scenarioAlerts = useScenarioAlerts(!admin);
   useOpenOnNewAlert(scenarioAlerts);
-  useTrainingIncidentSync(admin);
   useEffect(() => {
     const interval = setInterval(() => advanceSimulation(2), 2000);
     return () => clearInterval(interval);

@@ -1,10 +1,18 @@
 import { create } from 'zustand';
 import { DEFAULT_ASSET_CATALOG } from '../features/digital-twin/scene/config/assetCatalog.js';
-import { SCENARIOS, SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
+import {
+  builtInScenarios,
+  getTrainingIncidents,
+  sanitizeRuns,
+  scenarioIncidentAssetIds,
+  trainingIncidentId,
+} from '../features/scenario/scenarioCatalog.js';
 
 const scenarioById = SCENARIO_BY_ID;
 const auditStorageKey = 'knu-aidc-audit-events';
+const incidentStorageKey = 'knu-aidc-scenario-runs';
 export const auditEventLimit = 50;
 
 function readAuditEvents() {
@@ -26,6 +34,40 @@ function readAuditEvents() {
   }
 }
 
+function readSharedIncidents() {
+  try {
+    const saved = JSON.parse(globalThis.localStorage?.getItem(incidentStorageKey) ?? 'null');
+    if (Array.isArray(saved?.incidents)) {
+      return saved.incidents
+        .filter(item => scenarioById.has(item?.id) && Number.isFinite(Date.parse(item.started)))
+        .map(({ id, stage, started }) => ({
+          id,
+          stage: Number.isInteger(stage) && stage >= 0 && stage <= 3 ? stage : 0,
+          started: new Date(started),
+        }));
+    }
+    // Earlier versions kept only the training runs under this storage key.
+    return getTrainingIncidents(sanitizeRuns(saved?.state?.runs)).map(({ id, started }) => ({
+      id,
+      stage: 0,
+      started: started ? new Date(started) : new Date(),
+    }));
+  } catch {
+    return null;
+  }
+}
+
+function incidentState(state, incidents) {
+  return {
+    incidents,
+    selectedIncidentId: incidents.some(item => item.id === state.selectedIncidentId)
+      ? state.selectedIncidentId
+      : (incidents[0]?.id ?? null),
+  };
+}
+
+const initialIncidents = readSharedIncidents() ?? [];
+
 const initialState = {
   activeZone: 'overview',
   activeFloor: null,
@@ -34,8 +76,8 @@ const initialState = {
   viewMode: 'normal',
   utilities: { power: false, coolant: false },
   chosenScenarioId: 'gpu',
-  selectedIncidentId: null,
-  incidents: [],
+  selectedIncidentId: initialIncidents[0]?.id ?? null,
+  incidents: initialIncidents,
   assetSummary: {
     total: DEFAULT_ASSET_CATALOG.length,
     normal: DEFAULT_ASSET_CATALOG.length,
@@ -130,10 +172,27 @@ export const useDigitalTwinStore = create(set => ({
     }),
   setScenarioState: scenario => set(scenario),
   setIncidents: incidents =>
-    set({
-      incidents: incidents
-        .filter(incident => scenarioById.has(incident.id))
-        .map(incident => ({ ...incident })),
+    set(state =>
+      incidentState(
+        state,
+        incidents
+          .filter(incident => scenarioById.has(incident.id))
+          .map(incident => ({ ...incident }))
+      )
+    ),
+  toggleTrainingScenario: (id, targetIds = []) =>
+    set(state => {
+      const remaining = state.incidents.filter(item => scenarioById.get(item.id)?.training !== id);
+      if (remaining.length !== state.incidents.length) return incidentState(state, remaining);
+      if (remaining.length) return state;
+
+      const scenario = builtInScenarios.find(item => item.id === id);
+      if (!scenario) return state;
+      const started = new Date();
+      const incidents = scenarioIncidentAssetIds(scenario)
+        .filter(assetId => targetIds.includes(assetId))
+        .map(assetId => ({ id: trainingIncidentId(scenario, assetId), stage: 0, started }));
+      return incidents.length ? incidentState(state, incidents) : state;
     }),
   setAssetSummary: assetSummary => set({ assetSummary: { ...assetSummary } }),
   setAssetCatalog: assetCatalog => set({ assetCatalog: assetCatalog.map(asset => ({ ...asset })) }),
@@ -153,7 +212,7 @@ export const useDigitalTwinStore = create(set => ({
   runIncident: (id, actor = 'USER') =>
     set(state => {
       const scenario = scenarioById.get(id);
-      if (!scenario || state.incidents.some(incident => incident.id === id)) return state;
+      if (!scenario || state.incidents.length) return state;
       const timestamp = new Date().toISOString();
       return {
         chosenScenarioId: id,
@@ -209,39 +268,45 @@ export const useDigitalTwinStore = create(set => ({
           ].slice(0, auditEventLimit)
         : state.auditEvents,
     })),
-  // Matches the training incidents to the admin's scenario runs. Other incidents are kept,
-  // and a training incident already shown keeps its progress.
-  syncTrainingIncidents: wanted =>
-    set(state => {
-      const wantedIds = new Set(wanted.map(incident => incident.id));
-      const current = new Map(state.incidents.map(incident => [incident.id, incident]));
-      const kept = state.incidents.filter(
-        incident => !scenarioById.get(incident.id)?.training || wantedIds.has(incident.id)
-      );
-      const added = wanted
-        .filter(incident => scenarioById.has(incident.id) && !current.has(incident.id))
-        .map(incident => ({
-          id: incident.id,
-          stage: 0,
-          started: incident.started ? new Date(incident.started) : new Date(),
-        }));
-      if (!added.length && kept.length === state.incidents.length) return state;
-      const incidents = [...kept, ...added];
-      const selectedIncidentId = incidents.some(item => item.id === state.selectedIncidentId)
-        ? state.selectedIncidentId
-        : (added.at(-1)?.id ?? incidents[0]?.id ?? null);
-      return { incidents, selectedIncidentId };
-    }),
   resetTwinState: () =>
     set({
       ...initialState,
       utilities: { ...initialState.utilities },
       incidents: [],
+      selectedIncidentId: null,
       auditEvents: [],
       assetSummary: { ...initialState.assetSummary },
       assetCatalog: initialState.assetCatalog.map(asset => ({ ...asset })),
     }),
 }));
+
+// Only scenario incidents are shared. Camera, selection, and role stay local to the tab.
+let applyingSharedIncidents = false;
+useDigitalTwinStore.subscribe((state, previous) => {
+  if (applyingSharedIncidents || state.incidents === previous.incidents) return;
+  try {
+    const value = JSON.stringify({ incidents: state.incidents });
+    if (globalThis.localStorage?.getItem(incidentStorageKey) !== value) {
+      globalThis.localStorage?.setItem(incidentStorageKey, value);
+    }
+  } catch {
+    // Incidents remain available in this tab if browser storage is blocked.
+  }
+});
+
+globalThis.addEventListener?.('storage', event => {
+  if (event.key !== incidentStorageKey && event.key !== null) return;
+  const incidents = readSharedIncidents();
+  if (incidents === null) return;
+  const state = useDigitalTwinStore.getState();
+  if (JSON.stringify(incidents) === JSON.stringify(state.incidents)) return;
+  applyingSharedIncidents = true;
+  try {
+    useDigitalTwinStore.setState(incidentState(state, incidents));
+  } finally {
+    applyingSharedIncidents = false;
+  }
+});
 
 useDigitalTwinStore.subscribe((state, previous) => {
   if (state.auditEvents === previous.auditEvents) return;

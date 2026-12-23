@@ -1,6 +1,10 @@
 import { DEFAULT_ASSET_CATALOG, assetDisplayId } from './assetCatalog.js';
 import { SCENARIO_TEMPLATES } from './scenarioTemplates.js';
-import { builtInScenarios, trainingIncidentId } from '../../../scenario/scenarioCatalog.js';
+import {
+  builtInScenarios,
+  scenarioIncidentAssetIds,
+  trainingIncidentId,
+} from '../../../scenario/scenarioCatalog.js';
 
 const REPRESENTATIVE_SCENARIOS = [
   {
@@ -209,25 +213,29 @@ export const SCENARIOS = buildScenarios(DEFAULT_ASSET_CATALOG);
 // Admin-run training scenarios use preset equipment and stay out of the per-device controls.
 export function buildTrainingScenarios(trainings, assets) {
   return trainings.flatMap(training => {
-    const targets = assets.filter(asset => Object.hasOwn(training.equipmentLabels, asset.id));
-    return targets.map(({ id: assetId, zone }) => {
-      return {
-        ...training.twin,
-        ...training.equipmentEffects?.[assetId],
-        id: trainingIncidentId(training, assetId),
-        training: training.id,
-        code: training.code,
-        title: `${training.code} ${training.name}`,
-        category: training.mock?.field ?? '교육 시나리오',
-        asset: assetId,
-        zone,
-        condition: training.faults[0],
-        cause: training.description[0],
-        impact: training.faults.slice(1).join(' · ') || training.faults[0],
-        checks: training.steps,
-        related: [],
-      };
-    });
+    const targets = scenarioIncidentAssetIds(training);
+    const symptom = training.traineeTitle && training.alert.message;
+    return assets
+      .filter(asset => targets.includes(asset.id))
+      .map(({ id: assetId, zone }) => {
+        return {
+          ...training.twin,
+          id: trainingIncidentId(training, assetId),
+          training: training.id,
+          code: training.code,
+          title: `${training.code} ${training.traineeTitle ?? training.name}`,
+          category: training.mock?.field ?? '교육 시나리오',
+          asset: assetId,
+          zone,
+          condition: symptom || training.faults[0],
+          cause: symptom || training.description[0],
+          impact: symptom || training.faults.slice(1).join(' · ') || training.faults[0],
+          checks: symptom ? [] : training.steps,
+          related: (training.relatedEquipment ?? []).filter(item =>
+            assets.some(asset => asset.id === item.id)
+          ),
+        };
+      });
   });
 }
 
@@ -236,3 +244,18 @@ export const SCENARIO_BY_ID = new Map(
   [...SCENARIOS, ...TRAINING_SCENARIOS].map(scenario => [scenario.id, scenario])
 );
 export const isTrainingIncident = id => Boolean(SCENARIO_BY_ID.get(id)?.training);
+
+export function getTrainingRuns(incidents) {
+  const runs = {};
+  for (const incident of incidents) {
+    const scenario = SCENARIO_BY_ID.get(incident.id);
+    if (!scenario?.training) continue;
+    const run = (runs[scenario.training] ??= {
+      active: true,
+      startedAt: new Date(incident.started).toISOString(),
+      targetIds: [],
+    });
+    run.targetIds.push(scenario.asset);
+  }
+  return runs;
+}

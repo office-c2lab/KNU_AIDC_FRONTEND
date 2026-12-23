@@ -59,7 +59,7 @@ export default function ScenarioFacilitySidebar({
       <div className="twin-sidebar-controls">
         {header}
         <div className="twin-status-filters" aria-label="설비 상태 필터" role="group">
-          {['all', 'normal', 'fault'].map(status => (
+          {Object.entries(equipmentStatusLabels).map(([status, label]) => (
             <button
               key={status}
               type="button"
@@ -67,7 +67,7 @@ export default function ScenarioFacilitySidebar({
               aria-pressed={statusFilter === status}
               onClick={() => onStatusFilterChange(status)}
             >
-              <span>{equipmentStatusLabels[status]}</span>
+              <span>{label}</span>
               <strong>{summary[status === 'all' ? 'total' : status]}</strong>
             </button>
           ))}
@@ -176,6 +176,8 @@ export default function ScenarioFacilitySidebar({
                     assets.map(asset => {
                       const status = assetStatuses.get(asset.id);
                       const tone = equipmentStatusKey(status);
+                      const displayId = assetDisplayId(asset.id);
+                      const name = asset.name || asset.type;
                       return (
                         <button
                           type="button"
@@ -184,14 +186,16 @@ export default function ScenarioFacilitySidebar({
                             `${selectedAssetId === asset.id ? 'selected' : ''}${tone === 'fault' ? ' running' : ''}`
                           )}
                           aria-pressed={selectedAssetId === asset.id}
+                          aria-label={`${displayId}, ${name}, ${status}`}
+                          data-status={tone}
                           onClick={() => {
                             onSelectAsset(group.id, asset);
                           }}
                         >
-                          <i aria-label={status} />
+                          <i aria-hidden="true" />
                           <span>
-                            <strong>{assetDisplayId(asset.id)}</strong>
-                            <small>{asset.name || asset.type}</small>
+                            <strong>{displayId}</strong>
+                            <small>{name}</small>
                           </span>
                         </button>
                       );

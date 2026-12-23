@@ -3,7 +3,7 @@ import { uiClass } from '../../styles/interfaceStyles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
-import { equipmentStatusLabels } from './equipmentStatus.js';
+import { equipmentStatusKey, equipmentStatusLabels } from './equipmentStatus.js';
 import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
 import { thumbnailCache } from '../digital-twin/scene/modelLibrary.js';
 const scenarioById = SCENARIO_BY_ID;
@@ -16,6 +16,7 @@ export default function EquipmentCatalog({
   title = '전체 설비',
   visibleAssets = assets,
   statusFilter = 'all',
+  showScenarioProgress = false,
   activeTargetIds,
   highlightedAssetId,
   // Optional per-device link, e.g. to the scenario running on it; other cards stay inert.
@@ -151,15 +152,14 @@ export default function EquipmentCatalog({
             </header>
             <div className={uiClass('equipment-catalog-assets')}>
               {group.assets.map(asset => {
-                const inProgress = activeTargetIds?.includes(asset.id);
-                const status = inProgress ? '시나리오 진행 중' : selectors.getAssetStatus(asset);
-                const tone =
-                  status === '정상'
-                    ? 'normal'
-                    : status === '주의' || inProgress
-                      ? 'warning'
-                      : 'fault';
+                const inProgress =
+                  showScenarioProgress &&
+                  (activeTargetIds?.includes(asset.id) ||
+                    selectors.getAssetIssues(asset.id).some(issue => issue.scenario.training));
+                const status = selectors.getAssetStatus(asset);
+                const tone = equipmentStatusKey(status);
                 const displayId = asset.displayId ?? assetDisplayId(asset.id);
+                const statusLabel = inProgress ? `${status}, 시나리오 진행 중` : status;
                 const link = getAssetLink?.(asset);
                 const press = link ? null : getAssetPress?.(asset);
                 const CardTag = link ? Link : press ? 'button' : Card;
@@ -180,11 +180,11 @@ export default function EquipmentCatalog({
                     }
                     aria-label={
                       link
-                        ? `${displayId}, ${asset.name}, ${status}, 시나리오 자세히 보기`
+                        ? `${displayId}, ${asset.name}, ${statusLabel}, 시나리오 자세히 보기`
                         : press
-                          ? `${displayId}, ${asset.name}, ${status}, ${press.label}`
+                          ? `${displayId}, ${asset.name}, ${statusLabel}, ${press.label}`
                           : clickable
-                            ? `${displayId}, ${asset.name}, ${status}, 상세 보기`
+                            ? `${displayId}, ${asset.name}, ${statusLabel}, 상세 보기`
                             : undefined
                     }
                   >
@@ -213,6 +213,11 @@ export default function EquipmentCatalog({
                       <i />
                       {status}
                     </span>
+                    {inProgress && (
+                      <span className="mt-1 text-center text-xs font-medium text-[#eac476]">
+                        시나리오 진행 중
+                      </span>
+                    )}
                   </CardTag>
                 );
               })}

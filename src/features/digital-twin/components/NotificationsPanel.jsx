@@ -40,7 +40,7 @@ function ScenarioAlertList({ alerts, onSelect }) {
             <span className={uiClass('alarm-level')} aria-hidden="true" />
             <span className={uiClass('alarm-copy')}>
               <b>
-                [{alertLabels[alert.level]}] {alert.message}
+                [{alert.status ?? alertLabels[alert.level]}] {alert.message}
               </b>
               <small>{alert.scenario.code} · 눌러서 장비 보기</small>
             </span>

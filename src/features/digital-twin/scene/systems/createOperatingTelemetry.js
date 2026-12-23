@@ -9,9 +9,12 @@ export function createOperatingTelemetry(
   const seed = [...asset.id].reduce((hash, ch) => (hash * 31 + ch.charCodeAt(0)) >>> 0, 17);
   const wave = (base, amplitude, speed = 0.13) =>
     base + Math.sin(time * speed + (seed % 100)) * amplitude;
-  const severity = status === '정상' ? 0 : status === '주의' ? 1 : 2;
-  const primaryFailure = issues.some(issue => issue.primary && issue.state !== '정상');
-  const stopped = sensor.power <= 0 || (profile.category === 'server' && primaryFailure);
+  const securityAlert = status === '보안 경보';
+  const severity = status === '정상' || securityAlert ? 0 : status === '주의' ? 1 : 2;
+  const serverFailure = issues.some(
+    issue => issue.primary && issue.state !== '정상' && !issue.scenario?.keepsOperating
+  );
+  const stopped = sensor.power <= 0 || (profile.category === 'server' && serverFailure);
   const load = clamp(wave(asset.capacity ?? 60, 4) + severity * 3, 0, 100);
   const values = {
     loadPercent: stopped ? 0 : load,
@@ -19,13 +22,15 @@ export function createOperatingTelemetry(
       ? asset.type === 'BACKUP GENERATOR' && !severity
         ? '대기'
         : '정지'
-      : severity
-        ? '성능 저하'
-        : '운영 중',
+      : securityAlert
+        ? '보안 확인'
+        : severity
+          ? '성능 저하'
+          : '운영 중',
     energyKwh: Math.max(0, energyKwh),
   };
   if (profile.category === 'support' && !stopped && severity) {
-    values.operatingState = status === '보안 경보' ? '보안 확인' : '점검 필요';
+    values.operatingState = '점검 필요';
   }
   if (profile.category === 'server') {
     values.cpuPercent = stopped ? 0 : clamp(wave(45 + (seed % 30), 8) + severity * 8, 0, 100);
@@ -41,15 +46,10 @@ export function createOperatingTelemetry(
     values.readMiBps = Math.max(0, wave(1200 + (seed % 800), 180)) * availability;
     values.writeMiBps = Math.max(0, wave(700 + (seed % 500), 110, 0.17)) * availability;
   } else if (profile.category === 'network') {
-    const linkSeverity = status === '보안 경보' ? 0 : severity;
-    if (status === '보안 경보') values.operatingState = '보안 확인';
     values.portsTotal = seed % 2 ? 24 : 48;
-    values.portsUp = Math.max(
-      0,
-      values.portsTotal - (linkSeverity === 2 ? 4 : linkSeverity ? 1 : 0)
-    );
-    values.linkState = linkSeverity === 2 || stopped ? '단절' : linkSeverity ? '불안정' : '연결';
-    const availability = values.linkState === '단절' ? 0 : linkSeverity ? 0.6 : 1;
+    values.portsUp = Math.max(0, values.portsTotal - (severity === 2 ? 4 : severity ? 1 : 0));
+    values.linkState = severity === 2 || stopped ? '단절' : severity ? '불안정' : '연결';
+    const availability = values.linkState === '단절' ? 0 : severity ? 0.6 : 1;
     values.receiveMbps = clamp(wave(1800 + (seed % 2000), 350), 0, 10000) * availability;
     values.transmitMbps = clamp(wave(1100 + (seed % 1400), 240, 0.19), 0, 10000) * availability;
     if (stopped) values.portsUp = 0;

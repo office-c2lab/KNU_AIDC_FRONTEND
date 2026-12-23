@@ -66,7 +66,6 @@ const router = createBrowserRouter([
         ],
       },
       {
-        // Trainees have no scenario pages; old links land on the digital twin.
         path: '/scenario/:scenarioId?',
         element: <Navigate to={studentPaths.twin} replace />,
       },

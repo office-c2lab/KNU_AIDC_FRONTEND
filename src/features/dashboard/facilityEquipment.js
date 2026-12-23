@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
+import { SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
 import { equipmentStatusKey } from './equipmentStatus.js';
 
@@ -41,6 +41,7 @@ export function useFacilityEquipment(assets, incidents, statusFilter) {
     const summary = {
       total: assets.length,
       normal: 0,
+      warning: 0,
       fault: 0,
     };
     assetStatuses.forEach(status => summary[equipmentStatusKey(status)]++);

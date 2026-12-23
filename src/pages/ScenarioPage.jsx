@@ -1,11 +1,12 @@
 import { ChevronRight, Search } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import ScenarioStatusFilter from '../features/scenario/ScenarioStatusFilter.jsx';
 import ScenarioDetail, { ScenarioBackLink } from '../features/scenario/ScenarioDetail.jsx';
 import { builtInScenarios, matchesSearch } from '../features/scenario/scenarioCatalog.js';
 import { adminPaths } from '../router/appPaths.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
-import { useScenarioRunStore } from '../stores/scenarioRunStore.js';
+import { getTrainingRuns } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import '../features/scenario/scenario.css';
 
 const statusLabels = {
@@ -29,10 +30,11 @@ export default function ScenarioPage() {
   const { scenarioId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const incidents = useDigitalTwinStore(state => state.incidents);
-  const runs = useScenarioRunStore(state => state.runs);
-  const toggleRun = useScenarioRunStore(state => state.toggleRun);
+  const runs = useMemo(() => getTrainingRuns(incidents), [incidents]);
+  const toggleRun = useDigitalTwinStore(state => state.toggleTrainingScenario);
 
   const selected = builtInScenarios.find(item => item.id === scenarioId);
+  const runBlocked = incidents.length > 0;
 
   const query = searchParams.get('q') ?? '';
   const requestedStatus = searchParams.get('status');
@@ -79,6 +81,7 @@ export default function ScenarioPage() {
               selected={selected}
               run={runs[scenarioId]}
               onToggleRun={targetIds => toggleRun(scenarioId, targetIds)}
+              runBlocked={runBlocked}
               incidents={incidents}
               listTo={listLocation}
             />
