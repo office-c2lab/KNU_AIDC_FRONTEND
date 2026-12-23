@@ -1,0 +1,349 @@
+/* Admin practice history: shares the scenario page's tokens, search box and menus. */
+.practice-history-layout {
+  display: grid;
+  gap: 20px;
+}
+
+/* Page title > table header > student name > supporting text. */
+.practice-history-header {
+  display: grid;
+  gap: 6px;
+}
+.practice-history-header h1 {
+  font-size: clamp(22px, 2.5vw, 30px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.practice-history-header p {
+  color: var(--scenario-muted);
+  font-size: 15px;
+}
+
+.practice-history-panel {
+  overflow: hidden;
+  border: 1px solid #2b425c;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #13243a, #0f1d30);
+}
+
+.practice-history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #29415b;
+}
+.practice-history-scenario-filter {
+  flex: 0 1 300px;
+  min-width: 0;
+}
+.practice-history-filter-trigger {
+  width: 100%;
+  min-height: 39px;
+  justify-content: space-between;
+  padding-inline: 12px;
+  font-size: 14px;
+}
+.practice-history-filter-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.practice-history-menu {
+  width: max(100%, 300px);
+}
+.practice-history-menu .admin-scenario-menu-item {
+  gap: 8px;
+  text-align: left;
+}
+.practice-history-menu .admin-scenario-code {
+  font-size: 12px;
+}
+
+.practice-history-tabs {
+  display: flex;
+  gap: 4px;
+}
+.practice-history-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--scenario-muted);
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+}
+.practice-history-tabs button span {
+  color: #7f9bb8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.practice-history-tabs button:hover {
+  background: #142b41;
+  color: var(--scenario-text);
+}
+.practice-history-tabs button[aria-pressed='true'] {
+  border-color: #548bb4;
+  background: #153550;
+  color: #eef7ff;
+}
+.practice-history-tabs button[aria-pressed='true'] span {
+  color: #a9d4f5;
+}
+.practice-history-search {
+  flex: 0 1 240px;
+  margin-left: auto;
+}
+
+/* Tables */
+.practice-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.practice-history-table thead th {
+  color: #8fa8c4;
+  font-size: 13px;
+  font-weight: 500;
+}
+.practice-history-table thead th {
+  padding: 11px 20px;
+  background: #13283e;
+  border-bottom: 1px solid #29415b;
+}
+.practice-history-table thead th:first-child {
+  width: 20%;
+}
+.practice-history-table thead th:nth-child(3) {
+  width: 14%;
+}
+.practice-history-table thead th:nth-child(4) {
+  width: 18%;
+}
+.practice-history-table thead th:last-child {
+  width: 52px;
+}
+.practice-history-row > * {
+  padding: 15px 20px;
+  border-bottom: 1px solid #22384f;
+  font-size: 15px;
+}
+.practice-history-row > th {
+  white-space: nowrap;
+  color: #f2f8ff;
+  font-size: 16px;
+  font-weight: 700;
+}
+.practice-history-row:hover,
+.practice-history-row[data-expanded='true'] {
+  background: #15304a;
+}
+
+.practice-history-scenario {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.practice-history-scenario .admin-scenario-code {
+  font-size: 13px;
+}
+.practice-history-scenario-name {
+  color: #dbe8f6;
+  word-break: keep-all;
+}
+
+.practice-history-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #ff9fae;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.practice-history-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.practice-history-status[data-resolved='true'] {
+  color: #6fdcbc;
+}
+
+.practice-history-number {
+  color: #dbe8f6;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-history-toggle-cell {
+  text-align: right;
+}
+.practice-history-toggle {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 6px;
+  color: #8fa8c4;
+}
+.practice-history-toggle:hover {
+  background: #1b3a56;
+  color: #e5f4ff;
+}
+.practice-history-toggle svg {
+  transition: transform 0.15s ease;
+}
+.practice-history-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.practice-history-empty {
+  padding: 48px 16px;
+}
+
+.practice-history-pages {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 12px 16px;
+}
+.practice-history-pages button {
+  display: inline-grid;
+  min-width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--scenario-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.practice-history-pages button:hover:enabled {
+  background: #142b41;
+  color: var(--scenario-text);
+}
+.practice-history-pages button[aria-current='page'] {
+  border-color: #548bb4;
+  background: #153550;
+  color: #eef7ff;
+}
+.practice-history-pages button:disabled {
+  opacity: 0.35;
+}
+
+/* Narrow screens: drop the time columns and let the toolbar stack. */
+@media (max-width: 720px) {
+  .practice-history-optional {
+    display: none;
+  }
+  .practice-history-scenario-filter,
+  .practice-history-search {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .practice-history-tools {
+    padding: 12px;
+  }
+  .practice-history-tabs {
+    flex: 1 1 100%;
+  }
+  .practice-history-tabs button {
+    flex: 1;
+    justify-content: center;
+  }
+  .practice-history-row > *,
+  .practice-history-table thead th {
+    padding-inline: 12px;
+  }
+  .practice-history-scenario {
+    display: grid;
+    gap: 2px;
+  }
+
+  .practice-history-table thead th:first-child {
+    width: 28%;
+  }
+  .practice-history-table thead th:nth-child(3) {
+    width: 76px;
+  }
+  .practice-history-row > th {
+    font-size: 15px;
+  }
+}
+
+/* Whole rows open their details; the chevron button stays for keyboard users. */
+.practice-history-clickable {
+  cursor: pointer;
+}
+
+/* A student's records sit in the same columns, one step quieter than the student row. */
+.practice-history-sub-row > td {
+  padding: 11px 20px;
+  border-bottom: 1px solid #1d3147;
+  background: #0f2135;
+  font-size: 14px;
+}
+.practice-history-sub-row > td:first-child {
+  padding-left: 32px;
+  color: #8fa8c4;
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.practice-history-sub-row .practice-history-scenario-name {
+  color: #cbdaea;
+}
+.practice-history-sub-row .practice-history-number {
+  color: #b9cbde;
+}
+
+/* Column labels for a student's records, quieter than the table header. */
+.practice-history-sub-head > * {
+  padding: 8px 20px;
+  border-bottom: 1px solid #1d3147;
+  background: #0f2135;
+  color: #7f9bb8;
+  font-size: 12px;
+  font-weight: 500;
+}
+.practice-history-sub-head > th:first-child {
+  padding-left: 32px;
+}
+
+/* Phones: date over time, so the scenario name keeps its room. */
+@media (max-width: 720px) {
+  .practice-history-sub-row > td,
+  .practice-history-sub-head > * {
+    padding-inline: 12px;
+  }
+  .practice-history-sub-head > th:first-child {
+    padding-left: 16px;
+  }
+  .practice-history-sub-row > td:first-child {
+    padding-left: 16px;
+    white-space: normal;
+    font-size: 12px;
+  }
+}
+
+/* Set the expanded details apart: darker panel and an accent bar down the left edge. */
+.practice-history-sub-head > *,
+.practice-history-sub-row > td {
+  background: #0a1727;
+}
+.practice-history-sub-head > :first-child,
+.practice-history-sub-row > td:first-child {
+  box-shadow: inset 3px 0 #3f86bd;
+}
+.practice-history-sub-row:last-child > td,
+.practice-history-sub-row:has(+ .practice-history-row) > td {
+  border-bottom-color: #2b425c;
+}
+.practice-history-row[data-expanded='true'] > * {
+  border-bottom-color: #2b425c;
+}
