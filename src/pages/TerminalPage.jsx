@@ -4,9 +4,12 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { uiClass } from '../styles/interfaceStyles.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 import { useDemoSessionStore } from '../stores/demoSessionStore.js';
-import { connectSshTerminal } from '../features/digital-twin/connectSshTerminal.js';
+import { createSessionId, openSshSession } from '../features/digital-twin/sshSessions.js';
+import { useTabDrag } from '../features/digital-twin/useTabDrag.js';
+import { acceptDroppedTabs } from '../features/digital-twin/tabDropZone.js';
 import { enableTerminalSelectionCopy } from '../features/digital-twin/copyTerminalSelection.js';
 import { rackHasTerminal } from '../features/digital-twin/openRackTerminalById.js';
+import { listenForRacks, openDetachedTerminal } from '../features/digital-twin/terminalWindow.js';
 import {
   assetDisplayId,
   rackHasFirewall,
@@ -40,7 +43,7 @@ function fitTerminal(terminal, host) {
 }
 
 // One SSH session. It stays mounted while other tabs are shown, so it keeps running.
-function TerminalPane({ tab, active, controls, onStatus }) {
+function TerminalPane({ tab, active, controls, onStatus, onMoved }) {
   const hostRef = useRef(null);
   const [copyPosition, setCopyPosition] = useState(null);
   useEffect(() => {
@@ -87,19 +90,13 @@ function TerminalPane({ tab, active, controls, onStatus }) {
         terminal.writeln('\x1b[1;36mKNU AIDC / RACK CONSOLE\x1b[0m');
         terminal.writeln(`Rack   : ${assetDisplayId(tab.rackId)}`);
         terminal.writeln('');
-        const connect = () => {
-          if (session) return;
-          session = connectSshTerminal(terminal, tab.rackId, next => {
-            if (next === 'closed' || next === 'error') session = null;
-            onStatus(tab.key, next);
-          });
-        };
-        registry[tab.key] = {
-          connect,
-          disconnect: () => session?.disconnect(),
-          focus: () => terminal.focus(),
-        };
-        connect();
+        const id = tab.sessionId ?? createSessionId();
+        registry[tab.key] = { focus: () => terminal.focus(), sessionId: id };
+        session = openSshSession(
+          terminal,
+          { id, deviceId: tab.rackId, attach: Boolean(tab.sessionId) },
+          { onStatus: next => onStatus(tab.key, next), onMoved: () => onMoved(tab.key) }
+        );
       })
       .catch(() => {
         if (!cancelled) onStatus(tab.key, 'error', true);
@@ -142,36 +139,97 @@ function TerminalPane({ tab, active, controls, onStatus }) {
   );
 }
 
-// One rack's terminals, in that rack's own browser window opened from the digital twin.
-// Its tabs are more sessions to the same rack.
+// Every rack's terminals as tabs of one browser window opened from the digital twin.
 function TerminalWindow() {
   const [params] = useSearchParams();
   const tabs = useDigitalTwinStore(state => state.terminalTabs);
   const activeKey = useDigitalTwinStore(state => state.activeTerminalKey);
   const assets = useDigitalTwinStore(state => state.assetCatalog);
-  const { selectTerminalTab, closeTerminalTab, addTerminalTab, openRackTerminal } =
-    useDigitalTwinStore.getState();
+  const {
+    selectTerminalTab,
+    closeTerminalTab,
+    addTerminalTab,
+    openRackTerminal,
+    noteMovedTerminalTab,
+  } = useDigitalTwinStore.getState();
   const [statuses, setStatuses] = useState({});
   const controls = useRef({});
   const opened = useRef(false);
+  const barRef = useRef(null);
+  const [dropHere, setDropHere] = useState(false);
   const active = tabs.find(tab => tab.key === activeKey) ?? tabs[0];
 
   const rackId = params.get('rack');
-  // The window's rack comes from its address; its first session opens once.
+  const sessionId = params.get('session');
+  const number = Number(params.get('number'));
+  // The first rack comes from the address and opens once; later ones arrive as messages.
   useEffect(() => {
-    if (opened.current) return;
-    opened.current = true;
-    const rack = useDigitalTwinStore.getState().assetCatalog.find(item => item.id === rackId);
-    if (rackHasTerminal(rack)) openRackTerminal(rack);
-  }, [rackId, openRackTerminal]);
+    const openRack = (id, moved) => {
+      const rack = useDigitalTwinStore.getState().assetCatalog.find(item => item.id === id);
+      if (rackHasTerminal(rack)) openRackTerminal(rack, moved);
+    };
+    if (!opened.current) {
+      opened.current = true;
+      openRack(rackId, { sessionId: sessionId ?? undefined, number });
+      // The session may move on to another window; reloading this one must not take it back.
+      if (sessionId) {
+        const address = `/terminal?${new URLSearchParams({ rack: rackId, number })}`;
+        window.history.replaceState(window.history.state, '', address);
+      }
+    }
+    const stopListening = listenForRacks(id => openRack(id));
+    const stopAccepting = acceptDroppedTabs(
+      () => barRef.current,
+      setDropHere,
+      tab => {
+        openRack(tab.rackId, tab);
+        window.focus();
+      }
+    );
+    return () => {
+      stopListening();
+      stopAccepting();
+    };
+  }, [rackId, sessionId, number, openRackTerminal]);
+  const activeRackId = active?.rackId;
   useEffect(() => {
-    document.title = `${rackId ?? ''} · 원격 터미널`;
-  }, [rackId]);
+    document.title = activeRackId ? `${assetDisplayId(activeRackId)} · 원격 터미널` : '원격 터미널';
+  }, [activeRackId]);
   useEffect(() => {
     if (!active) return;
     const id = setTimeout(() => controls.current[active.key]?.focus(), 0);
     return () => clearTimeout(id);
   }, [active]);
+
+  // The receiving window takes the session over; this one drops the tab once that has happened.
+  const movableTab = key => {
+    const tab = tabs.find(item => item.key === key);
+    const session = controls.current[key]?.sessionId;
+    return tab && session && { rackId: tab.rackId, sessionId: session, number: tab.number };
+  };
+  const { drag, onTabPointerDown } = useTabDrag({
+    canDetach: tabs.length > 1,
+    onDetach(key, event) {
+      const tab = movableTab(key);
+      if (!tab) return;
+      if (!openDetachedTerminal(tab, event.screenX, event.screenY)) {
+        window.alert(
+          '팝업이 차단되어 새 창을 열지 못했습니다. 이 사이트의 팝업을 허용한 뒤 다시 끌어 주세요.'
+        );
+      }
+    },
+    onMerge(key, drop) {
+      const tab = movableTab(key);
+      if (tab) drop(tab);
+    },
+  });
+  const onMoved = key => {
+    const moved = useDigitalTwinStore.getState().terminalTabs.find(tab => tab.key === key);
+    if (moved) noteMovedTerminalTab(moved);
+    closeTerminalTab(key);
+    if (!useDigitalTwinStore.getState().terminalTabs.length) window.close();
+  };
+  const draggedTab = drag && tabs.find(tab => tab.key === drag.key);
 
   if (!active) {
     return (
@@ -199,13 +257,24 @@ function TerminalWindow() {
           {assetDisplayId(active.rackId)} · 원격 터미널
         </h1>
       </header>
-      <div className="rack-terminal-tabbar">
+      <div className="rack-terminal-tabbar" data-drop={dropHere || undefined} ref={barRef}>
         <div role="tablist" aria-label="터미널 세션">
           {tabs.map(tab => {
             const status = statuses[tab.key]?.status ?? 'connecting';
             const selected = tab.key === active.key;
             return (
-              <div className="rack-terminal-tab" data-selected={selected} key={tab.key}>
+              <div
+                className="rack-terminal-tab"
+                data-selected={selected}
+                data-dragging={drag?.key === tab.key || undefined}
+                title={
+                  tabs.length > 1
+                    ? '밖으로 끌면 새 창으로 분리, 다른 터미널 창에 놓으면 합치기'
+                    : '다른 터미널 창의 탭 줄로 끌면 합치기'
+                }
+                key={tab.key}
+                onPointerDown={event => onTabPointerDown(tab.key, event)}
+              >
                 <button
                   type="button"
                   role="tab"
@@ -240,25 +309,7 @@ function TerminalWindow() {
             <Plus size={16} aria-hidden="true" />
           </button>
         )}
-        {/* One button per state: end a live session, or reconnect an ended one. */}
-        {!activeStatus.loadError &&
-          (['closed', 'error'].includes(activeStatus.status) ? (
-            <button
-              type="button"
-              className="rack-terminal-reconnect"
-              onClick={() => controls.current[active.key]?.connect()}
-            >
-              다시 연결
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="rack-terminal-reconnect"
-              onClick={() => controls.current[active.key]?.disconnect()}
-            >
-              연결 끊기
-            </button>
-          ))}
+        {dropHere && <span className="rack-terminal-drop-hint">놓으면 이 창에 합치기</span>}
       </div>
       {tabs.map(tab => (
         <TerminalPane
@@ -267,8 +318,20 @@ function TerminalWindow() {
           active={tab.key === active.key}
           controls={controls}
           onStatus={onStatus}
+          onMoved={onMoved}
         />
       ))}
+      {draggedTab && (
+        <div
+          className="rack-terminal-drag"
+          data-outside={drag.outside}
+          style={{ left: drag.x, top: drag.y }}
+          aria-hidden="true"
+        >
+          <strong>{tabLabel(draggedTab)}</strong>
+          {drag.outside && <span>놓으면 새 창으로 분리</span>}
+        </div>
+      )}
       {activeStatus.loadError && (
         <p role="alert">터미널 화면을 불러오지 못했습니다. 탭을 닫고 다시 열어 주세요.</p>
       )}

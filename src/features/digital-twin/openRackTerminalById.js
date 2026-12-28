@@ -6,7 +6,7 @@ const TERMINAL_RACK_TYPES = new Set(['SERVER RACK', 'GPU SERVER RACK']);
 
 export const rackHasTerminal = asset => TERMINAL_RACK_TYPES.has(asset?.type);
 
-// Opens a rack's own KVM terminal window by asset ID; reads the asset list at call time.
+// Opens a rack in the terminal window, or its firewall settings, by asset ID; reads the asset list at call time.
 export function openRackTerminalById(rackId, { purpose } = {}) {
   const { assetCatalog } = useDigitalTwinStore.getState();
   const racks = assetCatalog.filter(rackHasTerminal);

@@ -101,17 +101,25 @@ const initialState = {
   notificationsOpen: false,
   focusRequestId: null,
   terminalTabs: [],
+  // Highest tab number per rack that has left for another window, so it is not given out again.
+  movedTerminalNumbers: {},
   activeTerminalKey: null,
   simulationTime: 0,
   energyKwhByAsset: {},
 };
 
-// Tabs are numbered per rack, e.g. WEB-01 (1) and WEB-01 (2).
-function openTerminalTab(state, rack, forceNew) {
+// Tabs are numbered per rack, e.g. WEB-01 (1) and WEB-01 (2). A tab that arrives from
+// another window brings { sessionId, number } and keeps its number unless it is taken here.
+function openTerminalTab(state, rack, forceNew, moved = {}) {
+  const { sessionId } = moved;
   const sameRack = state.terminalTabs.filter(tab => tab.rackId === rack.id);
-  if (!forceNew && sameRack.length) return { activeTerminalKey: sameRack[0].key };
-  const number = Math.max(0, ...sameRack.map(tab => tab.number)) + 1;
-  const tab = { key: `${rack.id}:${number}`, rackId: rack.id, name: rack.name, number };
+  if (!forceNew && !sessionId && sameRack.length) return { activeTerminalKey: sameRack[0].key };
+  const taken = sameRack.map(tab => tab.number);
+  const number =
+    moved.number > 0 && !taken.includes(moved.number)
+      ? moved.number
+      : Math.max(state.movedTerminalNumbers[rack.id] ?? 0, ...taken) + 1;
+  const tab = { key: `${rack.id}:${number}`, rackId: rack.id, name: rack.name, number, sessionId };
   return {
     terminalTabs: [...state.terminalTabs, tab],
     activeTerminalKey: tab.key,
@@ -144,7 +152,14 @@ export const useDigitalTwinStore = create(set => ({
   requestAssetFocus: focusRequestId => set({ focusRequestId }),
   clearAssetFocusRequest: () => set({ focusRequestId: null }),
   // Shows the rack's terminal, opening a tab for it if none is open yet.
-  openRackTerminal: rack => set(state => openTerminalTab(state, rack, false)),
+  openRackTerminal: (rack, moved) => set(state => openTerminalTab(state, rack, false, moved)),
+  noteMovedTerminalTab: ({ rackId, number }) =>
+    set(state => ({
+      movedTerminalNumbers: {
+        ...state.movedTerminalNumbers,
+        [rackId]: Math.max(state.movedTerminalNumbers[rackId] ?? 0, number),
+      },
+    })),
   // Opens one more session to the rack.
   addTerminalTab: rack => set(state => openTerminalTab(state, rack, true)),
   selectTerminalTab: activeTerminalKey => set({ activeTerminalKey }),

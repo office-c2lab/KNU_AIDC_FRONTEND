@@ -25,6 +25,7 @@
   scrollbar-width: none;
 }
 .rack-terminal-tab {
+  user-select: none;
   display: flex;
   align-items: center;
   flex: none;
@@ -56,6 +57,46 @@
   border-radius: 4px;
   color: #8baac0;
 }
+.rack-terminal-tab[data-dragging] {
+  opacity: 0.45;
+}
+/* A tab from another terminal window is held over this one. */
+.rack-terminal-tabbar[data-drop] {
+  background: #14324a;
+  box-shadow: inset 0 0 0 2px #4fd8ee;
+}
+.rack-terminal-drop-hint {
+  align-self: center;
+  padding-bottom: 8px;
+  margin-left: auto;
+  color: #8fdcec;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* Follows the pointer while a tab is dragged. */
+.rack-terminal-drag {
+  position: fixed;
+  z-index: 10;
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px;
+  border: 1px solid #2b435b;
+  border-radius: 6px;
+  background: #0f1d2d;
+  color: #f2f8fd;
+  box-shadow: 0 8px 24px #01071399;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translate(-50%, 10px);
+  pointer-events: none;
+}
+.rack-terminal-drag[data-outside='true'] {
+  border-color: #4fd8ee;
+}
+.rack-terminal-drag span {
+  color: #8fdcec;
+  font-size: 12px;
+}
 .rack-terminal-tab-close:hover {
   background: #172d43;
 }
@@ -83,15 +124,6 @@
 .rack-terminal-window .rack-terminal-add:not(:disabled):hover {
   background: #172d43;
 }
-.rack-terminal-window .rack-terminal-reconnect {
-  align-self: center;
-  /* Cancels the bar's top padding, so it centres on the whole bar, not just the tabs. */
-  margin-top: -10px;
-  margin-left: auto;
-  padding: 5px 10px;
-  font-size: 12px;
-  white-space: nowrap;
-}
 .rack-terminal-body[hidden] {
   display: none;
 }
@@ -118,16 +150,12 @@
     flex-wrap: wrap;
     padding: 8px 12px 0;
   }
-  /* "다시 접속" takes its own row; the tabs and the add button share the next one. */
   .rack-terminal-tabbar [role='tablist'] {
     order: 1;
     flex: 1 1 calc(100% - 44px);
   }
   .rack-terminal-window .rack-terminal-add {
     order: 2;
-  }
-  .rack-terminal-window .rack-terminal-reconnect {
-    margin-top: 0;
   }
   /* Three tabs share the row instead of scrolling. */
   .rack-terminal-tab {
