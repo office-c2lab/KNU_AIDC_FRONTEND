@@ -18,8 +18,17 @@ const incidentClock = new Intl.DateTimeFormat('ko-KR', {
   hourCycle: 'h23',
 });
 
-export default function SelectedAssetPopup({ admin = false }) {
-  const selectedId = useDigitalTwinStore(state => state.selectedId);
+// In the 3D view it follows the scene's selection, and the scene places and closes it.
+// Another view passes its own device, id, placement and onClose.
+export default function SelectedAssetPopup({
+  admin = false,
+  id = 'selected-asset-popup',
+  ref,
+  assetId,
+  onClose,
+}) {
+  const sceneAssetId = useDigitalTwinStore(state => state.selectedId);
+  const selectedId = onClose ? assetId : sceneAssetId;
   const assets = useDigitalTwinStore(state => state.assetCatalog);
   const asset = assets.find(item => item.id === selectedId);
   const data = useAssetTelemetry(asset);
@@ -30,7 +39,8 @@ export default function SelectedAssetPopup({ admin = false }) {
 
   return (
     <section
-      id="selected-asset-popup"
+      id={id}
+      ref={ref}
       className="selected-asset-popup"
       hidden={!asset}
       aria-label="선택 장비 요약"
@@ -45,9 +55,10 @@ export default function SelectedAssetPopup({ admin = false }) {
           {status}
         </span>
         <button
-          id="selected-asset-close"
+          id={onClose ? undefined : 'selected-asset-close'}
           type="button"
-          className={panelTab}
+          className={`${panelTab} selected-asset-close`}
+          onClick={onClose}
           aria-label="장비 선택 해제"
         >
           <X size={14} aria-hidden="true" />

@@ -1,6 +1,6 @@
 import { Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import { isTrainingIncident } from '../scene/config/scenarioConfig.js';
 import HeaderFrame from './HeaderFrame.jsx';
@@ -30,36 +30,30 @@ function HeaderClock() {
     </time>
   );
 }
-function HeaderLink({ to, end, activeAlso, children }) {
-  const { pathname } = useLocation();
-  const alsoActive =
-    activeAlso && (pathname === activeAlso || pathname.startsWith(`${activeAlso}/`));
+function HeaderLink({ to, end, children }) {
   return (
     <NavLink
       to={to}
       end={end}
       className="group relative inline-flex h-10 shrink-0 items-center justify-center px-2.5 text-[14px] font-semibold whitespace-nowrap outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#9dccff] max-[1300px]:px-1.5 max-[1300px]:text-[12px] max-[700px]:text-[11px] max-[360px]:px-[3px]"
     >
-      {({ isActive: linkActive }) => {
-        const isActive = linkActive || alsoActive;
-        return (
-          <>
-            <span
-              className={`relative transition-colors ${isActive ? 'text-[#fff8e6]' : 'text-[#b9cee5] group-hover:text-[#eff7ff]'}`}
-            >
-              {children}
-            </span>
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-x-3 bottom-0 h-[5px] bg-[radial-gradient(ellipse,#fffbe9_0%,#ffe397cc_15%,#e6af484d_38%,transparent_70%)] blur-[0.5px] transition-opacity duration-150 ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-80 group-focus-visible:opacity-80'}`}
-            />
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-x-3 bottom-0.5 h-px bg-linear-to-r from-transparent via-[#fffdf0] to-transparent shadow-[0_0_2px_#fff0b8,0_0_4px_#ffc85ba6] transition-opacity duration-150 ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}
-            />
-          </>
-        );
-      }}
+      {({ isActive }) => (
+        <>
+          <span
+            className={`relative transition-colors ${isActive ? 'text-[#fff8e6]' : 'text-[#b9cee5] group-hover:text-[#eff7ff]'}`}
+          >
+            {children}
+          </span>
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-3 bottom-0 h-[5px] bg-[radial-gradient(ellipse,#fffbe9_0%,#ffe397cc_15%,#e6af484d_38%,transparent_70%)] blur-[0.5px] transition-opacity duration-150 ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-80 group-focus-visible:opacity-80'}`}
+          />
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-3 bottom-0.5 h-px bg-linear-to-r from-transparent via-[#fffdf0] to-transparent shadow-[0_0_2px_#fff0b8,0_0_4px_#ffc85ba6] transition-opacity duration-150 ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}
+          />
+        </>
+      )}
     </NavLink>
   );
 }
@@ -92,10 +86,10 @@ export default function AppHeader({
         className="relative z-10 flex min-w-0 items-center justify-start gap-1.5 pr-7 pl-3 max-[1400px]:gap-1 max-[1300px]:gap-0.5 max-[1300px]:pr-4 max-[1300px]:pl-2 max-[700px]:pr-2"
         aria-label="주 메뉴"
       >
-        {/* The equipment list is the twin's second view, switched in its sidebar. */}
-        <HeaderLink to={paths.twin} end activeAlso={paths.equipment}>
-          데이터센터
+        <HeaderLink to={paths.twin} end>
+          디지털 트윈
         </HeaderLink>
+        <HeaderLink to={paths.equipment}>설비 아키텍처</HeaderLink>
         {paths.scenario && <HeaderLink to={paths.scenario}>시나리오</HeaderLink>}
         {paths.history && <HeaderLink to={paths.history}>실습 이력</HeaderLink>}
       </nav>

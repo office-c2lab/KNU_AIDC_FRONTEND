@@ -76,7 +76,7 @@
   outline: 2px solid #76ddff;
   outline-offset: 3px;
 }
-#selected-asset-close {
+.selected-asset-popup .selected-asset-close {
   width: 24px;
   height: 24px;
   flex: none;
@@ -215,4 +215,11 @@
   display: grid;
   gap: 8px;
   margin-top: 12px;
+}
+
+/* Opened from the equipment catalog, which has no scene overlays to stay clear of. */
+#catalog-asset-popup {
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  scroll-margin: calc(var(--header-h) + 12px) 0 12px;
 }

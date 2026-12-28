@@ -5,18 +5,13 @@ import EquipmentCatalog from '../features/dashboard/EquipmentCatalog.jsx';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
 import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
 import { useTwinSidebar } from '../features/twin/twinSidebar.js';
-import { builtInScenarios, trainingIncidentId } from '../features/scenario/scenarioCatalog.js';
-import { adminPaths } from '../router/appPaths.js';
-import {
-  openRackTerminalById,
-  rackHasTerminal,
-} from '../features/digital-twin/openRackTerminalById.js';
+import CatalogAssetPopup from '../features/dashboard/CatalogAssetPopup.jsx';
 
 // Room for the shared twin sidebar (320px, at most 52% wide) on the left.
 const listMain = 'ml-[calc(min(320px,52vw)+22px)]! max-[760px]:ml-3! max-[760px]:pt-3!';
 
-// Equipment architecture view of TwinLayout: a read-only catalog of every device.
-// Devices in an active exercise link to their detail from the catalog.
+// Equipment architecture page: a catalog of every device. Picking one, here or in the
+// sidebar, opens the same summary card as in the 3D view.
 export default function EquipmentListPage() {
   const incidents = useDigitalTwinStore(state => state.incidents);
   const assetCatalog = useDigitalTwinStore(state => state.assetCatalog);
@@ -25,6 +20,7 @@ export default function EquipmentListPage() {
     () => facilityGroups.find(group => group.id === state?.facilityId)?.id ?? 'all'
   );
   const [highlightedAssetId, setHighlightedAssetId] = useState(null);
+  const closePopup = () => setHighlightedAssetId(null);
   const overview = selectedFacilityId === 'all';
   const selectedFacility = facilityGroups.find(group => group.id === selectedFacilityId);
   const workspaceRef = useRef(null);
@@ -53,33 +49,14 @@ export default function EquipmentListPage() {
           setHighlightedAssetId(null);
           scrollToTop();
         },
-        // Picking a device in the sidebar shows its card in its facility.
         onSelectAsset: (facilityId, asset) => {
           setSelectedFacilityId(facilityId);
           setExpandedFacilityId(facilityId);
           setSearch('');
           setHighlightedAssetId(asset.id);
-          requestAnimationFrame(() =>
-            workspaceRef.current
-              ?.querySelector(`[data-asset-id="${CSS.escape(asset.id)}"]`)
-              ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-          );
         },
       },
     });
-  const incidentIds = new Set(incidents.map(incident => incident.id));
-  const getAssetLink = asset => {
-    const training = builtInScenarios.find(item =>
-      incidentIds.has(trainingIncidentId(item, asset.id))
-    );
-    return training && admin && !training.traineeTitle
-      ? `${adminPaths.scenario}/${training.id}`
-      : null;
-  };
-  const getAssetPress = asset =>
-    rackHasTerminal(asset)
-      ? { onPress: () => openRackTerminalById(asset.id), label: '터미널 열기' }
-      : null;
   return (
     <main className={uiClass(`dashboard-main ${listMain}`)}>
       <section
@@ -88,7 +65,16 @@ export default function EquipmentListPage() {
         )}
         aria-label={`${overview ? '전체 층 및 시설별' : selectedFacility?.name} 설비`}
       >
-        <div className={uiClass('scenario-workspace-scroll')} ref={workspaceRef}>
+        <div
+          className={uiClass('scenario-workspace-scroll relative')}
+          ref={workspaceRef}
+          onClick={event => {
+            if (!event.target.closest('[data-asset-id], .selected-asset-popup')) closePopup();
+          }}
+          onKeyDown={event => {
+            if (event.key === 'Escape') closePopup();
+          }}
+        >
           <EquipmentCatalog
             facilityGroups={shownGroups}
             title={overview ? '전체 설비' : `${selectedFacility?.name} 설비`}
@@ -100,9 +86,15 @@ export default function EquipmentListPage() {
             incidents={incidents}
             search={search}
             highlightedAssetId={highlightedAssetId}
-            getAssetLink={getAssetLink}
-            getAssetPress={admin ? undefined : getAssetPress}
-            browse
+            onSelectAsset={(_, asset) =>
+              setHighlightedAssetId(current => (current === asset.id ? null : asset.id))
+            }
+          />
+          <CatalogAssetPopup
+            admin={admin}
+            assetId={highlightedAssetId}
+            containerRef={workspaceRef}
+            onClose={closePopup}
           />
         </div>
       </section>

@@ -5,19 +5,20 @@ import { WEB_FIREWALL_SCENARIO_ID } from '../scenario/scenarioCatalog.js';
 import {
   FIREWALL_PRACTICE_RACK_ID,
   FIREWALL_RULES_BY_RACK,
-  isFirewallSources,
+  isFirewallRules,
+  readFirewallRules,
 } from './firewallRules.js';
 
 const settingsPrefix = 'knu-aidc-firewall-settings:';
 
-function readSourcesByRack() {
+function readRulesByRack() {
   return Object.fromEntries(
     Object.entries(FIREWALL_RULES_BY_RACK).map(([rackId, rules]) => {
       try {
-        const sources = JSON.parse(
+        const saved = JSON.parse(
           globalThis.localStorage?.getItem(settingsPrefix + rackId) ?? 'null'
         );
-        return [rackId, isFirewallSources(sources, rules) ? sources : undefined];
+        return [rackId, readFirewallRules(saved, rules)];
       } catch {
         return [rackId, undefined];
       }
@@ -26,21 +27,16 @@ function readSourcesByRack() {
 }
 
 export const useFirewallSettingsStore = create(set => ({
-  sourcesByRack: readSourcesByRack(),
-  saveSources: (rackId, sources) => {
-    if (
-      !Object.hasOwn(FIREWALL_RULES_BY_RACK, rackId) ||
-      !isFirewallSources(sources, FIREWALL_RULES_BY_RACK[rackId])
-    ) {
-      return false;
-    }
+  rulesByRack: readRulesByRack(),
+  saveRules: (rackId, rules) => {
+    if (!Object.hasOwn(FIREWALL_RULES_BY_RACK, rackId) || !isFirewallRules(rules)) return false;
     try {
       // Each rack keeps its own entry so an edit in one window cannot overwrite the other rack.
-      globalThis.localStorage?.setItem(settingsPrefix + rackId, JSON.stringify(sources));
+      globalThis.localStorage?.setItem(settingsPrefix + rackId, JSON.stringify(rules));
     } catch {
       // Keep the edit available in the current window when storage is unavailable.
     }
-    set(state => ({ sourcesByRack: { ...state.sourcesByRack, [rackId]: [...sources] } }));
+    set(state => ({ rulesByRack: { ...state.rulesByRack, [rackId]: rules } }));
     return true;
   },
 }));
@@ -54,12 +50,12 @@ export function resetFirewallSettings() {
       // Storage may be unavailable; the in-memory reset below still applies.
     }
   }
-  useFirewallSettingsStore.setState({ sourcesByRack: readSourcesByRack() });
+  useFirewallSettingsStore.setState({ rulesByRack: readRulesByRack() });
 }
 
 globalThis.addEventListener?.('storage', event => {
   if (event.key === null || event.key.startsWith(settingsPrefix)) {
-    useFirewallSettingsStore.setState({ sourcesByRack: readSourcesByRack() });
+    useFirewallSettingsStore.setState({ rulesByRack: readRulesByRack() });
   }
 });
 
@@ -82,12 +78,12 @@ export function stopFirewallPractice() {
   }
 }
 
-export function saveFirewallPracticeSources(started, sources) {
+export function saveFirewallPracticeRules(started, rules) {
   const { incidents, setIncidents } = digitalTwinStore.getState();
   const practice = findFirewallPractice(incidents);
-  if (!practice || +practice.started !== +started || !isFirewallSources(sources)) return false;
+  if (!practice || +practice.started !== +started || !isFirewallRules(rules)) return false;
   setIncidents(
-    incidents.map(item => (item === practice ? { ...item, firewallSources: [...sources] } : item))
+    incidents.map(item => (item === practice ? { ...item, firewallRules: rules } : item))
   );
   return true;
 }

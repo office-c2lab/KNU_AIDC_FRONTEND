@@ -4,7 +4,8 @@ export const assetDisplayId = id => id;
 export const getAssetDisplayCopy = asset => asset;
 
 export const rackHasFirewall = id => id === 'WEB-01' || id === 'SRV-01';
-export const SRV_01_PRACTICE_IP = '10.10.0.12';
+// Public-looking addresses from 203.0.113.0/24, which RFC 5737 reserves for examples.
+export const SRV_01_PRACTICE_IP = '203.0.113.12';
 
 const asset = (id, name, type, floor, zone, space, temp, power, capacity, summary, ipAddress) => {
   const facility = floor ? `본관 ${floor}` : '본관';
@@ -99,7 +100,7 @@ export const DEFAULT_ASSET_CATALOG = [
     3.6,
     62,
     '웹 서비스를 운영하는 서버입니다.',
-    '10.10.0.11'
+    '203.0.113.11'
   ),
   asset(
     'STO-01',

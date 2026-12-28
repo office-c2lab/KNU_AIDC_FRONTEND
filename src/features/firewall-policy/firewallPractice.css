@@ -60,6 +60,7 @@
 
 .firewall-rules-panel {
   min-width: 0;
+  overflow: visible; /* A rule's menu may reach past the panel. */
   border-radius: var(--radius-dashboard-panel);
 }
 
@@ -151,11 +152,11 @@
 }
 
 .firewall-rules-panel th:first-child {
-  width: 22%;
+  width: 20%;
 }
 
 .firewall-rules-panel th:nth-child(2) {
-  width: 39%;
+  width: 34%;
 }
 
 .firewall-rules-panel td {
@@ -211,6 +212,151 @@
 
 .firewall-rules-panel input[aria-invalid='true'] {
   border-color: var(--color-dashboard-fault);
+}
+
+.firewall-rules-panel .firewall-description-input {
+  font-family: inherit;
+}
+
+/* Last column: a menu per rule, or save and cancel on the row being edited. */
+.firewall-rules-panel .firewall-rule-control {
+  width: calc(36px + var(--firewall-gutter));
+  padding-inline: 0 var(--firewall-gutter);
+}
+
+.firewall-rules-panel[data-editing='true'] .firewall-rule-control {
+  width: calc(124px + var(--firewall-gutter));
+}
+
+.firewall-rule-control .firewall-rule-actions {
+  justify-content: flex-end;
+}
+
+.firewall-rule-control .firewall-button {
+  min-height: 37px;
+  padding-inline: 12px;
+}
+
+.firewall-rule-menu {
+  position: relative;
+  width: 36px;
+  margin-left: auto;
+}
+
+.firewall-rule-menu-trigger {
+  display: grid;
+  width: 36px;
+  height: 32px;
+  place-items: center;
+  border-radius: 6px;
+  color: #afc7de;
+  cursor: pointer;
+}
+
+.firewall-rule-menu-trigger:is(:hover, [aria-expanded='true']) {
+  background: #1c3a55;
+  color: #e4f3ff;
+}
+
+.firewall-rule-menu-list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  width: 112px;
+  padding: 4px;
+  border: 1px solid #355a75;
+  border-radius: 8px;
+  background: #101a29;
+  box-shadow: 0 8px 24px #01071366;
+}
+
+.firewall-rule-menu-list button {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: #d6e9fc;
+  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
+}
+
+.firewall-rule-menu-list button:is(:hover, :focus-visible) {
+  outline: none;
+  background: #172e41;
+}
+
+.firewall-rule-menu-list button[data-tone='danger'] {
+  color: #ffabb2;
+}
+
+.firewall-rule-menu-list button[data-tone='danger']:is(:hover, :focus-visible) {
+  background: #3a2430;
+}
+
+.firewall-delete-dialog {
+  width: min(420px, calc(100% - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid #426789;
+  border-radius: 12px;
+  background: #101f32;
+  color: var(--color-dashboard-text);
+  box-shadow: 0 20px 60px #0009;
+}
+
+.firewall-delete-dialog::backdrop {
+  background: #020910b8;
+}
+
+.firewall-delete-dialog h2 {
+  margin: 0;
+  color: var(--color-dashboard-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.firewall-delete-dialog p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 18px 0 24px;
+  font-size: 14px;
+}
+
+.firewall-delete-dialog .firewall-rule-actions {
+  justify-content: flex-end;
+}
+
+.firewall-button-danger {
+  border-color: #a25e67;
+  background: #472a36;
+  color: #ffbdc4;
+}
+
+.firewall-button-danger:hover {
+  background: #603343;
+}
+
+.firewall-button:disabled,
+.firewall-rule-menu-trigger:disabled {
+  cursor: default;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.firewall-rule-menu-trigger:focus-visible {
+  outline: 2px solid #76ddff;
+  outline-offset: 2px;
+}
+
+.firewall-rules-panel .firewall-rules-empty {
+  padding-block: 28px;
+  color: var(--color-dashboard-muted);
+  text-align: center;
 }
 
 .firewall-rules-panel input::placeholder {
@@ -308,12 +454,23 @@
     padding-inline-end: var(--firewall-gutter);
   }
 
-  .firewall-rules-panel th:nth-child(2) {
-    width: 45%;
-  }
-
   .firewall-rules-panel input {
     padding-inline: 5px;
     font-size: 12px;
+  }
+  .firewall-rules-panel th:nth-child(2) {
+    width: 38%;
+  }
+
+  .firewall-rules-panel[data-editing='true'] .firewall-rule-control {
+    width: calc(50px + var(--firewall-gutter));
+  }
+
+  .firewall-rule-control .firewall-rule-actions {
+    flex-direction: column-reverse;
+  }
+
+  .firewall-rule-control .firewall-button {
+    padding-inline: 8px;
   }
 }

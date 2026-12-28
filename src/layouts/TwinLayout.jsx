@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import ScenarioFacilitySidebar from '../features/dashboard/ScenarioFacilitySidebar.jsx';
 import { facilityGroups, useFacilityEquipment } from '../features/dashboard/facilityEquipment.js';
-import TwinViewSwitch from '../features/twin/TwinViewSwitch.jsx';
 import { TwinSidebarContext } from '../features/twin/twinSidebar.js';
 import DigitalTwinPage from '../pages/DigitalTwinPage.jsx';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
@@ -14,7 +13,7 @@ const sceneSidebar = `${sidebarLayout} max-[900px]:[&_nav]:pb-[86px] max-[480px]
 // The list view scrolls, so on phones the sidebar joins the page flow above the list.
 const listSidebar = `${sidebarLayout} max-[760px]:relative! max-[760px]:top-auto! max-[760px]:bottom-auto! max-[760px]:mx-3 max-[760px]:mt-[calc(var(--header-h)+12px)] max-[760px]:max-h-[420px] max-[760px]:w-auto! max-[760px]:max-w-none! max-[760px]:border!`;
 
-// One sidebar for both twin views; the active view supplies selection and click handling.
+// Digital twin and equipment architecture pages share this sidebar; the active page supplies selection and click handling.
 export default function TwinLayout({ admin = false }) {
   const paths = admin ? adminPaths : studentPaths;
   const { pathname } = useLocation();
@@ -52,7 +51,6 @@ export default function TwinLayout({ admin = false }) {
     <TwinSidebarContext.Provider value={context}>
       <ScenarioFacilitySidebar
         id="equipment-explorer"
-        header={<TwinViewSwitch paths={paths} />}
         layoutClassName={sceneActive ? sceneSidebar : listSidebar}
         facilityGroups={facilityGroups}
         assetCatalog={equipment.statusFilteredAssets}

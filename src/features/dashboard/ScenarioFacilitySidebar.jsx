@@ -30,7 +30,6 @@ export default function ScenarioFacilitySidebar({
   onShowOverview,
   statusFilter,
   onStatusFilterChange,
-  header = null,
 }) {
   const query = search.trim().toLocaleLowerCase();
   const groups = facilityGroups
@@ -57,7 +56,6 @@ export default function ScenarioFacilitySidebar({
       aria-label="시설 및 설비 탐색"
     >
       <div className="twin-sidebar-controls">
-        {header}
         <div className="twin-status-filters" aria-label="설비 상태 필터" role="group">
           {Object.entries(equipmentStatusLabels).map(([status, label]) => (
             <button

@@ -2,7 +2,10 @@ import { create } from 'zustand';
 import { DEFAULT_ASSET_CATALOG } from '../features/digital-twin/scene/config/assetCatalog.js';
 import { SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
-import { isFirewallSources } from '../features/firewall-policy/firewallRules.js';
+import {
+  FIREWALL_PRACTICE_RULES,
+  readFirewallRules,
+} from '../features/firewall-policy/firewallRules.js';
 import {
   builtInScenarios,
   getTrainingIncidents,
@@ -42,15 +45,19 @@ function readSharedIncidents() {
     if (Array.isArray(saved?.incidents)) {
       return saved.incidents
         .filter(item => scenarioById.has(item?.id) && Number.isFinite(Date.parse(item.started)))
-        .map(({ id, stage, started, firewallSources }) => ({
-          id,
-          stage: Number.isInteger(stage) && stage >= 0 && stage <= 3 ? stage : 0,
-          started: new Date(started),
-          ...(scenarioById.get(id)?.training === WEB_FIREWALL_SCENARIO_ID &&
-          isFirewallSources(firewallSources)
-            ? { firewallSources }
-            : {}),
-        }));
+        .map(({ id, stage, started, firewallRules, firewallSources }) => {
+          // Earlier versions kept only the sources of the practice rules.
+          const rules =
+            scenarioById.get(id)?.training === WEB_FIREWALL_SCENARIO_ID
+              ? readFirewallRules(firewallRules ?? firewallSources, FIREWALL_PRACTICE_RULES)
+              : undefined;
+          return {
+            id,
+            stage: Number.isInteger(stage) && stage >= 0 && stage <= 3 ? stage : 0,
+            started: new Date(started),
+            ...(rules ? { firewallRules: rules } : {}),
+          };
+        });
     }
     // Earlier versions kept only the training runs under this storage key.
     return getTrainingIncidents(sanitizeRuns(saved?.state?.runs)).map(({ id, started }) => ({

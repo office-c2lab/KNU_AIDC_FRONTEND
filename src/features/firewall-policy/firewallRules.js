@@ -2,8 +2,8 @@ import { SRV_01_PRACTICE_IP } from '../digital-twin/scene/config/assetCatalog.js
 
 export const FIREWALL_PRACTICE_RACK_ID = 'WEB-01';
 
-const ssh = { port: 22, source: '10.10.0.0/24', description: '관리용 SSH' };
-const monitoring = { port: 9090, source: '10.10.0.30/32', description: '서버 상태 수집' };
+const ssh = { port: 22, source: '203.0.113.0/24', description: '관리용 SSH' };
+const monitoring = { port: 9090, source: '203.0.113.30/32', description: '서버 상태 수집' };
 
 export const FIREWALL_RULES_BY_RACK = {
   'WEB-01': [
@@ -14,19 +14,25 @@ export const FIREWALL_RULES_BY_RACK = {
   ],
   'SRV-01': [
     ssh,
-    { port: 8080, source: '10.10.0.0/24', description: '내부 데이터 서비스' },
+    { port: 8080, source: '203.0.113.0/24', description: '내부 데이터 서비스' },
     monitoring,
   ],
 };
 
 export const FIREWALL_PRACTICE_RULES = FIREWALL_RULES_BY_RACK[FIREWALL_PRACTICE_RACK_ID].map(
-  rule => (rule.port === 8080 ? { ...rule, source: '10.10.0.21/32' } : rule)
+  rule => (rule.port === 8080 ? { ...rule, source: '203.0.113.21/32' } : rule)
 );
 
-export function isFirewallPracticeRecovered(sources) {
-  return FIREWALL_RULES_BY_RACK[FIREWALL_PRACTICE_RACK_ID].every(
-    (rule, index) => sources[index] === rule.source
-  );
+// Each expected port must allow exactly its expected source. A port open to everyone cannot be
+// widened further, and rules on other ports are outside this practice.
+export function isFirewallPracticeRecovered(rules) {
+  return FIREWALL_RULES_BY_RACK[FIREWALL_PRACTICE_RACK_ID].every(expected => {
+    const sources = rules.filter(rule => rule.port === expected.port).map(rule => rule.source);
+    return (
+      sources.includes(expected.source) &&
+      (expected.source === '0.0.0.0/0' || sources.every(source => source === expected.source))
+    );
+  });
 }
 
 export function isIPv4Cidr(source) {
@@ -42,10 +48,31 @@ export function normalizeFirewallSource(source) {
   return value.includes('/') ? value : `${value}/32`;
 }
 
-export function isFirewallSources(sources, rules = FIREWALL_PRACTICE_RULES) {
+export function isFirewallPort(port) {
+  return Number.isInteger(port) && port >= 1 && port <= 65535;
+}
+
+export function isFirewallRules(rules) {
   return (
-    Array.isArray(sources) &&
-    sources.length === rules.length &&
-    rules.every((_, index) => isIPv4Cidr(sources[index]))
+    Array.isArray(rules) &&
+    rules.every(
+      rule =>
+        isFirewallPort(rule?.port) &&
+        isIPv4Cidr(rule.source) &&
+        typeof rule.description === 'string'
+    ) &&
+    new Set(rules.map(rule => `${rule.port} ${rule.source}`)).size === rules.length
   );
+}
+
+// Saved rules, or undefined when unusable. Older saves hold only the sources of the default rules.
+export function readFirewallRules(saved, defaults) {
+  const isOldFormat =
+    Array.isArray(saved) &&
+    saved.length === defaults.length &&
+    saved.every(item => typeof item === 'string');
+  const rules = isOldFormat
+    ? defaults.map((rule, index) => ({ ...rule, source: saved[index] }))
+    : saved;
+  return isFirewallRules(rules) ? rules : undefined;
 }

@@ -10,7 +10,6 @@
   container-type: inline-size;
 }
 
-.twin-view-switch,
 .twin-status-filters {
   display: grid;
   gap: 4px;
@@ -18,37 +17,6 @@
   border: 1px solid #2c425e;
   border-radius: 7px;
   background: #0a1426;
-}
-
-.twin-view-switch {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.twin-view-switch a {
-  display: flex;
-  min-height: 38px;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  color: #b4c8de;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-  word-break: keep-all;
-}
-
-.twin-view-switch svg {
-  flex: none;
-}
-
-.twin-view-switch a[aria-current='page'] {
-  border-color: #4c81a7;
-  background: #1b3a56;
-  color: #eff8ff;
 }
 
 .twin-status-filters {
@@ -98,7 +66,6 @@
   color: #e3effb;
 }
 
-.twin-view-switch a:hover,
 .twin-status-filters button:hover {
   border-color: #577a9c;
 }
@@ -108,14 +75,6 @@
 }
 
 @container (max-width: 220px) {
-  .twin-view-switch svg {
-    display: none;
-  }
-
-  .twin-view-switch a {
-    font-size: 12px;
-  }
-
   .twin-status-filters button strong {
     font-size: 17px;
   }

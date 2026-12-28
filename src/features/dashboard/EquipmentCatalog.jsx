@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { uiClass } from '../../styles/interfaceStyles.js';
 import { useEffect, useMemo, useState } from 'react';
 import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
@@ -20,10 +19,6 @@ export default function EquipmentCatalog({
   showIpAddress = false,
   activeTargetIds,
   highlightedAssetId,
-  // Optional per-device link, e.g. to the scenario running on it; other cards stay inert.
-  getAssetLink,
-  // Optional per-device click handler (e.g. open its terminal); other cards stay inert.
-  getAssetPress,
   // Shows the heading and empty facilities, as the full equipment view does.
   browse = Boolean(onSelectAsset),
 }) {
@@ -165,13 +160,9 @@ export default function EquipmentCatalog({
                 const cardLabel = [displayId, asset.name, ipAddress, statusLabel]
                   .filter(Boolean)
                   .join(', ');
-                const link = getAssetLink?.(asset);
-                const press = link ? null : getAssetPress?.(asset);
-                const CardTag = link ? Link : press ? 'button' : Card;
                 return (
-                  <CardTag
-                    to={link || undefined}
-                    type={press || (clickable && !link) ? 'button' : undefined}
+                  <Card
+                    type={clickable ? 'button' : undefined}
                     key={asset.id}
                     data-asset-id={asset.id}
                     data-mock-active={inProgress || undefined}
@@ -179,19 +170,8 @@ export default function EquipmentCatalog({
                     className={uiClass(
                       `equipment-catalog-asset ${tone}${highlightedAssetId === asset.id ? ' outline-2 outline-offset-2 outline-[#8dd4ff]' : ''}`
                     )}
-                    onClick={
-                      press?.onPress ??
-                      (clickable && !link ? () => onSelectAsset(group.id, asset) : undefined)
-                    }
-                    aria-label={
-                      link
-                        ? `${cardLabel}, 시나리오 자세히 보기`
-                        : press
-                          ? `${cardLabel}, ${press.label}`
-                          : clickable
-                            ? `${cardLabel}, 상세 보기`
-                            : undefined
-                    }
+                    onClick={clickable ? () => onSelectAsset(group.id, asset) : undefined}
+                    aria-label={clickable ? `${cardLabel}, 요약 보기` : undefined}
                   >
                     <div className={uiClass('equipment-catalog-asset-name')}>
                       <strong>{displayId}</strong>
@@ -224,7 +204,7 @@ export default function EquipmentCatalog({
                         시나리오 진행 중
                       </span>
                     )}
-                  </CardTag>
+                  </Card>
                 );
               })}
               {!group.assets.length && (
