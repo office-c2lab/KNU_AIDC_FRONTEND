@@ -1,5 +1,6 @@
 import { uiClass } from '../styles/interfaceStyles.js';
 import { facilityGroups } from '../features/dashboard/facilityEquipment.js';
+import OperationsOverview from '../features/digital-twin/components/OperationsOverview.jsx';
 import OperationsSidebar from '../features/digital-twin/components/OperationsSidebar.jsx';
 import SceneControls from '../features/digital-twin/components/SceneControls.jsx';
 import SceneViewport from '../features/digital-twin/components/SceneViewport.jsx';
@@ -45,6 +46,7 @@ export default function DigitalTwinPage({ active = true }) {
     >
       <SceneViewport admin={admin} />
       <OperationsSidebar open={false} />
+      {active && <OperationsOverview />}
       <SceneControls />
       <ControlTooltip rootRef={rootRef} />
     </div>

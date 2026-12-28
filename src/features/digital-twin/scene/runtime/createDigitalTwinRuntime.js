@@ -61,6 +61,11 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
     equipmentExplorer?.offsetWidth
       ? equipmentExplorer.offsetLeft + equipmentExplorer.offsetWidth + 12
       : 16;
+  // Keeps the device card clear of the facility readings on the right.
+  const getOverviewInset = () => {
+    const width = $('#operations-overview')?.offsetWidth;
+    return width ? width + 28 : 16;
+  };
   const clamp = THREE.MathUtils.clamp;
   const palette = {
     structure: 0x5f7b8c,
@@ -3924,11 +3929,12 @@ export function initDigitalTwin(root, { modelsOnly = false, canControlScenarios 
         width: w,
         height: h,
         leftInset: getExplorerInset(),
+        rightInset: getOverviewInset(),
         bottomInset: popupBottomInset,
       }
     );
     if (!placement) {
-      selectedPopup.style.left = `${w - width - 16}px`;
+      selectedPopup.style.left = `${Math.max(16, w - width - getOverviewInset())}px`;
       selectedPopup.style.top = `${Math.max(104, h - height - popupBottomInset)}px`;
       selectedPopup.style.visibility = 'visible';
       selectedConnector.style.visibility = 'hidden';

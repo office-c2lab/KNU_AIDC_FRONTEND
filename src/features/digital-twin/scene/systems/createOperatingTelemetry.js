@@ -15,7 +15,11 @@ export function createOperatingTelemetry(
     issue => issue.primary && issue.state !== '정상' && !issue.scenario?.keepsOperating
   );
   const stopped = sensor.power <= 0 || (profile.category === 'server' && serverFailure);
-  const load = clamp(wave(asset.capacity ?? 60, 4) + severity * 3, 0, 100);
+  // A scenario that states its own effect on CPU use replaces the generic fault load,
+  // on its device and on the related ones.
+  const ownLoad = issues.some(issue => Number.isFinite(issue.scenario?.cpuShift));
+  const extraLoad = ownLoad ? 0 : severity;
+  const load = clamp(wave(asset.capacity ?? 60, 4) + extraLoad * 3, 0, 100);
   const values = {
     loadPercent: stopped ? 0 : load,
     operatingState: stopped
@@ -33,10 +37,26 @@ export function createOperatingTelemetry(
     values.operatingState = '점검 필요';
   }
   if (profile.category === 'server') {
-    values.cpuPercent = stopped ? 0 : clamp(wave(45 + (seed % 30), 8) + severity * 8, 0, 100);
+    // An overload sets the level itself; the others shift it from this server's usual level.
+    const primary = issues.filter(issue => issue.primary).map(issue => issue.scenario);
+    const scenarioCpu = primary.find(scenario => scenario?.cpuPercent)?.cpuPercent;
+    const cpuShift = primary.reduce((sum, scenario) => sum + (scenario?.cpuShift ?? 0), 0);
+    values.cpuPercent = stopped
+      ? 0
+      : clamp(
+          scenarioCpu ? wave(scenarioCpu, 2) : wave(45 + (seed % 30), 8) + extraLoad * 8 + cpuShift,
+          0,
+          100
+        );
+    // Chip temperature is a distinct virtual sensor from the rack/inlet reading.
+    values.cpuTempC = clamp(
+      29 + values.cpuPercent * 0.4 + (sensor.temp - (asset.temp ?? 22)),
+      20,
+      100
+    );
     values.memoryTotalGiB = seed % 2 ? 256 : 512;
     values.memoryUsedGiB =
-      (values.memoryTotalGiB * (stopped ? 0 : clamp(wave(58, 4) + severity * 5, 0, 100))) / 100;
+      (values.memoryTotalGiB * (stopped ? 0 : clamp(wave(58, 4) + extraLoad * 5, 0, 100))) / 100;
     values.diskTotalTiB = seed % 2 ? 8 : 16;
     values.diskUsedTiB = (values.diskTotalTiB * clamp(wave(62, 0.5, 0.003), 0, 100)) / 100;
   } else if (profile.category === 'storage') {

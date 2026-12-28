@@ -38,7 +38,6 @@
   line-height: 1.35;
   word-break: keep-all;
   overflow-wrap: anywhere;
-  overflow-wrap: anywhere;
 }
 .selected-asset-id {
   margin: 8px 0 0;
@@ -83,13 +82,6 @@
   flex: none;
   padding: 0;
 }
-.selected-asset-summary {
-  margin: 5px 0 0;
-  color: #b5cadd;
-  font-size: 14px;
-  line-height: 1.6;
-  word-break: keep-all;
-}
 .selected-asset-incident {
   display: grid;
   gap: 10px;
@@ -132,6 +124,91 @@
   color: #edf7ff;
   font-size: 14px;
   font-weight: 500;
+}
+
+.selected-asset-ip {
+  margin: 4px 0 0;
+  color: #b5cadd;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Summary readings: quiet label, prominent value, and a bar for percentages. */
+.selected-asset-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #29415b;
+}
+.selected-asset-metrics > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #172839;
+}
+.selected-asset-metrics dt {
+  word-break: keep-all;
+  color: #b5cadd;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.selected-asset-metrics dd {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  white-space: nowrap;
+}
+.selected-asset-metrics strong {
+  color: #edf7ff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.selected-asset-metrics dd span {
+  color: #b5cadd;
+  font-size: 12px;
+}
+.selected-asset-metrics i {
+  display: block;
+  height: 5px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #34495c;
+}
+.selected-asset-metrics b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #35f5c0;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
+}
+.selected-asset-metrics [data-level='warning'] strong {
+  color: #edc879;
+}
+.selected-asset-metrics [data-level='warning'] b {
+  background: #ffc62e;
+}
+.selected-asset-metrics [data-level='danger'] strong {
+  color: #ff9cae;
+}
+.selected-asset-metrics [data-level='danger'] b {
+  background: #ff4b69;
+}
+@media (prefers-reduced-motion: reduce) {
+  .selected-asset-metrics b {
+    transition: none;
+  }
 }
 
 .selected-asset-actions {

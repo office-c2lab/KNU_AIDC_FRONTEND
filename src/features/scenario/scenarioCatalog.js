@@ -42,6 +42,7 @@ export const builtInScenarios = [
       mode: 'thermal',
       temp: 9.5,
       power: 1.4,
+      cpuPercent: 96,
       keepsOperating: true,
     },
     mock: {
@@ -85,6 +86,7 @@ export const builtInScenarios = [
       mode: 'normal',
       temp: 0,
       power: 0,
+      cpuShift: 4, // Repeated logins cost a little CPU.
       keepsOperating: true,
     },
     mock: {
@@ -136,6 +138,7 @@ export const builtInScenarios = [
       mode: 'normal',
       temp: 0,
       power: 0,
+      cpuShift: -12, // Requests that need SRV-01 fail early, so there is less work.
       keepsOperating: true,
     },
     mock: {
@@ -182,6 +185,7 @@ export const builtInScenarios = [
       mode: 'normal',
       temp: 0,
       power: 0,
+      cpuShift: -15, // Blocked requests never reach the service.
       keepsOperating: true,
     },
     mock: {

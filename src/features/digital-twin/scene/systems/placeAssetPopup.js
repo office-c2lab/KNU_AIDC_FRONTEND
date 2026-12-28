@@ -3,7 +3,7 @@ export function placeAssetPopup(bounds, card, viewport) {
   const gap = 28;
   const margin = {
     left: viewport.leftInset ?? 16,
-    right: viewport.width - 16,
+    right: viewport.width - (viewport.rightInset ?? 16),
     top: 104,
     bottom: viewport.height - (viewport.bottomInset ?? 100),
   };

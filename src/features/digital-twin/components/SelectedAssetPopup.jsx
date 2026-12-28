@@ -5,6 +5,7 @@ import { openRackTerminalById, rackHasTerminal } from '../openRackTerminalById.j
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
 import { builtInScenarios, trainingAssetLabel } from '../../scenario/scenarioCatalog.js';
 import { getAssetDisplayCopy, rackHasFirewall } from '../scene/config/assetCatalog.js';
+import { getAssetSummaryMetrics } from '../assetSummaryMetrics.js';
 import useAssetTelemetry from '../useAssetTelemetry.js';
 import { panelTab } from './uiStyles.js';
 import { EquipmentIcon } from './equipmentIcons.js';
@@ -55,10 +56,9 @@ export default function SelectedAssetPopup({ admin = false }) {
       {asset && (
         <p className="selected-asset-id">
           {trainingAssetLabel(asset.id)} · {asset.location}
-          {asset.ipAddress && <> · IP {asset.ipAddress}</>}
         </p>
       )}
-      {copy?.summary && <p className="selected-asset-summary">{copy.summary}</p>}
+      {asset?.ipAddress && <p className="selected-asset-ip">IP {asset.ipAddress}</p>}
       {issues.map(({ scenario, incident, reason, primary, state }) => {
         const training = builtInScenarios.find(item => item.id === scenario.training);
         const title = primary ? (training?.popupTitle ?? scenario.title) : reason;
@@ -86,6 +86,24 @@ export default function SelectedAssetPopup({ admin = false }) {
           </div>
         );
       })}
+      {data && (
+        <dl className="selected-asset-metrics" aria-label="장비 요약 지표">
+          {getAssetSummaryMetrics(data).map(({ label, value, unit, percent, level }) => (
+            <div key={label} data-level={level}>
+              <dt>{label}</dt>
+              <dd>
+                <strong>{value}</strong>
+                {unit && <span>{unit}</span>}
+              </dd>
+              {percent !== undefined && (
+                <i aria-hidden="true">
+                  <b style={{ width: `${percent}%` }} />
+                </i>
+              )}
+            </div>
+          ))}
+        </dl>
+      )}
       {/* Every rack with a KVM console opens its terminal, fault or not. */}
       {rackHasTerminal(asset) && (
         <div className="selected-asset-actions">
