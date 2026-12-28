@@ -5,10 +5,9 @@
   top: calc(var(--header-h) + 14px);
   right: 16px;
   display: grid;
-  align-content: space-between; /* Spread the cards over the screen height. */
-  gap: 12px;
+  gap: 16px;
   width: 320px;
-  height: calc(var(--app-viewport-height, 100dvh) - var(--header-h) - 28px);
+  max-height: calc(var(--app-viewport-height, 100dvh) - var(--header-h) - 28px);
   overflow-y: auto;
   color: #edf7ff;
   pointer-events: none;
