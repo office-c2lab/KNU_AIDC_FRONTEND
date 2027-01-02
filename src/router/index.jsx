@@ -110,6 +110,12 @@ const router = createBrowserRouter([
           Component: (await import('../pages/UserManagementPage.jsx')).default,
         }),
       },
+      {
+        path: adminPaths.backup,
+        lazy: async () => ({
+          Component: (await import('../pages/SystemBackupPage.jsx')).default,
+        }),
+      },
       profileRoute(adminPaths.profile),
     ],
   },

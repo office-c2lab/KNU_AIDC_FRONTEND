@@ -95,6 +95,7 @@ export default function AppHeader({
         {paths.scenario && <HeaderLink to={paths.scenario}>시나리오</HeaderLink>}
         {paths.history && <HeaderLink to={paths.history}>실습 이력</HeaderLink>}
         {paths.users && <HeaderLink to={paths.users}>사용자 관리</HeaderLink>}
+        {paths.backup && <HeaderLink to={paths.backup}>백업 관리</HeaderLink>}
       </nav>
 
       <div className="relative flex h-[76px] min-w-0 flex-col items-center justify-center pb-2 max-[1000px]:hidden">

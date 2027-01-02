@@ -13,4 +13,5 @@ export const adminPaths = {
   profile: '/admin/profile',
   scenario: '/admin/scenario',
   users: '/admin/users',
+  backup: '/admin/system-backup',
 };
