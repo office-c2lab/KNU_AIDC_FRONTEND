@@ -23,7 +23,7 @@
   padding-block-end: 0;
 }
 
-.admin-scenario-detail-layout > section {
+.admin-scenario-detail-layout > :is(section, .admin-scenario-editor-form) {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -46,6 +46,7 @@
 
 .admin-scenario-detail-heading {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 8px;
 }
@@ -65,6 +66,8 @@
 }
 
 .admin-scenario-detail-heading h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: clamp(22px, 2.5vw, 30px);
   font-weight: 700;
   line-height: 1.3;
@@ -594,12 +597,13 @@
 
 .admin-scenario-flow li {
   display: flex;
+  max-width: 100%;
   align-items: center;
   counter-increment: flow;
   color: var(--scenario-text);
   font-size: clamp(14px, 1.2vw, 15px);
   font-weight: 600;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .admin-scenario-flow li::before {
@@ -621,6 +625,7 @@
 
 .admin-scenario-flow li:not(:last-child)::after {
   content: '';
+  flex: none;
   width: 7px;
   height: 7px;
   margin-inline: 12px 14px;
@@ -654,6 +659,7 @@
   color: var(--scenario-muted);
   font-size: clamp(15px, 1.3vw, 17px);
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 /* The dot sits on the first line's centre, even when an item wraps. */
@@ -819,4 +825,210 @@
 /* Without the admin's sticky run bar, the detail needs its own room at the bottom. */
 .admin-scenario-detail-body:not(:has(.admin-scenario-run)) {
   padding-bottom: clamp(48px, 8vh, 96px);
+}
+
+.admin-scenario-register-button {
+  display: inline-flex;
+  flex: none;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 13px;
+  border: 1px solid #4a89b3;
+  border-radius: 7px;
+  background: #20567f;
+  color: #f3f9ff;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.admin-scenario-register-button:enabled:hover {
+  background: #286d98;
+}
+
+.admin-scenario-register-equipment summary:focus-visible {
+  outline: 2px solid var(--scenario-focus);
+  outline-offset: 2px;
+}
+
+.admin-scenario-register-equipment {
+  padding: 8px 11px;
+  border: 1px solid #395670;
+  border-radius: 7px;
+  background: #0b182a;
+}
+
+.admin-scenario-register-equipment summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-scenario-register-equipment div {
+  display: grid;
+  gap: 6px;
+  max-height: 145px;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.admin-scenario-register-equipment div label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--scenario-muted);
+  font-weight: 400;
+}
+
+.admin-scenario-document-note {
+  color: var(--scenario-muted);
+}
+
+.admin-scenario-editor-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 525px) {
+  .admin-scenario-list-tools > .admin-scenario-register-button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
+.admin-scenario-actions {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.admin-scenario-action-trigger {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #395670;
+  border-radius: 7px;
+  background: #142641;
+  color: #d5e7f7;
+}
+
+.admin-scenario-actions .admin-scenario-menu {
+  inset-inline: auto 0;
+  width: 120px;
+}
+
+.admin-scenario-actions .admin-scenario-menu-item {
+  width: 100%;
+  gap: 8px;
+  text-align: left;
+}
+
+.admin-scenario-actions .admin-scenario-delete-item {
+  color: #ffc1ca;
+}
+
+.admin-scenario-stop-dialog.admin-scenario-change-dialog {
+  height: fit-content;
+  max-height: calc(100% - 28px);
+  overflow: auto;
+}
+
+.admin-scenario-change-dialog[open] {
+  display: block;
+}
+
+.admin-scenario-change-dialog .admin-scenario-stop-content {
+  gap: 9px;
+}
+
+.admin-scenario-change-dialog button.admin-scenario-register-button {
+  border-color: #4a89b3;
+  background: #20567f;
+}
+
+.admin-scenario-change-dialog button.admin-scenario-register-button:enabled:hover {
+  background: #286d98;
+}
+
+.admin-scenario-stop-dialog .admin-scenario-register-error {
+  color: #ffc1ca;
+}
+
+.admin-scenario-editor-fields {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.admin-scenario-editor-fields .admin-scenario-detail-body {
+  padding-bottom: 24px;
+}
+
+.admin-scenario-inline-field {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #395670;
+  border-radius: 7px;
+  background: #0b182a;
+  color: var(--scenario-text);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.admin-scenario-inline-field::placeholder {
+  color: #829ab7;
+}
+
+textarea.admin-scenario-inline-field {
+  display: block;
+  resize: vertical;
+}
+
+.admin-scenario-inline-field:focus-visible {
+  outline: 2px solid var(--scenario-focus);
+  outline-offset: 2px;
+}
+
+.admin-scenario-inline-field.admin-scenario-title-input {
+  flex: 1;
+  padding-block: 6px;
+  font-size: clamp(21px, 2.5vw, 28px);
+  font-weight: 700;
+}
+
+.admin-scenario-equipment-picker {
+  margin: 8px 0 12px;
+}
+
+.admin-scenario-equipment-picker input[type='search'] {
+  width: min(100%, 350px);
+  margin-top: 10px;
+}
+
+.admin-scenario-editor-layout .admin-scenario-editor-actions {
+  justify-content: flex-end;
+}
+
+.admin-scenario-editor-layout .admin-scenario-editor-cancel {
+  min-height: 40px;
+  padding-inline: 16px;
+  border: 1px solid #395670;
+  border-radius: 7px;
+  background: #172d43;
+  color: var(--scenario-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.admin-scenario-editor-layout .admin-scenario-editor-cancel:enabled:hover {
+  background: #214963;
+}
+
+.admin-scenario-editor-fields .admin-scenario-register-error {
+  color: #ffc1ca;
 }

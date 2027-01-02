@@ -85,6 +85,18 @@ const router = createBrowserRouter([
         element: <Navigate to={adminPaths.equipment} replace />,
       },
       {
+        path: adminPaths.scenarioRegistration,
+        lazy: async () => ({
+          Component: (await import('../pages/ScenarioRegistrationPage.jsx')).default,
+        }),
+      },
+      {
+        path: adminPaths.scenarioEdit,
+        lazy: async () => ({
+          Component: (await import('../pages/ScenarioEditPage.jsx')).default,
+        }),
+      },
+      {
         path: `${adminPaths.scenario}/:scenarioId?`,
         lazy: async () => ({
           Component: (await import('../pages/ScenarioPage.jsx')).default,

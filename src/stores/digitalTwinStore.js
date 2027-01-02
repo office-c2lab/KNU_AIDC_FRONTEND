@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useScenarioCatalogStore } from '../features/scenario/registeredScenarioStore.js';
 import { recordGpuSamples } from '../features/digital-twin/gpuMonitoring.js';
 import { DEFAULT_ASSET_CATALOG } from '../features/digital-twin/scene/config/assetCatalog.js';
 import { SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
@@ -230,7 +231,9 @@ export const useDigitalTwinStore = create(set => ({
     set(state => {
       const remaining = state.incidents.filter(item => scenarioById.get(item.id)?.training !== id);
       if (remaining.length !== state.incidents.length) return incidentState(state, remaining);
-      if (remaining.length) return state;
+      if (remaining.length || useScenarioCatalogStore.getState().catalog.deletedIds.includes(id)) {
+        return state;
+      }
 
       const scenario = builtInScenarios.find(item => item.id === id);
       if (!scenario) return state;

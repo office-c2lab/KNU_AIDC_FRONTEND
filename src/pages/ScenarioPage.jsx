@@ -1,13 +1,13 @@
-import { ChevronRight, Search } from 'lucide-react';
+import { ChevronRight, Plus, Search } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { generatePath, Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  listManagedScenarios,
+  useScenarioCatalogStore,
+} from '../features/scenario/registeredScenarioStore.js';
 import ScenarioStatusFilter from '../features/scenario/ScenarioStatusFilter.jsx';
 import ScenarioDetail, { ScenarioBackLink } from '../features/scenario/ScenarioDetail.jsx';
-import {
-  builtInScenarios,
-  matchesSearch,
-  WEB_FIREWALL_SCENARIO_ID,
-} from '../features/scenario/scenarioCatalog.js';
+import { matchesSearch, WEB_FIREWALL_SCENARIO_ID } from '../features/scenario/scenarioCatalog.js';
 import {
   resetFirewallSettings,
   startFirewallPractice,
@@ -21,10 +21,12 @@ import '../features/scenario/scenario.css';
 const statusLabels = {
   waiting: '대기',
   running: '진행 중',
+  registered: '등록됨',
 };
 
-function getScenarioStatus(active) {
-  return active ? 'running' : 'waiting';
+function getScenarioStatus(scenario, runs) {
+  if (!scenario.twin) return 'registered';
+  return runs[scenario.id]?.active ? 'running' : 'waiting';
 }
 
 function ScenarioState({ status }) {
@@ -37,13 +39,17 @@ function ScenarioState({ status }) {
 
 export default function ScenarioPage() {
   const { scenarioId } = useParams();
+  const navigate = useNavigate();
+  const catalog = useScenarioCatalogStore(state => state.catalog);
   const [searchParams, setSearchParams] = useSearchParams();
   const incidents = useDigitalTwinStore(state => state.incidents);
   const runs = useMemo(() => getTrainingRuns(incidents), [incidents]);
   const toggleRun = useDigitalTwinStore(state => state.toggleTrainingScenario);
 
-  const selected = builtInScenarios.find(item => item.id === scenarioId);
-  const activeScenario = builtInScenarios.find(item => runs[item.id]?.active);
+  const scenarios = useMemo(() => listManagedScenarios(catalog), [catalog]);
+  const selected = scenarios.find(item => item.id === scenarioId);
+  const canRun = Boolean(selected?.twin);
+  const activeScenario = scenarios.find(item => runs[item.id]?.active);
   const runBlockedMessage =
     incidents.length > 0 && !runs[scenarioId]?.active
       ? `${activeScenario ? `${activeScenario.code} 시나리오` : '다른 시나리오'}가 진행 중입니다. 먼저 종료해 주세요.`
@@ -54,8 +60,8 @@ export default function ScenarioPage() {
   const statusFilter = Object.hasOwn(statusLabels, requestedStatus) ? requestedStatus : '';
   const search = searchParams.toString();
   const listLocation = { pathname: adminPaths.scenario, search };
-  const filtered = builtInScenarios.filter(item => {
-    const status = getScenarioStatus(runs[item.id]?.active);
+  const filtered = scenarios.filter(item => {
+    const status = getScenarioStatus(item, runs);
     return (
       (!statusFilter || status === statusFilter) &&
       matchesSearch(
@@ -68,7 +74,8 @@ export default function ScenarioPage() {
         ...item.recovery,
         ...item.description,
         item.mock?.field,
-        item.mock?.target
+        item.mock?.target,
+        ...Object.keys(item.equipmentLabels)
       )
     );
   });
@@ -122,12 +129,14 @@ export default function ScenarioPage() {
             <ScenarioDetail
               selected={selected}
               run={runs[scenarioId]}
-              onStartRun={handleStartRun}
-              onStopRun={handleStopRun}
-              onResetEnvironment={handleResetEnvironment}
+              onStartRun={canRun ? handleStartRun : undefined}
+              onStopRun={canRun ? handleStopRun : undefined}
+              onResetEnvironment={canRun ? handleResetEnvironment : undefined}
               runBlockedMessage={runBlockedMessage}
               incidents={incidents}
               listTo={listLocation}
+              editTo={{ pathname: generatePath(adminPaths.scenarioEdit, { scenarioId }), search }}
+              onDeleted={() => navigate(listLocation, { replace: true })}
             />
           ) : (
             <header className="admin-scenario-detail-heading">
@@ -162,6 +171,13 @@ export default function ScenarioPage() {
                 />
               </label>
             </div>
+            <Link
+              to={{ pathname: adminPaths.scenarioRegistration, search }}
+              className="admin-scenario-register-button"
+            >
+              <Plus size={17} aria-hidden="true" />
+              시나리오 등록
+            </Link>
           </div>
 
           <ul className="admin-scenario-list">
@@ -178,7 +194,7 @@ export default function ScenarioPage() {
                     </strong>
                     <p className="admin-scenario-row-goals">{item.goal}</p>
                   </div>
-                  <ScenarioState status={getScenarioStatus(runs[item.id]?.active)} />
+                  <ScenarioState status={getScenarioStatus(item, runs)} />
                   <ChevronRight className="admin-scenario-row-arrow" size={16} aria-hidden="true" />
                 </Link>
               </li>

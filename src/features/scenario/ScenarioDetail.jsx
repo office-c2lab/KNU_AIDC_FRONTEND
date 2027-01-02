@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import EquipmentCatalog from '../dashboard/EquipmentCatalog.jsx';
 import { facilityGroups } from '../dashboard/facilityEquipment.js';
 import { useDigitalTwinStore } from '../../stores/digitalTwinStore.js';
+import ScenarioActions from './ScenarioActions.jsx';
+import ScenarioDetailBody from './ScenarioDetailBody.jsx';
 import ScenarioResponse from './ScenarioResponse.jsx';
 import './scenario.css';
 
@@ -79,6 +81,8 @@ export default function ScenarioDetail({
   runBlockedMessage = '',
   incidents,
   listTo,
+  editTo,
+  onDeleted,
 }) {
   const stopDialogRef = useRef(null);
   const cancelStopButtonRef = useRef(null);
@@ -107,55 +111,54 @@ export default function ScenarioDetail({
 
   return (
     <section aria-labelledby="scenario-detail-title">
-      <div className="admin-scenario-detail-body">
-        <div className="admin-scenario-intro">
-          <header className="admin-scenario-detail-heading">
+      <ScenarioDetailBody
+        heading={
+          <>
             <ScenarioBackLink to={listTo} />
             <h1 id="scenario-detail-title" className="admin-scenario-title">
               {selected.name}
               <span className="admin-scenario-code">{selected.code}</span>
             </h1>
-          </header>
-
-          <section
-            className="admin-scenario-detail-section"
-            aria-labelledby="scenario-description-title"
-          >
-            <h2 id="scenario-description-title">시나리오 설명</h2>
-            <div className="admin-scenario-description">
-              {selected.description.map(paragraph => (
-                <p key={paragraph}>{paragraph}</p>
-              ))}
-            </div>
-          </section>
-          <section className="admin-scenario-detail-section" aria-labelledby="scenario-goals-title">
-            <h2 id="scenario-goals-title">교육 목표</h2>
-            <p className="admin-scenario-detail-goals">{selected.goal}</p>
-          </section>
-        </div>
-        <section className="admin-scenario-equipment" aria-labelledby="scenario-equipment-title">
-          <h2 id="scenario-equipment-title">실습 대상 장비</h2>
-          {active && (
-            <p className="admin-scenario-target-status" role="status">
-              장비 {activeTargetIds.length}대에서 시나리오 진행 중
-            </p>
-          )}
-          {eligibleAssets.length > 0 ? (
-            <EquipmentCatalog
-              facilityGroups={facilityGroups}
-              assets={eligibleAssets}
-              incidents={incidents}
-              activeTargetIds={activeTargetIds}
-              showScenarioProgress
-            />
-          ) : (
-            <p className="admin-scenario-empty admin-scenario-empty-box">
-              등록된 실습 대상 장비가 없습니다.
-            </p>
-          )}
-        </section>
-
+            <ScenarioActions scenario={selected} editTo={editTo} onDeleted={onDeleted} />
+          </>
+        }
+        description={
+          <div className="admin-scenario-description">
+            {selected.description.map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
+          </div>
+        }
+        goal={<p className="admin-scenario-detail-goals">{selected.goal}</p>}
+        equipment={
+          <>
+            {active && (
+              <p className="admin-scenario-target-status" role="status">
+                장비 {activeTargetIds.length}대에서 시나리오 진행 중
+              </p>
+            )}
+            {eligibleAssets.length > 0 ? (
+              <EquipmentCatalog
+                facilityGroups={facilityGroups}
+                assets={eligibleAssets}
+                incidents={incidents}
+                activeTargetIds={activeTargetIds}
+                showScenarioProgress
+              />
+            ) : (
+              <p className="admin-scenario-empty admin-scenario-empty-box">
+                등록된 실습 대상 장비가 없습니다.
+              </p>
+            )}
+          </>
+        }
+      >
         <ScenarioResponse scenario={selected} />
+        {!onStartRun && (
+          <p className="admin-scenario-document-note">
+            등록한 시나리오는 교육 자료로 확인할 수 있습니다.
+          </p>
+        )}
 
         {onStartRun && (
           <div className="admin-scenario-run">
@@ -198,7 +201,7 @@ export default function ScenarioDetail({
             </div>
           </div>
         )}
-      </div>
+      </ScenarioDetailBody>
       {active && onStopRun && (
         <ConfirmDialog
           key={run.startedAt}
