@@ -2,14 +2,15 @@ import { ChevronDown, ChevronRight, LogOut, UserRound, UserRoundCog } from 'luci
 import { Link, useNavigate } from 'react-router-dom';
 import { useMenuButton } from '../../../hooks/useMenuButton.js';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
-import { selectDemoAccount, useDemoSessionStore } from '../../../stores/demoSessionStore.js';
+import { demoRoles } from '../../../stores/demoAccountStore.js';
+import { useDemoSessionAccount, useDemoSessionStore } from '../../../stores/demoSessionStore.js';
 import { headerButtonStyle, panelTab } from './uiStyles.js';
 
 const itemClass = `${panelTab} flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-[14px] font-medium`;
 
 export default function UserMenu({ paths }) {
   const navigate = useNavigate();
-  const account = useDemoSessionStore(selectDemoAccount);
+  const account = useDemoSessionAccount();
   const leaveSession = useDemoSessionStore(state => state.leave);
   const closeNotifications = useDigitalTwinStore(state => state.setNotificationsOpen);
   const { open, close, rootRef, triggerProps, menuProps } = useMenuButton(() =>
@@ -46,7 +47,7 @@ export default function UserMenu({ paths }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-[18px] font-semibold text-[#edf6ff]">{account.name}</p>
-                <p className="shrink-0 text-[14px] text-[#a4c7e2]">{account.role}</p>
+                <p className="shrink-0 text-[14px] text-[#a4c7e2]">{demoRoles[account.role]}</p>
               </div>
               <p className="mt-1 text-[14px] text-[#a4c7e2]">{account.username}</p>
             </div>

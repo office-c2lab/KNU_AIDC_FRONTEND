@@ -1,23 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-
-const demoAccounts = {
-  user: {
-    name: '홍길동',
-    username: 'aidc-user',
-    email: 'aidc-user@example.com',
-    role: '학생',
-  },
-  admin: {
-    name: '시스템 관리자',
-    username: 'aidc-admin',
-    email: 'aidc-admin@example.com',
-    role: '관리자',
-  },
-};
-
-export const selectDemoAccount = ({ accountType }) =>
-  accountType === 'admin' ? demoAccounts.admin : demoAccounts.user;
+import { useDemoAccountStore } from './demoAccountStore.js';
 
 // Session state for the demo experience only.
 export const useDemoSessionStore = create(
@@ -25,13 +8,36 @@ export const useDemoSessionStore = create(
     set => ({
       hasEntered: false,
       accountType: 'user',
-      enter: (accountType = 'user') => set({ hasEntered: true, accountType }),
-      leave: () => set({ hasEntered: false, accountType: 'user' }),
+      accountId: null,
+      enter: account =>
+        set({
+          hasEntered: true,
+          accountId: account.id,
+          accountType: account.role === 'admin' ? 'admin' : 'user',
+        }),
+      leave: () => set({ hasEntered: false, accountType: 'user', accountId: null }),
     }),
     {
       name: 'knu-aidc-demo-session',
       storage: createJSONStorage(() => sessionStorage),
-      partialize: ({ hasEntered, accountType }) => ({ hasEntered, accountType }),
     }
   )
 );
+
+export function useDemoSessionAccount() {
+  const accountId = useDemoSessionStore(state =>
+    state.hasEntered ? (state.accountId ?? state.accountType) : null
+  );
+  return useDemoAccountStore(state => state.accounts.find(account => account.id === accountId));
+}
+
+// Revoke a tab's session when its account disappears, becomes inactive, or
+// changes between the admin and general login scopes.
+useDemoAccountStore.subscribe(({ accounts }) => {
+  const session = useDemoSessionStore.getState();
+  if (!session.hasEntered) return;
+  const account = accounts.find(item => item.id === (session.accountId ?? session.accountType));
+  if (!account?.active || (account.role === 'admin') !== (session.accountType === 'admin')) {
+    session.leave();
+  }
+});

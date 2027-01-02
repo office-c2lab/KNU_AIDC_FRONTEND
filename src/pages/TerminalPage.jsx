@@ -3,7 +3,7 @@ import { Copy, Plus, TerminalSquare, X } from 'lucide-react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { uiClass } from '../styles/interfaceStyles.js';
 import { useDigitalTwinStore } from '../stores/digitalTwinStore.js';
-import { useDemoSessionStore } from '../stores/demoSessionStore.js';
+import { useDemoSessionAccount } from '../stores/demoSessionStore.js';
 import { createSessionId, openSshSession } from '../features/digital-twin/sshSessions.js';
 import { useTabDrag } from '../features/digital-twin/useTabDrag.js';
 import { acceptDroppedTabs } from '../features/digital-twin/tabDropZone.js';
@@ -340,9 +340,9 @@ function TerminalWindow() {
 }
 
 export default function TerminalPage() {
-  const hasEntered = useDemoSessionStore(state => state.hasEntered);
+  const account = useDemoSessionAccount();
   const [params] = useSearchParams();
-  if (!hasEntered) return <Navigate to={studentPaths.login} replace />;
+  if (!account?.active) return <Navigate to={studentPaths.login} replace />;
   const rackId = params.get('rack');
   const purpose = params.get('purpose');
   if ((purpose === 'firewall' || purpose === 'firewall-practice') && rackHasFirewall(rackId)) {

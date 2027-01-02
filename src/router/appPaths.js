@@ -12,4 +12,5 @@ export const adminPaths = {
   history: '/admin/practice-history',
   profile: '/admin/profile',
   scenario: '/admin/scenario',
+  users: '/admin/users',
 };

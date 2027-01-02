@@ -1,0 +1,232 @@
+.admin-list-page {
+  --admin-list-border: #2d4863;
+  --admin-list-control: #101f34;
+  --admin-list-muted: #a2b9d1;
+  font-size: 14px;
+}
+
+.admin-list-layout {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 1200px);
+}
+
+.admin-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-list-page input {
+  min-width: 0;
+  height: 40px;
+  padding-inline: 11px;
+  border: 1px solid var(--admin-list-border);
+  border-radius: 7px;
+  background: var(--admin-list-control);
+  color: #e6f0fa;
+}
+
+.admin-list-page input:focus-visible,
+.admin-list-page :is(button, [tabindex='0']):focus-visible {
+  outline: 2px solid var(--scenario-focus);
+  outline-offset: 2px;
+}
+
+.admin-list-dropdown .admin-scenario-status-trigger {
+  width: 100%;
+  min-width: 108px;
+  height: 40px;
+  justify-content: space-between;
+  padding-inline: 11px;
+  font-size: 14px;
+}
+
+.admin-list-dropdown .admin-scenario-menu {
+  width: max(100%, 124px);
+}
+
+.admin-list-dropdown .admin-scenario-menu-item {
+  width: 100%;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.admin-list-dropdown .admin-scenario-menu-item svg {
+  color: #95d4ff;
+}
+
+.admin-list-search {
+  position: relative;
+  flex: 1 1 210px;
+}
+
+.admin-list-search svg {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  transform: translateY(-50%);
+  color: #8daecb;
+  pointer-events: none;
+}
+
+.admin-list-search input {
+  width: 100%;
+  padding-left: 36px;
+}
+
+.admin-list-search input::placeholder {
+  color: #9bb2c9;
+}
+
+.admin-list-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 13px;
+  border: 1px solid var(--admin-list-border);
+  border-radius: 7px;
+  background: #142942;
+  color: #d1e3f4;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-list-button:enabled:hover {
+  border-color: #6192bc;
+  background: #1a3754;
+  color: #f4f9ff;
+}
+
+.admin-list-button.admin-list-icon {
+  width: 40px;
+  padding: 0;
+}
+
+.admin-list-panel {
+  overflow: hidden;
+  border: 1px solid #2b425c;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #13243a, #0f1d30);
+}
+
+.admin-list-count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  align-items: center;
+  min-height: 50px;
+  padding: 10px 18px;
+  color: var(--admin-list-muted);
+}
+
+.admin-list-count strong {
+  color: #95d4ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-list-count p {
+  margin-left: auto;
+}
+
+.admin-list-muted {
+  color: var(--admin-list-muted);
+}
+
+.admin-list-table-scroll {
+  overflow-x: auto;
+}
+
+.admin-list-panel table {
+  width: 100%;
+  min-width: var(--admin-list-table-min, 600px);
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-list-panel thead {
+  border-block: 1px solid #29415b;
+  background: #13283e;
+  color: #a5bed8;
+  font-size: 13px;
+}
+
+.admin-list-panel :is(th, td) {
+  padding: 9px 18px;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.admin-list-panel th {
+  font-weight: 600;
+}
+
+.admin-list-panel tbody :is(th, td) {
+  border-bottom: 1px solid #263c54;
+}
+
+.admin-list-panel tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.admin-list-panel td.admin-list-empty {
+  height: 118px;
+  text-align: center;
+  color: var(--admin-list-muted);
+}
+
+.admin-list-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid #3b556e;
+  border-radius: 5px;
+  background: #1a2f45;
+  color: #bdccdf;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-list-pagination {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px;
+  border-top: 1px solid #29415b;
+}
+
+.admin-list-pagination button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #bbd2e9;
+}
+
+.admin-list-pagination button[aria-current],
+.admin-list-pagination button:enabled:hover {
+  border-color: #416f96;
+  background: #1b4162;
+  color: #f1f8ff;
+}
+.admin-list-page button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (max-width: 600px) {
+  .admin-list-toolbar .admin-list-dropdown {
+    flex: 1;
+  }
+  .admin-list-search {
+    flex-basis: 100%;
+  }
+  .admin-list-count p {
+    width: 100%;
+    margin-left: 0;
+  }
+}

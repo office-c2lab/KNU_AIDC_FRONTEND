@@ -1,8 +1,12 @@
 import { LockKeyhole, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { panelSurface } from '../features/digital-twin/components/uiStyles.js';
-import { changeDemoPassword, hasDemoPassword } from '../features/login/demoPassword.js';
-import { selectDemoAccount, useDemoSessionStore } from '../stores/demoSessionStore.js';
+import {
+  changeAccountPassword,
+  demoRoles,
+  hasAccountPassword,
+} from '../stores/demoAccountStore.js';
+import { useDemoSessionAccount } from '../stores/demoSessionStore.js';
 
 const cardClass = `${panelSurface} flex flex-wrap items-start gap-x-5 gap-y-4 rounded-lg p-6 sm:p-8`;
 const passwordCardClass = `${panelSurface} grid grid-cols-[48px_minmax(0,1fr)] items-start gap-x-5 gap-y-5 rounded-lg p-6 sm:grid-cols-[48px_minmax(0,1fr)_auto] sm:p-8`;
@@ -15,12 +19,12 @@ const secondaryActionClass = `${actionClass} border-[#385a78] bg-[#142b43] text-
 const passwordInputClass =
   'mt-1.5 block h-11 w-full rounded-md border border-[#385a78] bg-[#09172a] px-3 text-[#edf6ff] outline-none focus:border-[#76ddff]';
 
-function PasswordChange({ accountType }) {
+function PasswordChange({ account }) {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
-  const hasPassword = hasDemoPassword(accountType);
+  const hasPassword = hasAccountPassword(account);
 
   const submit = async event => {
     event.preventDefault();
@@ -40,7 +44,7 @@ function PasswordChange({ accountType }) {
     setError('');
     setSubmitting(true);
     try {
-      const failure = await changeDemoPassword(accountType, currentPassword, newPassword);
+      const failure = await changeAccountPassword(account.id, currentPassword, newPassword);
       if (failure) {
         setError(failure);
         return;
@@ -156,13 +160,12 @@ function PasswordChange({ accountType }) {
 
 export default function ProfilePage() {
   const pageRef = useRef(null);
-  const account = useDemoSessionStore(selectDemoAccount);
-  const accountType = useDemoSessionStore(state => state.accountType);
+  const account = useDemoSessionAccount();
   const accountFields = [
     ['이름', account.name],
     ['아이디', account.username],
-    ['이메일', account.email],
-    ['역할', account.role],
+    ['이메일', account.email || '—'],
+    ['역할', demoRoles[account.role]],
   ];
 
   useEffect(() => {
@@ -204,7 +207,7 @@ export default function ProfilePage() {
             </div>
           </section>
 
-          <PasswordChange key={accountType} accountType={accountType} />
+          <PasswordChange key={account.id} account={account} />
         </div>
       </div>
     </main>

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import loginImage from '../assets/login.png';
 import { useDemoSessionStore } from '../stores/demoSessionStore.js';
 import { LoginFrame, UniversityWordmark } from '../features/login/LoginArtwork.jsx';
-import { verifyDemoPassword } from '../features/login/demoPassword.js';
+import { loginDemoAccount } from '../stores/demoAccountStore.js';
 import CampusBackdrop from '../components/CampusBackdrop.jsx';
 import { adminPaths, studentPaths } from '../router/appPaths.js';
 
@@ -21,7 +21,6 @@ const inputClass =
 export default function LoginPage({ admin = false }) {
   const navigate = useNavigate();
   const enterSession = useDemoSessionStore(state => state.enter);
-  const accountType = admin ? 'admin' : 'user';
   const savedIdKey = admin ? 'knu-aidc-saved-admin-login-id' : 'knu-aidc-saved-login-id';
   const loginTitle = admin ? '관리자 로그인' : '로그인';
   const [initialId] = useState(() => readSavedId(savedIdKey));
@@ -47,11 +46,14 @@ export default function LoginPage({ admin = false }) {
     const password = new FormData(form).get('password');
     setError('');
     setSubmitting(true);
+    let account;
     try {
-      if (!(await verifyDemoPassword(accountType, password))) {
-        setError('비밀번호가 올바르지 않습니다.');
+      const result = await loginDemoAccount(username, password, admin);
+      if (result.error) {
+        setError(result.error);
         return;
       }
+      account = result.account;
     } catch {
       setError('데모 비밀번호를 확인할 수 없습니다. 브라우저 설정을 확인해주세요.');
       return;
@@ -66,7 +68,7 @@ export default function LoginPage({ admin = false }) {
     } catch {
       /* Login remains usable when browser storage is unavailable. */
     }
-    enterSession(accountType);
+    enterSession(account);
     navigate(admin ? adminPaths.equipment : studentPaths.twin, { replace: true });
   };
 

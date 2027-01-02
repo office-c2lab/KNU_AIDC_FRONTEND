@@ -1,0 +1,193 @@
+.admin-list-button.user-management-primary {
+  border-color: #4a89b3;
+  background: #20567f;
+  color: #f3f9ff;
+}
+
+.admin-list-button.user-management-primary:enabled:hover {
+  background: #286d98;
+}
+
+.admin-list-button.user-management-danger {
+  border-color: #8d4957;
+  background: #472631;
+  color: #ffc5cd;
+}
+
+.admin-list-button.user-management-danger:enabled:hover {
+  border-color: #c87483;
+  background: #673340;
+}
+
+.user-management-dialog fieldset:disabled button {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.user-management-error {
+  color: #ffc1ca;
+}
+
+.user-management-success {
+  color: #9de7cc;
+}
+
+.user-management-panel tbody tr:has(.user-management-account-name) {
+  cursor: pointer;
+}
+
+.user-management-panel tbody tr:has(.user-management-account-name):is(:hover, :focus-within) {
+  background: #162d45;
+}
+
+.user-management-account-name {
+  border-radius: 3px;
+  text-align: left;
+}
+
+.user-management-account-name:hover {
+  color: #a8d7f7;
+}
+
+.user-management-panel :is(th, td):nth-child(n + 4) {
+  white-space: nowrap;
+}
+
+.user-management-role[data-role='admin'] {
+  border-color: #735d3e;
+  background: #322c24;
+  color: #efd18f;
+}
+
+.user-management-role[data-role='instructor'] {
+  border-color: #3b6684;
+  background: #1a344b;
+  color: #a8d7f7;
+}
+
+.user-management-status,
+.user-management-field-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.user-management-switch {
+  display: flex;
+  width: 40px;
+  height: 24px;
+  flex: none;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid #536781;
+  border-radius: 999px;
+  background: #27374c;
+}
+
+.user-management-switch span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #d2e1f1;
+  transition: transform 150ms ease;
+}
+
+.user-management-switch[aria-checked='true'] {
+  border-color: #4b91bb;
+  background: #24658e;
+}
+
+.user-management-switch[aria-checked='true'] span {
+  transform: translateX(16px);
+  background: #eef9ff;
+}
+
+.user-management-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(500px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #3b5e7b;
+  border-radius: 12px;
+  background: #122137;
+  color: #e5effb;
+  box-shadow: 0 22px 70px #020710a8;
+}
+
+.user-management-dialog::backdrop {
+  background: #040b17b5;
+}
+
+.user-management-dialog > header,
+.user-management-dialog footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px clamp(14px, 4vw, 22px);
+}
+
+.user-management-dialog > header {
+  border-bottom: 1px solid var(--admin-list-border);
+  background: #162941;
+}
+
+.user-management-dialog h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.user-management-dialog-fields {
+  display: grid;
+  min-width: 0;
+  gap: 13px;
+  padding: 16px clamp(14px, 4vw, 22px) 20px;
+}
+
+.user-management-dialog-fields p {
+  overflow-wrap: anywhere;
+}
+
+.user-management-field {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.user-management-field label span {
+  color: #ffa7b4;
+}
+
+.user-management-field-row {
+  flex-wrap: wrap;
+}
+
+.user-management-password {
+  position: relative;
+}
+
+.user-management-password input {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.user-management-password button {
+  position: absolute;
+  inset: 4px 5px 4px auto;
+  display: grid;
+  width: 32px;
+  place-items: center;
+  border-radius: 4px;
+  color: #a9c3dc;
+}
+
+.user-management-password button:hover {
+  background: #203c58;
+}
+
+.user-management-dialog footer {
+  border-top: 1px solid var(--admin-list-border);
+  background: #102036;
+}

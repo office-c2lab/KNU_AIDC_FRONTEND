@@ -35,7 +35,7 @@ function HeaderLink({ to, end, children }) {
     <NavLink
       to={to}
       end={end}
-      className="group relative inline-flex h-10 shrink-0 items-center justify-center px-2.5 text-[14px] font-semibold whitespace-nowrap outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#9dccff] max-[1300px]:px-1.5 max-[1300px]:text-[12px] max-[700px]:text-[11px] max-[360px]:px-[3px]"
+      className="group relative inline-flex h-10 shrink-0 items-center justify-center px-2.5 text-[14px] font-semibold whitespace-nowrap outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#9dccff] max-[1450px]:px-1.5 max-[1450px]:text-[12px] max-[700px]:text-[11px] max-[480px]:h-8 max-[360px]:px-[3px]"
     >
       {({ isActive }) => (
         <>
@@ -73,7 +73,9 @@ export default function AppHeader({
         ).length
     ) + alertCount;
   return (
-    <header className="fixed inset-x-0 top-0 z-20 grid h-[76px] grid-cols-[minmax(0,1fr)_48%_minmax(0,1fr)] items-center isolate bg-linear-to-b from-[#06101ee8] via-[#071528f5] to-[#030d1bf5] shadow-[0_8px_24px_#01050f40] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[5px] after:h-px after:bg-[linear-gradient(90deg,#275c85_0%,#dca43c_8%,#fff1bb_13%,#bc862e_19%,#249ce9_28%,#249ce9_72%,#bc862e_81%,#fff1bb_88%,#dca43c_94%,#275c85_100%)] after:shadow-[0_0_5px_#d6ac5559] max-[1100px]:grid-cols-[minmax(0,1fr)_43%_minmax(0,1fr)] max-[1000px]:grid-cols-[minmax(0,1fr)_auto]">
+    <header
+      className={`fixed inset-x-0 top-0 z-20 grid h-[76px] items-center isolate bg-linear-to-b from-[#06101ee8] via-[#071528f5] to-[#030d1bf5] shadow-[0_8px_24px_#01050f40] after:pointer-events-none after:absolute after:inset-x-0 after:bottom-[5px] after:h-px after:bg-[linear-gradient(90deg,#275c85_0%,#dca43c_8%,#fff1bb_13%,#bc862e_19%,#249ce9_28%,#249ce9_72%,#bc862e_81%,#fff1bb_88%,#dca43c_94%,#275c85_100%)] after:shadow-[0_0_5px_#d6ac5559] max-[1000px]:grid-cols-[minmax(0,1fr)_auto] ${admin ? 'min-[1001px]:grid-cols-[minmax(0,1fr)_37%_minmax(0,1fr)] max-[480px]:grid-rows-[36px_36px]' : 'min-[1001px]:grid-cols-[minmax(0,1fr)_48%_minmax(0,1fr)] min-[1001px]:max-[1100px]:grid-cols-[minmax(0,1fr)_43%_minmax(0,1fr)]'}`}
+    >
       <span
         aria-hidden="true"
         className="pointer-events-none absolute bottom-px left-[4%] h-[10px] w-[18%] bg-[radial-gradient(ellipse,#fff7d5_0%,#ffd36d80_12%,#b77e2633_40%,transparent_72%)] blur-[1.5px]"
@@ -83,7 +85,7 @@ export default function AppHeader({
         className="pointer-events-none absolute right-[2%] bottom-px h-[10px] w-[18%] bg-[radial-gradient(ellipse,#fff7d5_0%,#ffd36d80_12%,#b77e2633_40%,transparent_72%)] blur-[1.5px]"
       />
       <nav
-        className="relative z-10 flex min-w-0 items-center justify-start gap-1.5 pr-7 pl-3 max-[1400px]:gap-1 max-[1300px]:gap-0.5 max-[1300px]:pr-4 max-[1300px]:pl-2 max-[700px]:pr-2"
+        className={`relative z-10 flex min-w-0 items-center justify-start gap-1.5 px-3 max-[1450px]:gap-0.5 max-[1450px]:px-2 ${admin ? 'max-[480px]:col-span-2 max-[480px]:row-start-2 max-[480px]:justify-between max-[480px]:overflow-x-auto max-[480px]:[scrollbar-width:none]!' : ''}`}
         aria-label="주 메뉴"
       >
         <HeaderLink to={paths.twin} end>
@@ -92,6 +94,7 @@ export default function AppHeader({
         <HeaderLink to={paths.equipment}>설비 아키텍처</HeaderLink>
         {paths.scenario && <HeaderLink to={paths.scenario}>시나리오</HeaderLink>}
         {paths.history && <HeaderLink to={paths.history}>실습 이력</HeaderLink>}
+        {paths.users && <HeaderLink to={paths.users}>사용자 관리</HeaderLink>}
       </nav>
 
       <div className="relative flex h-[76px] min-w-0 flex-col items-center justify-center pb-2 max-[1000px]:hidden">
@@ -119,7 +122,14 @@ export default function AppHeader({
         </div>
       </div>
 
-      <div className="relative z-10 flex min-w-0 items-center justify-end gap-4 pr-5 pl-10 max-[1400px]:gap-3 max-[1400px]:pl-7 max-[1100px]:gap-2 max-[1100px]:pr-3 max-[1100px]:pl-3 max-[700px]:gap-1 max-[700px]:pl-1">
+      {admin && (
+        <span className="hidden px-3 text-sm font-semibold text-[#edcc84] max-[480px]:col-start-1 max-[480px]:row-start-1 max-[480px]:block">
+          KNU AIDC
+        </span>
+      )}
+      <div
+        className={`relative z-10 flex min-w-0 items-center justify-end gap-4 pr-5 pl-10 max-[1400px]:gap-3 max-[1400px]:pl-7 max-[1100px]:gap-2 max-[1100px]:pr-3 max-[1100px]:pl-3 max-[700px]:gap-1 max-[700px]:pl-1 ${admin ? 'max-[480px]:col-start-2 max-[480px]:row-start-1 max-[480px]:[&_button]:h-8' : ''}`}
+      >
         <HeaderClock />
         <button
           type="button"

@@ -104,6 +104,12 @@ const router = createBrowserRouter([
           Component: (await import('../pages/PracticeHistoryPage.jsx')).default,
         }),
       },
+      {
+        path: adminPaths.users,
+        lazy: async () => ({
+          Component: (await import('../pages/UserManagementPage.jsx')).default,
+        }),
+      },
       profileRoute(adminPaths.profile),
     ],
   },

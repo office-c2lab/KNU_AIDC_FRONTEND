@@ -1,16 +1,23 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { useMenuButton } from '../hooks/useMenuButton.js';
-import { panelTab } from '../features/digital-twin/components/uiStyles.js';
+import AdminListDropdown from '../components/admin-list/AdminListDropdown.jsx';
+import AdminListPagination from '../components/admin-list/AdminListPagination.jsx';
 import { createMockStudentPractice } from '../features/dashboard/mockStudentPractice.js';
 import { builtInScenarios } from '../features/scenario/scenarioCatalog.js';
+import { useDemoAccountStore } from '../stores/demoAccountStore.js';
 import '../features/scenario/scenario.css';
+import '../components/admin-list/adminList.css';
 import './PracticeHistoryPage.css';
 
 const pageSize = 10;
+const studentPractice = createMockStudentPractice();
 const scenarioById = new Map(builtInScenarios.map(scenario => [scenario.id, scenario]));
-const statusTabs = [
-  ['all', '전체'],
+const scenarioOptions = [
+  ['', '전체 시나리오'],
+  ...builtInScenarios.map(({ id, code, name }) => [id, `${code} ${name}`]),
+];
+const statusLabels = [
+  ['all', '전체 상태'],
   ['unresolved', '미해결'],
   ['resolved', '해결'],
 ];
@@ -34,55 +41,10 @@ function ScenarioName({ scenario }) {
 
 function PracticeStatus({ resolved }) {
   return (
-    <span className="practice-history-status" data-resolved={resolved}>
+    <span className="admin-list-badge practice-history-status" data-resolved={resolved}>
       <i aria-hidden="true" />
       {resolved ? '해결' : '미해결'}
     </span>
-  );
-}
-
-function ScenarioFilter({ value, onChange }) {
-  const { open, close, rootRef, triggerProps, menuProps } = useMenuButton();
-  const options = [['', '전체 시나리오'], ...builtInScenarios.map(item => [item.id, item.name])];
-  const selected = scenarioById.get(value);
-  const label = selected ? `${selected.code} ${selected.name}` : '전체 시나리오';
-  return (
-    <div className="admin-scenario-status-filter practice-history-scenario-filter" ref={rootRef}>
-      <button
-        type="button"
-        className="admin-scenario-status-trigger practice-history-filter-trigger"
-        {...triggerProps}
-        aria-label={`시나리오 필터: ${label}`}
-      >
-        <span>{label}</span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </button>
-      {open && (
-        <div
-          className="admin-scenario-menu practice-history-menu"
-          {...menuProps}
-          aria-label="시나리오 필터"
-        >
-          {options.map(([id, name]) => (
-            <button
-              key={id}
-              type="button"
-              role="menuitemradio"
-              aria-checked={value === id}
-              tabIndex={-1}
-              className={`${panelTab} admin-scenario-menu-item`}
-              onClick={() => {
-                onChange(id);
-                close(true);
-              }}
-            >
-              {id && <span className="admin-scenario-code">{scenarioById.get(id).code}</span>}
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -131,7 +93,7 @@ function StudentRecords({ records }) {
 }
 
 export default function PracticeHistoryPage() {
-  const [students] = useState(() => createMockStudentPractice(Date.now()));
+  const accounts = useDemoAccountStore(state => state.accounts);
   const [scenarioFilter, setScenarioFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -146,20 +108,26 @@ export default function PracticeHistoryPage() {
     };
   }, []);
 
-  // Each student's row shows the chosen scenario's record, or their most recent one.
-  const rows = useMemo(
-    () =>
-      students.map(student => {
-        const sorted = [...student.records].sort((a, b) => b.startedAt - a.startedAt);
-        const record = scenarioFilter
-          ? sorted.find(item => item.scenarioId === scenarioFilter)
-          : sorted[0];
-        return { ...student, sorted, record };
-      }),
-    [students, scenarioFilter]
-  );
+  const students = useMemo(() => {
+    const accountsById = new Map(accounts.map(account => [account.id, account]));
+    return studentPractice.flatMap(({ accountId, records }) => {
+      const account = accountsById.get(accountId);
+      return account
+        ? [{ id: accountId, name: account.name, username: account.username, records }]
+        : [];
+    });
+  }, [accounts]);
+
   const keyword = query.trim().toLowerCase();
-  const searched = rows.filter(row => row.name.toLowerCase().includes(keyword));
+  const searched = students.flatMap(student => {
+    if (![student.name, student.username].some(value => value.toLowerCase().includes(keyword))) {
+      return [];
+    }
+    const record = scenarioFilter
+      ? student.records.find(item => item.scenarioId === scenarioFilter)
+      : student.records[0];
+    return record ? [{ ...student, record }] : [];
+  });
   const counts = {
     all: searched.length,
     resolved: searched.filter(row => row.record.resolved).length,
@@ -168,6 +136,8 @@ export default function PracticeHistoryPage() {
   const filtered = searched.filter(
     row => statusFilter === 'all' || row.record.resolved === (statusFilter === 'resolved')
   );
+  const statusOptions = statusLabels.map(([key, label]) => [key, `${label} (${counts[key]})`]);
+  const hasFilters = Boolean(keyword || scenarioFilter || statusFilter !== 'all');
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const page = Math.min(requestedPage, pageCount);
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -182,49 +152,77 @@ export default function PracticeHistoryPage() {
   }
 
   return (
-    <main className="admin-scenario-page" aria-labelledby="practice-history-title">
-      <div className="admin-scenario-workspace-layout practice-history-layout">
-        <section className="practice-history-panel" aria-label="교육생 실습 결과">
-          <div className="practice-history-tools">
-            <ScenarioFilter
-              value={scenarioFilter}
-              onChange={value => {
-                setScenarioFilter(value);
+    <main
+      className="admin-scenario-page admin-list-page practice-history-page"
+      aria-label="실습 이력"
+    >
+      <div className="admin-scenario-workspace-layout admin-list-layout">
+        <div className="admin-list-toolbar">
+          <AdminListDropdown
+            className="practice-history-scenario-filter"
+            label="시나리오 필터"
+            value={scenarioFilter}
+            options={scenarioOptions}
+            onChange={value => {
+              setScenarioFilter(value);
+              resetPaging();
+            }}
+          />
+          <AdminListDropdown
+            label="해결 상태 필터"
+            value={statusFilter}
+            options={statusOptions}
+            onChange={value => {
+              setStatusFilter(value);
+              resetPaging();
+            }}
+          />
+          <label className="admin-list-search">
+            <Search size={17} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="교육생 이름, 학번 검색"
+              placeholder="교육생 이름, 학번 검색"
+              value={query}
+              onChange={event => {
+                setQuery(event.target.value);
                 resetPaging();
               }}
             />
-            <div className="practice-history-tabs" role="group" aria-label="해결 상태">
-              {statusTabs.map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={statusFilter === key}
-                  onClick={() => {
-                    setStatusFilter(key);
-                    resetPaging();
-                  }}
-                >
-                  {label}
-                  <span>{counts[key]}</span>
-                </button>
-              ))}
-            </div>
-            <label className="admin-scenario-search practice-history-search">
-              <Search size={16} aria-hidden="true" />
-              <input
-                type="search"
-                aria-label="교육생 이름 검색"
-                placeholder="교육생 이름 검색"
-                value={query}
-                onChange={event => {
-                  setQuery(event.target.value);
-                  resetPaging();
-                }}
-              />
-            </label>
-          </div>
+          </label>
+          <button
+            type="button"
+            className="admin-list-button admin-list-icon"
+            aria-label="검색 및 필터 초기화"
+            title="검색 및 필터 초기화"
+            onClick={() => {
+              setScenarioFilter('');
+              setStatusFilter('all');
+              setQuery('');
+              resetPaging();
+            }}
+          >
+            <RotateCcw size={16} aria-hidden="true" />
+          </button>
+        </div>
 
-          {visible.length ? (
+        <section className="admin-list-panel" aria-label="교육생 실습 결과">
+          <header className="admin-list-count">
+            <span>
+              전체 <strong>{students.length}</strong>명
+            </span>
+            {hasFilters && (
+              <span>
+                검색 결과 <strong>{filtered.length}</strong>명
+              </span>
+            )}
+          </header>
+          <div
+            className="admin-list-table-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="실습 이력 표"
+          >
             <table className="practice-history-table">
               <caption className="sr-only">교육생별 실습 결과</caption>
               <thead>
@@ -251,7 +249,12 @@ export default function PracticeHistoryPage() {
                         data-expanded={expanded}
                         onClick={() => setOpenStudent(expanded ? null : row.id)}
                       >
-                        <th scope="row">{row.name}</th>
+                        <th scope="row">
+                          <span className="practice-history-student">
+                            {row.name}
+                            <span className="admin-list-muted">{row.username}</span>
+                          </span>
+                        </th>
                         <td>
                           <ScenarioName scenario={scenario} />
                         </td>
@@ -276,49 +279,26 @@ export default function PracticeHistoryPage() {
                           </button>
                         </td>
                       </tr>
-                      {expanded && <StudentRecords records={row.sorted} />}
+                      {expanded && <StudentRecords records={row.records} />}
                     </Fragment>
                   );
                 })}
+                {!visible.length && (
+                  <tr>
+                    <td className="admin-list-empty" colSpan={5}>
+                      조건에 맞는 교육생이 없습니다.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
-          ) : (
-            <p className="admin-scenario-empty practice-history-empty">
-              조건에 맞는 교육생이 없습니다.
-            </p>
-          )}
-
-          {pageCount > 1 && (
-            <nav className="practice-history-pages" aria-label="실습 이력 페이지">
-              <button
-                type="button"
-                aria-label="이전 페이지"
-                disabled={page === 1}
-                onClick={() => selectPage(page - 1)}
-              >
-                <ChevronLeft size={16} aria-hidden="true" />
-              </button>
-              {Array.from({ length: pageCount }, (_, index) => index + 1).map(number => (
-                <button
-                  key={number}
-                  type="button"
-                  aria-label={`${number}페이지`}
-                  aria-current={number === page ? 'page' : undefined}
-                  onClick={() => selectPage(number)}
-                >
-                  {number}
-                </button>
-              ))}
-              <button
-                type="button"
-                aria-label="다음 페이지"
-                disabled={page === pageCount}
-                onClick={() => selectPage(page + 1)}
-              >
-                <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            </nav>
-          )}
+          </div>
+          <AdminListPagination
+            label="실습 이력 페이지"
+            currentPage={page}
+            pageCount={pageCount}
+            onChange={selectPage}
+          />
         </section>
       </div>
     </main>

@@ -1,8 +1,6 @@
-const storageKey = accountType => `knu-aidc-demo-password-${accountType}`;
-
-function readDemoPassword(accountType) {
+export function readLegacyDemoPassword(accountId) {
   try {
-    return localStorage.getItem(storageKey(accountType));
+    return localStorage.getItem(`knu-aidc-demo-password-${accountId}`);
   } catch {
     return null;
   }
@@ -24,35 +22,14 @@ async function derivePassword(password, salt) {
   return btoa(String.fromCharCode(...new Uint8Array(bits)));
 }
 
-async function matchesPassword(record, password) {
+export async function verifyDemoPassword(record, password) {
+  if (record === null) return true;
   const { salt, verifier } = JSON.parse(record);
   return (await derivePassword(password, Uint8Array.from(salt))) === verifier;
 }
 
-export function hasDemoPassword(accountType) {
-  return readDemoPassword(accountType) !== null;
-}
-
-export async function verifyDemoPassword(accountType, password) {
-  const record = readDemoPassword(accountType);
-  if (record === null) return true;
-  return (await matchesPassword(record, password)) && readDemoPassword(accountType) === record;
-}
-
-export async function changeDemoPassword(accountType, currentPassword, newPassword) {
-  const record = readDemoPassword(accountType);
-  if (record !== null && !(await matchesPassword(record, currentPassword))) {
-    return '현재 비밀번호가 올바르지 않습니다.';
-  }
-
+export async function createDemoPassword(password) {
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const verifier = await derivePassword(newPassword, salt);
-  if (readDemoPassword(accountType) !== record) {
-    return '다른 탭에서 비밀번호가 변경되었습니다. 현재 비밀번호를 다시 확인해주세요.';
-  }
-  localStorage.setItem(
-    storageKey(accountType),
-    JSON.stringify({ salt: Array.from(salt), verifier })
-  );
-  return '';
+  const verifier = await derivePassword(password, salt);
+  return JSON.stringify({ salt: Array.from(salt), verifier });
 }
