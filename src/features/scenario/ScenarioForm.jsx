@@ -1,24 +1,11 @@
 import { useState } from 'react';
 import ScenarioDetailBody from './ScenarioDetailBody.jsx';
 import ScenarioEquipmentPicker from './ScenarioEquipmentPicker.jsx';
+import ScenarioLineFields from './ScenarioLineFields.jsx';
 import ScenarioResponse from './ScenarioResponse.jsx';
 import ScenarioResponseSections from './ScenarioResponseSections.jsx';
 
 const responseFields = ['faults', 'recovery', 'steps'];
-
-function ResponseInput({ name, scenario, labelledBy }) {
-  return (
-    <textarea
-      className="admin-scenario-inline-field"
-      aria-labelledby={labelledBy}
-      name={name}
-      rows={3}
-      maxLength={3000}
-      placeholder="한 줄에 한 항목씩 입력하세요"
-      defaultValue={scenario?.[name].join('\n')}
-    />
-  );
-}
 
 export default function ScenarioForm({ scenario, heading, onCancel, onSave, onSaved }) {
   const [submitting, setSubmitting] = useState(false);
@@ -44,8 +31,7 @@ export default function ScenarioForm({ scenario, heading, onCancel, onSave, onSa
     for (const name of responseFields) {
       if (data.has(name)) {
         fields[name] = data
-          .get(name)
-          .split(/\r?\n/)
+          .getAll(name)
           .map(line => line.trim())
           .filter(Boolean);
       }
@@ -117,21 +103,29 @@ export default function ScenarioForm({ scenario, heading, onCancel, onSave, onSa
           ) : (
             <ScenarioResponseSections
               faults={
-                <ResponseInput
+                <ScenarioLineFields
                   name="faults"
-                  scenario={scenario}
-                  labelledBy="scenario-faults-title"
+                  label="장애 내용"
+                  items={scenario?.faults}
+                  placeholder="발생할 장애를 입력하세요"
                 />
               }
               recovery={
-                <ResponseInput
+                <ScenarioLineFields
                   name="recovery"
-                  scenario={scenario}
-                  labelledBy="scenario-recovery-title"
+                  label="복구 완료 조건"
+                  items={scenario?.recovery}
+                  placeholder="완료로 볼 조건을 입력하세요"
                 />
               }
               steps={
-                <ResponseInput name="steps" scenario={scenario} labelledBy="scenario-flow-title" />
+                <ScenarioLineFields
+                  name="steps"
+                  label="교육생 진행 단계"
+                  items={scenario?.steps}
+                  numbered
+                  placeholder="교육생이 수행할 단계를 입력하세요"
+                />
               }
             />
           )}

@@ -1,10 +1,10 @@
 import { uiClass } from '../../styles/interfaceStyles.js';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { SCENARIOS, SCENARIO_BY_ID } from '../digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../digital-twin/scene/systems/createIncidentSelectors.js';
 import { equipmentStatusKey, equipmentStatusLabels } from './equipmentStatus.js';
 import { assetDisplayId } from '../digital-twin/scene/config/assetCatalog.js';
-import { thumbnailCache } from '../digital-twin/scene/modelLibrary.js';
+import { useEquipmentThumbnails } from './useEquipmentThumbnails.js';
 const scenarioById = SCENARIO_BY_ID;
 export default function EquipmentCatalog({
   facilityGroups,
@@ -25,20 +25,7 @@ export default function EquipmentCatalog({
   const browsable = browse;
   const clickable = Boolean(onSelectAsset);
   const Card = clickable ? 'button' : 'div';
-  // Thumbnails rendered earlier in this session come straight from the memory cache.
-  const [rendered, setThumbnails] = useState({});
-  const [thumbnailState, setThumbnailState] = useState('loading');
-  const thumbnails = useMemo(
-    () => ({
-      ...Object.fromEntries(
-        assets
-          .filter(asset => thumbnailCache.has(asset.id))
-          .map(asset => [asset.id, thumbnailCache.get(asset.id)])
-      ),
-      ...rendered,
-    }),
-    [assets, rendered]
-  );
+  const { thumbnails, thumbnailState } = useEquipmentThumbnails(assets);
   const selectors = useMemo(
     () =>
       createIncidentSelectors({
@@ -64,55 +51,6 @@ export default function EquipmentCatalog({
           ))
     ),
   }));
-  useEffect(() => {
-    let cancelled = false;
-    let generator;
-    let frame;
-    const missing = assets.filter(asset => !thumbnailCache.has(asset.id));
-    if (!missing.length) return;
-    import('./createEquipmentThumbnails.js')
-      .then(({ createEquipmentThumbnails }) => {
-        if (cancelled) return;
-        generator = createEquipmentThumbnails();
-        let index = 0;
-        const captureBatch = () => {
-          if (cancelled) return;
-          const batch = {};
-          for (let count = 0; count < 2 && index < missing.length; count++, index++) {
-            const asset = missing[index];
-            try {
-              batch[asset.id] = generator.capture(asset.id);
-              if (batch[asset.id]) thumbnailCache.set(asset.id, batch[asset.id]);
-            } catch {
-              batch[asset.id] = null;
-            }
-          }
-          setThumbnails(previous => ({
-            ...previous,
-            ...batch,
-          }));
-          if (index < missing.length) frame = requestAnimationFrame(captureBatch);
-          else {
-            generator.dispose();
-            generator = null;
-            setThumbnailState('ready');
-          }
-        };
-        frame = requestAnimationFrame(captureBatch);
-      })
-      .catch(error => {
-        if (cancelled) return;
-        console.error('전체 설비 썸네일 생성 실패', error);
-        generator?.dispose();
-        generator = null;
-        setThumbnailState('error');
-      });
-    return () => {
-      cancelled = true;
-      cancelAnimationFrame(frame);
-      generator?.dispose();
-    };
-  }, [assets]);
   const resultCount = groups.reduce((sum, group) => sum + group.assets.length, 0);
   return (
     <div className={uiClass('equipment-catalog')} aria-label="전체 층 및 시설별 설비">

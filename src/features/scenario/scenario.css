@@ -848,39 +848,6 @@
   background: #286d98;
 }
 
-.admin-scenario-register-equipment summary:focus-visible {
-  outline: 2px solid var(--scenario-focus);
-  outline-offset: 2px;
-}
-
-.admin-scenario-register-equipment {
-  padding: 8px 11px;
-  border: 1px solid #395670;
-  border-radius: 7px;
-  background: #0b182a;
-}
-
-.admin-scenario-register-equipment summary {
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.admin-scenario-register-equipment div {
-  display: grid;
-  gap: 6px;
-  max-height: 145px;
-  margin-top: 8px;
-  overflow-y: auto;
-}
-
-.admin-scenario-register-equipment div label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--scenario-muted);
-  font-weight: 400;
-}
-
 .admin-scenario-document-note {
   color: var(--scenario-muted);
 }
@@ -1001,15 +968,6 @@ textarea.admin-scenario-inline-field {
   font-weight: 700;
 }
 
-.admin-scenario-equipment-picker {
-  margin: 8px 0 12px;
-}
-
-.admin-scenario-equipment-picker input[type='search'] {
-  width: min(100%, 350px);
-  margin-top: 10px;
-}
-
 .admin-scenario-editor-layout .admin-scenario-editor-actions {
   justify-content: flex-end;
 }
@@ -1031,4 +989,266 @@ textarea.admin-scenario-inline-field {
 
 .admin-scenario-editor-fields .admin-scenario-register-error {
   color: #ffc1ca;
+}
+
+/* Faults, recovery conditions and steps, edited one line at a time. */
+.admin-scenario-lines,
+.admin-scenario-lines > div {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-scenario-lines {
+  margin-top: 12px;
+}
+
+.admin-scenario-line {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-scenario-line > span {
+  width: 7px;
+  height: 7px;
+  justify-self: center;
+  border-radius: 50%;
+  background: #ffc861;
+}
+
+.admin-scenario-steps[data-tone='recovery'] .admin-scenario-line > span {
+  background: #6fe0bb;
+}
+
+.admin-scenario-line > span[data-numbered] {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border: 1px solid #3a6487;
+  background: #1b3550;
+  color: #8fd0f7;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.admin-scenario-line-remove {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 7px;
+  color: #829ab7;
+}
+
+.admin-scenario-line-remove:enabled:hover {
+  background: #3a2230;
+  color: #ffc1ca;
+}
+
+.admin-scenario-line-remove:disabled {
+  opacity: 0.35;
+}
+
+/* Lines up with the inputs above it. */
+.admin-scenario-line-add {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-inline: 30px 42px;
+  border: 1px dashed #395670;
+  border-radius: 7px;
+  color: #a9c3dc;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-scenario-line-add:enabled:hover {
+  border-color: #4a89b3;
+  background: #142641;
+  color: #f3f9ff;
+}
+
+/* Practice devices: what is picked on top, every device of one floor below. */
+.admin-scenario-picker {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.admin-scenario-picked {
+  display: flex;
+  min-height: 52px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px dashed #38516c;
+  border-radius: 7px;
+  color: var(--scenario-muted);
+  font-size: 14px;
+}
+
+.admin-scenario-picked > strong {
+  margin-inline-end: 4px;
+  color: var(--scenario-text);
+  font-weight: 650;
+}
+
+.admin-scenario-picked button {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 11px 8px;
+  border: 1px solid #4a89b3;
+  border-radius: 17px;
+  background: #1b3f5e;
+  color: #f3f9ff;
+}
+
+.admin-scenario-picked button:enabled:hover {
+  border-color: #a35a6b;
+  background: #3a2230;
+}
+
+.admin-scenario-picker-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-scenario-picker-floors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-scenario-picker-floors button {
+  min-height: 40px;
+  padding-inline: 13px;
+  border: 1px solid #395670;
+  border-radius: 7px;
+  color: var(--scenario-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-scenario-picker-floors button:enabled:hover {
+  background: #142641;
+}
+
+.admin-scenario-picker-floors button[aria-pressed='true'] {
+  border-color: #4a89b3;
+  background: #20567f;
+  color: #f3f9ff;
+}
+
+.admin-scenario-picker-floors b {
+  margin-inline-start: 6px;
+  color: #7fe3ff;
+}
+
+.admin-scenario-picker-tools input[type='search'] {
+  width: min(100%, 280px);
+  min-height: 40px;
+  padding-block: 6px;
+}
+
+.admin-scenario-picker-zone > h3 {
+  margin-bottom: 8px;
+  color: var(--scenario-muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-scenario-picker-zone > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 8px;
+}
+
+.admin-scenario-pick {
+  position: relative;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 22px;
+  min-height: 70px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid #29435f;
+  border-radius: 7px;
+  background: #101f32;
+  cursor: pointer;
+}
+
+.admin-scenario-pick:hover {
+  border-color: #527aa5;
+  background: #172e49;
+}
+
+.admin-scenario-pick:has(:checked) {
+  border-color: #4fb4e0;
+  background: #17405c;
+}
+
+.admin-scenario-pick:has(:focus-visible) {
+  outline: 2px solid var(--scenario-focus);
+  outline-offset: 2px;
+}
+
+/* The whole card is the checkbox. */
+.admin-scenario-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.admin-scenario-pick img {
+  width: 58px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.admin-scenario-pick strong,
+.admin-scenario-pick small {
+  display: block;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.admin-scenario-pick strong {
+  color: var(--scenario-text);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.admin-scenario-pick small {
+  color: var(--scenario-muted);
+  font-size: 13px;
+  word-break: keep-all;
+}
+
+.admin-scenario-pick-mark {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  grid-column: 3;
+  place-items: center;
+  border: 1.5px solid #527aa5;
+  border-radius: 5px;
+  color: transparent;
+}
+
+.admin-scenario-pick :checked ~ .admin-scenario-pick-mark {
+  border-color: #4fb4e0;
+  background: #4fb4e0;
+  color: #06121f;
 }
