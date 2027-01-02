@@ -4,6 +4,21 @@ export const OVERVIEW_HOURS = 6;
 const mean = values =>
   values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
 
+function readVram(readings) {
+  let used = 0;
+  let capacity = 0;
+  for (const { operatingData } of readings) {
+    if (operatingData.category !== 'gpu') continue;
+    const { vramUsedGiB, vramTotalGiB } = operatingData.values;
+    if (!Number.isFinite(vramUsedGiB) || !Number.isFinite(vramTotalGiB) || vramTotalGiB <= 0) {
+      continue;
+    }
+    used += vramUsedGiB;
+    capacity += vramTotalGiB;
+  }
+  return capacity > 0 ? (used / capacity) * 100 : null;
+}
+
 function readFacility(assets, incidents, time) {
   const { byAsset, summary } = collectOperatingSnapshot(assets, incidents, time);
   const readings = Object.values(byAsset);
@@ -18,6 +33,8 @@ function readFacility(assets, incidents, time) {
     cpu: mean(servers.map(item => item.cpuPercent)),
     memory: mean(servers.map(item => (item.memoryUsedGiB / item.memoryTotalGiB) * 100)),
     disk: mean(servers.map(item => (item.diskUsedTiB / item.diskTotalTiB) * 100)),
+    gpu: summary.averageGpuPercent,
+    vram: readVram(readings),
     powerKw: summary.totalPowerKw,
     pue: summary.power.pueEstimate,
   };

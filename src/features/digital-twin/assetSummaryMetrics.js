@@ -3,7 +3,7 @@ import { coolingTypes } from './scene/config/operatingProfiles.js';
 // Levels use the rounded value on the card, so the colour always matches the number.
 export const usageLevel = value => (value >= 90 ? 'danger' : value >= 80 ? 'warning' : 'normal');
 // GPUs and facility equipment are meant to run close to full.
-const loadLevel = value => (value >= 98 ? 'danger' : value >= 95 ? 'warning' : 'normal');
+export const loadLevel = value => (value >= 98 ? 'danger' : value >= 95 ? 'warning' : 'normal');
 const chargeLevel = value => (value <= 20 ? 'danger' : value <= 50 ? 'warning' : 'normal');
 
 const percent = (label, value, getLevel = usageLevel) => {

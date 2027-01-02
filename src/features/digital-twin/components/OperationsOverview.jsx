@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { useDigitalTwinStore } from '../../../stores/digitalTwinStore.js';
-import { usageLevel } from '../assetSummaryMetrics.js';
+import { loadLevel, usageLevel } from '../assetSummaryMetrics.js';
 import { createAxis, createOperationsOverview, OVERVIEW_HOURS } from '../operationsOverview.js';
 import { panelSurface } from './uiStyles.js';
 import './OperationsOverview.css';
@@ -134,10 +134,43 @@ function Gauge({ percent }) {
   );
 }
 
-function Card({ title, children }) {
+function ResourceGauges({ readings }) {
+  return (
+    <dl className="operations-resources">
+      {readings.map(([label, value, level = usageLevel]) => {
+        const rounded = Number.isFinite(value) ? Math.round(value) : null;
+        return (
+          <div key={label} data-level={rounded === null ? undefined : level(rounded)}>
+            <dt>{label}</dt>
+            <dd>
+              <Gauge percent={rounded ?? 0} />
+              <strong>
+                {rounded ?? '—'}
+                {rounded !== null && <small>%</small>}
+              </strong>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+function Card({ title, value, unit, annotation, children }) {
   return (
     <section className={`${panelSurface} operations-card`} aria-label={title}>
-      <h2>{title}</h2>
+      {value == null ? (
+        <h2>{title}</h2>
+      ) : (
+        <header className="operations-card-heading">
+          <h2>{title}</h2>
+          {annotation}
+          <p className="operations-value">
+            {value}
+            <small>{unit}</small>
+          </p>
+        </header>
+      )}
       {children}
     </section>
   );
@@ -156,59 +189,43 @@ export default function OperationsOverview() {
 
   return (
     <aside id="operations-overview" className="operations-overview" aria-label="시설 운영 현황">
-      <Card title="전산층 온도">
-        <p className="operations-value">
-          {data.temperature.toFixed(1)}
-          <small>°C</small>
-        </p>
+      <Card title="전산층 온도" value={data.temperature.toFixed(1)} unit="°C">
         <Trend label="전산층 온도" values={data.temperatureHistory} unit="°C" />
       </Card>
 
-      <Card title="습도">
-        <p className="operations-value">
-          {Math.round(data.humidity)}
-          <small>%</small>
-        </p>
+      <Card title="습도" value={Math.round(data.humidity)} unit="%">
         <Trend label="습도" values={data.humidityHistory} unit="%" digits={0} bars />
       </Card>
 
       <Card title="시스템 자원">
-        <dl className="operations-resources">
-          {[
+        <ResourceGauges
+          readings={[
             ['CPU 사용률', data.cpu],
             ['메모리 사용률', data.memory],
             ['디스크 사용률', data.disk],
-          ].map(([label, value]) => {
-            const rounded = Math.round(value);
-            return (
-              <div key={label} data-level={usageLevel(rounded)}>
-                <dt>{label}</dt>
-                <dd>
-                  <Gauge percent={rounded} />
-                  <strong>
-                    {rounded}
-                    <small>%</small>
-                  </strong>
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
+          ]}
+        />
+        <ResourceGauges
+          readings={[
+            ['GPU 사용률', data.gpu, loadLevel],
+            ['VRAM 사용률', data.vram],
+          ]}
+        />
       </Card>
 
-      <Card title="전력 현황">
-        <div className="operations-power">
-          <p className="operations-value">
-            {data.powerKw.toFixed(1)}
-            <small>kW</small>
-          </p>
+      <Card
+        title="전력 현황"
+        value={data.powerKw.toFixed(1)}
+        unit="kW"
+        annotation={
           <span className="operations-change">
             <b>
               {change < 0 ? '▼' : '▲'} {Math.abs(change).toFixed(1)}%
             </b>{' '}
-            전일 대비
+           
           </span>
-        </div>
+        }
+      >
         <Trend
           label="전체 소비 전력"
           values={data.powerHistory}

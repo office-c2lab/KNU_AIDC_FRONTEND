@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createAxis, createOperationsOverview } from './operationsOverview.js';
+import { collectOperatingSnapshot } from './operatingSnapshot.js';
 import { DEFAULT_ASSET_CATALOG } from './scene/config/assetCatalog.js';
 import { TRAINING_SCENARIOS } from './scene/config/scenarioConfig.js';
 
@@ -13,6 +14,25 @@ test('overview readings are finite and every history ends at the live value', ()
   assert.equal(data.humidityHistory.at(-1), data.humidity);
   assert.equal(data.powerHistory.at(-1), data.powerKw);
   assert.ok(data.pue > 1);
+});
+
+test('GPU gauges use live GPU-rack readings and report missing racks', () => {
+  const incidents = [{ id: 'gpu' }];
+  const time = 40;
+  const { byAsset, summary } = collectOperatingSnapshot(DEFAULT_ASSET_CATALOG, incidents, time);
+  const values = Object.values(byAsset)
+    .filter(item => item.type === 'GPU SERVER RACK')
+    .map(item => item.operatingData.values);
+  const used = values.reduce((total, item) => total + item.vramUsedGiB, 0);
+  const capacity = values.reduce((total, item) => total + item.vramTotalGiB, 0);
+  const data = createOperationsOverview(DEFAULT_ASSET_CATALOG, incidents, time);
+  assert.equal(data.gpu, summary.averageGpuPercent);
+  assert.equal(data.vram, (used / capacity) * 100);
+
+  const noGpu = DEFAULT_ASSET_CATALOG.filter(item => item.type !== 'GPU SERVER RACK');
+  const withoutRacks = createOperationsOverview(noGpu, [], time);
+  assert.equal(withoutRacks.gpu, null);
+  assert.equal(withoutRacks.vram, null);
 });
 
 test('the CPU overload scenario raises the CPU, power and temperature cards', () => {

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { recordGpuSamples } from '../features/digital-twin/gpuMonitoring.js';
 import { DEFAULT_ASSET_CATALOG } from '../features/digital-twin/scene/config/assetCatalog.js';
 import { SCENARIO_BY_ID } from '../features/digital-twin/scene/config/scenarioConfig.js';
 import { createIncidentSelectors } from '../features/digital-twin/scene/systems/createIncidentSelectors.js';
@@ -106,6 +107,7 @@ const initialState = {
   activeTerminalKey: null,
   simulationTime: 0,
   energyKwhByAsset: {},
+  gpuHistory: {},
 };
 
 // Tabs are numbered per rack, e.g. WEB-01 (1) and WEB-01 (2). A tab that arrives from
@@ -133,9 +135,11 @@ export const useDigitalTwinStore = create(set => ({
   advanceSimulation: (seconds = 2) =>
     set(state => {
       if (!Number.isFinite(seconds) || seconds <= 0) return state;
+      const simulationTime = state.simulationTime + seconds;
+      const activeIncidents = new Map(state.incidents.map(item => [item.id, item]));
       const { getSensor } = createIncidentSelectors({
         clock: { elapsedTime: state.simulationTime + seconds / 2 },
-        activeIncidents: new Map(state.incidents.map(item => [item.id, item])),
+        activeIncidents,
         scenarioById,
       });
       const energyKwhByAsset = { ...state.energyKwhByAsset };
@@ -145,7 +149,21 @@ export const useDigitalTwinStore = create(set => ({
           energyKwhByAsset[asset.id] =
             (energyKwhByAsset[asset.id] ?? 0) + (powerKw * seconds) / 3600;
       }
-      return { simulationTime: state.simulationTime + seconds, energyKwhByAsset };
+      const { getOperatingData } = createIncidentSelectors({
+        clock: { elapsedTime: simulationTime },
+        activeIncidents,
+        scenarioById,
+      });
+      return {
+        simulationTime,
+        energyKwhByAsset,
+        gpuHistory: recordGpuSamples(
+          state.gpuHistory,
+          state.assetCatalog,
+          getOperatingData,
+          simulationTime
+        ),
+      };
     }),
   setNotificationsOpen: notificationsOpen => set({ notificationsOpen }),
   // Asks the 3D scene to select a device; the scene clears it once handled.

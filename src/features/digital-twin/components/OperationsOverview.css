@@ -51,9 +51,17 @@
   font-weight: 700;
   line-height: 1.25;
 }
-/* Tight line, so the digits sit as close to the title as the gauges do. */
+.operations-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.operations-card-heading h2 {
+  margin: 0;
+  white-space: nowrap;
+}
 .operations-value {
-  margin: -2px 0 0;
+  margin: 0 0 0 auto;
   font-size: 28px;
   font-weight: 700;
   line-height: 1;
@@ -173,6 +181,11 @@
   gap: 14px;
   margin: 0;
 }
+.operations-resources + .operations-resources {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: 14px;
+  border-top: 1px solid #29415b;
+}
 .operations-resources > div {
   /* Same saturation and lightness as the chart's #4fd8ee. */
   --level: #4feec0;
@@ -194,7 +207,8 @@
 }
 .operations-resources dd {
   position: relative;
-  margin: 0;
+  width: min(100%, 86px);
+  margin: 0 auto;
 }
 .operations-resources svg {
   display: block;
@@ -220,18 +234,14 @@
   font-size: 13px;
 }
 
-.operations-power {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 .operations-change {
-  padding: 3px 10px;
+  padding: 3px 6px;
   border: 1px solid #34506c;
   border-radius: 999px;
   background: #11263b;
   color: #b5cadd;
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
 }
 .operations-change b {
   color: #edf7ff;
@@ -258,7 +268,7 @@
   bottom: auto;
 }
 
-/* Shorter charts on laptop screens, so all four cards fit without scrolling. */
+/* Keep the charts compact on shorter screens. */
 @media (max-height: 760px) {
   .operations-overview {
     gap: 8px;
